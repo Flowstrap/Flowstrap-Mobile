@@ -70,7 +70,8 @@ internal class AndroidOverlay(
             openOverlayPermissionSettings()
             return OpResult(false, "请先授予「显示在其他应用上层」悬浮窗权限")
         }
-        prefs.update { it.copy(overlay = it.overlay.copy(enabled = true)) }
+        // Always start interactive so restarting the overlay never leaves the user trapped in touch-through lock.
+        prefs.update { it.copy(overlay = it.overlay.copy(enabled = true, touchThroughLocked = false)) }
         val intent = Intent(context, GameOverlayService::class.java).setAction(GameOverlayService.ACTION_START)
         runCatching {
             ContextCompat.startForegroundService(context, intent)
@@ -78,17 +79,17 @@ internal class AndroidOverlay(
             journal.log("启动叠加层失败：${e.message}", "ERROR")
             return OpResult(false, "启动悬浮叠加层失败：${e.message ?: "系统拒绝后台启动"}")
         }
-        runtime.update { it.copy(running = true, hasPermission = true, touchLocked = config.value.touchThroughLocked) }
+        runtime.update { it.copy(running = true, hasPermission = true, touchLocked = false) }
         journal.log("已启动游戏悬浮叠加层")
         return OpResult(true, "游戏悬浮叠加层已启动")
     }
 
     override suspend fun stopOverlay(): OpResult {
-        prefs.update { it.copy(overlay = it.overlay.copy(enabled = false)) }
+        prefs.update { it.copy(overlay = it.overlay.copy(enabled = false, touchThroughLocked = false)) }
         runCatching {
             context.stopService(Intent(context, GameOverlayService::class.java))
         }
-        runtime.update { it.copy(running = false, activeNotice = null) }
+        runtime.update { it.copy(running = false, touchLocked = false, activeNotice = null) }
         journal.log("已关闭游戏悬浮叠加层")
         return OpResult(true, "游戏悬浮叠加层已关闭")
     }

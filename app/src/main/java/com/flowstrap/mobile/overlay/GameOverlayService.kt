@@ -161,6 +161,7 @@ class GameOverlayService : Service() {
         refreshAudioState()
         attachHudWindow()
         overlayBridge()?.markServiceRunning(true)
+        observeConfigChanges()
         observeNotices()
         startTelemetryLoops()
     }
@@ -273,8 +274,23 @@ class GameOverlayService : Service() {
     private fun updateHudVisibility() {
         val host = hudHost ?: return
         val desired = if (shouldShowHud()) View.VISIBLE else View.GONE
-        if (host.visibility != desired) {
+        val changed = host.visibility != desired
+        if (changed) {
             host.visibility = desired
+        }
+        if (desired == View.VISIBLE) {
+            val lp = hudParams ?: return
+            val cfg = AppContainer.bridge.overlay.config.value
+            val targetFlags = hudWindowFlags(cfg.touchThroughLocked)
+            if (changed || lp.flags != targetFlags) {
+                lp.flags = targetFlags
+                if (host.width > 0 && host.height > 0) {
+                    val (nx, ny) = computePositionPx(cfg.anchorXPercent, cfg.anchorYPercent, host.width, host.height)
+                    lp.x = nx
+                    lp.y = ny
+                }
+                runCatching { windowManager.updateViewLayout(host, lp) }
+            }
         }
     }
 
@@ -515,6 +531,16 @@ class GameOverlayService : Service() {
         islandNoticeState.value = null
         islandView?.let { runCatching { windowManager.removeView(it) } }
         islandView = null
+    }
+
+    private fun observeConfigChanges() {
+        val bridge = AppContainer.bridge
+        scope.launch {
+            bridge.overlay.config.collect { cfg ->
+                applyWindowConfig(cfg)
+                updateNotification(cfg.touchThroughLocked)
+            }
+        }
     }
 
     private fun observeNotices() {

@@ -222,6 +222,7 @@ fun HomeScreen(
                 config = state.overlayConfig,
                 runtime = state.overlayRuntime,
                 onToggleOverlay = { viewModel.toggleOverlay() },
+                onUnlockTouchLock = { viewModel.toggleOverlayTouchLock() },
                 onOpenSettings = { viewModel.navigateTo(MainDestination.ENGINE) }
             )
         }

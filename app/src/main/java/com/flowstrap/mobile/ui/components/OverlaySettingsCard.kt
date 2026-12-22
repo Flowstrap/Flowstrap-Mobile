@@ -77,6 +77,7 @@ fun OverlayQuickHomeCard(
     config: OverlayConfig,
     runtime: OverlayRuntimeState,
     onToggleOverlay: () -> Unit,
+    onUnlockTouchLock: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -166,10 +167,24 @@ fun OverlayQuickHomeCard(
                     Text("去授权")
                 }
             } else {
-                Switch(
-                    checked = runtime.running,
-                    onCheckedChange = { onToggleOverlay() }
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (runtime.running && (runtime.touchLocked || config.touchThroughLocked)) {
+                        FilledTonalButton(
+                            onClick = onUnlockTouchLock,
+                            shape = RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text("解锁")
+                        }
+                    }
+                    Switch(
+                        checked = runtime.running,
+                        onCheckedChange = { onToggleOverlay() }
+                    )
+                }
             }
         }
     }
