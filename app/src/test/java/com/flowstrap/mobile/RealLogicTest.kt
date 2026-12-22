@@ -328,9 +328,26 @@ class RealLogicTest {
                 appendLine("$ts\t$ts\t${ts + 1000}")
             }
         }
-        val fps = com.flowstrap.mobile.overlay.OverlayTelemetry.parseSurfaceFlingerLatencyFps(sfOut)
+        val fps = com.flowstrap.mobile.overlay.OverlayTelemetry.parseSurfaceFlingerLatencyFps(sfOut, nowMonoNs = base + 60 * step120Hz)
         assertNotNull(fps)
         assertTrue("Expected ~120 FPS, got $fps", fps!! in 118..122)
+
+        // Verify BLAST layer selection ignores `Background for` and picks the active rendering surface
+        val sfList = """
+            RequestedLayerState{5ae2c51 SurfaceView[com.roblox.client/com.roblox.client.ActivityNativeMain](BLAST)#37527 parentId=37526}
+            RequestedLayerState{5ae2c51 SurfaceView[com.roblox.client/com.roblox.client.ActivityNativeMain]#37526 parentId=37525}
+            RequestedLayerState{Background for 5ae2c51 SurfaceView[com.roblox.client/com.roblox.client.ActivityNativeMain]#37528 parentId=37526}
+        """.trimIndent()
+        assertEquals(
+            "5ae2c51 SurfaceView[com.roblox.client/com.roblox.client.ActivityNativeMain](BLAST)#37527",
+            com.flowstrap.mobile.overlay.OverlayTelemetry.pickRobloxBlastLayer(sfList, "com.roblox.client")
+        )
+
+        val islandJson = com.flowstrap.mobile.overlay.HyperOsIsland.buildFocusParamJson(touchLocked = true, fpsLabel = "47 FPS")
+        assertTrue(islandJson.contains("\"param_v2\""))
+        assertTrue(islandJson.contains("\"param_island\""))
+        assertTrue(islandJson.contains("\"miui.focus.action_unlock\""))
+        assertTrue(islandJson.contains("解除穿透"))
 
         assertEquals(144, com.flowstrap.mobile.overlay.OverlayTelemetry.parseSysfsFps("fps: 143.9 duration:1000"))
         assertEquals(60, com.flowstrap.mobile.overlay.OverlayTelemetry.parseSysfsFps("60"))

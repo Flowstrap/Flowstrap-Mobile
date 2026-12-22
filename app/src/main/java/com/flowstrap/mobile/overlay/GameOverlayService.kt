@@ -74,7 +74,7 @@ class GameOverlayService : Service() {
         const val ACTION_STOP = "com.flowstrap.mobile.overlay.STOP"
         const val ACTION_SYNC = "com.flowstrap.mobile.overlay.SYNC"
         const val ACTION_TOGGLE_LOCK = "com.flowstrap.mobile.overlay.TOGGLE_LOCK"
-        private const val CHANNEL_ID = "flowstrap_overlay_channel"
+        private const val CHANNEL_ID = "flowstrap_overlay_live_v2"
         private const val NOTIFICATION_ID = 4102
 
         fun syncConfig(context: Context) {
@@ -817,12 +817,15 @@ class GameOverlayService : Service() {
     private fun ensureNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            // Android 16+ Promoted Live Updates & HyperOS Super Island require DEFAULT importance (kept silent).
             val ch = NotificationChannel(
                 CHANNEL_ID,
-                "游戏悬浮叠加层",
-                NotificationManager.IMPORTANCE_LOW
+                "游戏悬浮叠加层（超级岛/实时通知）",
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "保持 Flowstrap 游戏内悬浮状态胶囊与快捷控制面板运行"
+                description = "保持 Flowstrap 悬浮状态胶囊运行，并支持通过通知栏/超级岛一键解除防误触锁定"
+                setSound(null, null)
+                enableVibration(false)
                 setShowBadge(false)
             }
             nm.createNotificationChannel(ch)
@@ -848,9 +851,47 @@ class GameOverlayService : Service() {
             Intent(this, GameOverlayService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val rt = AppContainer.bridge.overlay.runtimeState.value
+        val fpsLabel = rt.fps?.let { if (rt.fpsIsRealFrameRate) "${it} FPS" else "${it} Hz" }
+        val theme = AppContainer.bridge.theme.themeConfig.value
+        val highlight = theme.fixedSeedHex.takeIf { it.matches(Regex("#[0-9A-Fa-f]{6}")) } ?: "#00AEC9"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val unlockAction = Notification.Action.Builder(
+                null,
+                if (touchLocked) "解除穿透" else "防误触锁定",
+                lockPending
+            ).build()
+            val stopAction = Notification.Action.Builder(
+                null,
+                "关闭叠加层",
+                stopPending
+            ).build()
+            val builder = Notification.Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(if (touchLocked) "Flowstrap 叠加层已锁定防误触" else "Flowstrap 悬浮叠加层已启用")
+                .setContentText(if (touchLocked) "点此「解除穿透」恢复悬浮胶囊触控" else "进入 Roblox 时自动显示状态胶囊")
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setContentIntent(openPending)
+                .addAction(unlockAction)
+                .addAction(stopAction)
+            HyperOsIsland.applyToNotification(
+                context = this,
+                builder = builder,
+                touchLocked = touchLocked,
+                fpsLabel = fpsLabel,
+                toggleLockIntent = lockPending,
+                stopIntent = stopPending,
+                highlightHex = highlight
+            )
+            return builder.build()
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Flowstrap 悬浮叠加层已启用")
+            .setContentTitle(if (touchLocked) "Flowstrap 叠加层已锁定防误触" else "Flowstrap 悬浮叠加层已启用")
             .setContentText(if (touchLocked) "防误触穿透已开启 · 点此可解锁交互" else "进入 Roblox 时自动显示状态胶囊")
             .setOngoing(true)
             .setSilent(true)
