@@ -121,14 +121,26 @@ class RealLogicTest {
         assertTrue(rootScript.contains("chown 2000:2000"))
         assertTrue(rootScript.contains("setprop debug.graphics.game_default_frame_rate.disabled true"))
         assertTrue(rootScript.contains("setprop persist.graphics.game_default_frame_rate.enabled false"))
+        assertTrue(rootScript.contains("cmd game reset 'com.roblox.client'"))
         assertTrue(rootScript.contains("cmd game mode performance 'com.roblox.client'"))
-        assertTrue(rootScript.contains("cmd game set --mode performance --fps 144 'com.roblox.client'"))
+        assertFalse(rootScript.contains("cmd game set --mode performance"))
         assertTrue(rootScript.contains("files/exe/ClientSettings"))
+        assertTrue(rootScript.contains("files/appData/ClientSettings"))
         assertTrue(rootScript.contains("GlobalBasicSettings_13.xml"))
         assertTrue(rootScript.contains("FramerateCap"))
+        assertTrue(rootScript.contains("[^<]*</int>"))
+        assertTrue(rootScript.contains("name=\"FramerateCap\">-?[0-9]+<"))
         assertTrue(rootScript.contains("am force-stop 'com.roblox.client'"))
         assertTrue(rootScript.contains("/data/data/com.roblox.client"))
         assertFalse(rootScript.contains("目标目录不存在或不安全"))
+        assertEquals(
+            listOf("/system/bin/su", "-mm", "-c", "id"),
+            com.flowstrap.mobile.data.real.buildRootShellCommand("/system/bin/su", "id", useMountMaster = true)
+        )
+        assertEquals(
+            listOf("/system/bin/su", "-c", "id"),
+            com.flowstrap.mobile.data.real.buildRootShellCommand("/system/bin/su", "id", useMountMaster = false)
+        )
 
         val shellScript = buildWriteSettingsScript(
             pkg = RobloxTarget.VNG.packageName,

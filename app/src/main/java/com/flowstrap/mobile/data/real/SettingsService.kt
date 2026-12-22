@@ -5,6 +5,7 @@ import androidx.annotation.Keep
 import com.flowstrap.mobile.domain.ClientSettings
 import com.flowstrap.mobile.domain.model.RobloxTarget
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -15,6 +16,7 @@ internal const val TMP_FLAGS = "/data/local/tmp/ClientAppSettings.json"
 private const val CAP_DISABLED = "debug.graphics.game_default_frame_rate.disabled"
 private const val CAP_PERSIST_ENABLED = "persist.graphics.game_default_frame_rate.enabled"
 private val TARGET_FPS_JSON = Regex(""""DFIntTaskSchedulerTargetFps"\s*:\s*"?(\d{1,3})"?""")
+private val MOUNT_MASTER_CACHE = ConcurrentHashMap<String, Boolean>()
 private val SU_DIRS = listOf(
     "/system/bin",
     "/system/xbin",
@@ -35,10 +37,32 @@ internal fun resolveSuBin(): String {
     return "su"
 }
 
+internal fun buildRootShellCommand(binary: String, script: String, useMountMaster: Boolean): List<String> =
+    if (useMountMaster) listOf(binary, "-mm", "-c", script) else listOf(binary, "-c", script)
+
+private fun supportsMountMaster(binary: String): Boolean =
+    MOUNT_MASTER_CACHE.computeIfAbsent(binary) { bin ->
+        runCatching {
+            val proc = ProcessBuilder(bin, "-mm", "-c", "id -u").redirectErrorStream(true).start()
+            val work = FutureTask {
+                proc.outputStream.close()
+                val out = proc.inputStream.bufferedReader().use { it.readText() }.trim()
+                proc.waitFor() == 0 && out.lineSequence().firstOrNull()?.trim() == "0"
+            }
+            thread(isDaemon = true, name = "Flowstrap-SuProbe") { work.run() }
+            try { work.get(5, TimeUnit.SECONDS) } finally { proc.destroy() }
+        }.getOrDefault(false)
+    }
+
 /** Commands are constructed internally. Never interpolate document contents or arbitrary paths. */
 internal fun shell(script: String, root: Boolean, input: ByteArray = byteArrayOf(), seconds: Long = 20): String {
-    val binary = if (root) resolveSuBin() else "/system/bin/sh"
-    val proc = ProcessBuilder(binary, "-c", script).redirectErrorStream(true).start()
+    val cmd = if (root) {
+        val binary = resolveSuBin()
+        buildRootShellCommand(binary, script, supportsMountMaster(binary))
+    } else {
+        listOf("/system/bin/sh", "-c", script)
+    }
+    val proc = ProcessBuilder(cmd).redirectErrorStream(true).start()
     val work = FutureTask {
         proc.outputStream.use { it.write(input) }
         val text = proc.inputStream.bufferedReader().use { it.readText() }.trim()
@@ -97,9 +121,10 @@ internal fun buildWriteSettingsScript(
                 cat '$TMP_FLAGS' > "${'$'}dest"
                 cmp '$TMP_FLAGS' "${'$'}dest"
                 chown "${'$'}owner:${'$'}owner" "${'$'}dir" "${'$'}dest" 2>/dev/null || true
+                chmod 755 "${'$'}dir" 2>/dev/null || true
                 chmod 600 "${'$'}dest"
                 mv -f "${'$'}dest" "${'$'}out"
-                restorecon "${'$'}out" 2>/dev/null || true
+                restorecon "${'$'}dir" "${'$'}out" 2>/dev/null || true
                 synced="${'$'}out"
             fi
         }
@@ -109,7 +134,10 @@ internal fun buildWriteSettingsScript(
             req_fps="$3"
             orig_file="$4"
             [ -f "${'$'}xml" ] && [ ! -L "${'$'}xml" ] || return 0
-            cur=`grep -o 'name="FramerateCap">[0-9]*<' "${'$'}xml" 2>/dev/null | head -n 1 | sed 's/[^0-9]//g' || true`
+            cur=`grep -Eo 'name="FramerateCap">-?[0-9]+<' "${'$'}xml" 2>/dev/null | head -n 1 | sed 's/^[^>]*>//; s/<$//' || true`
+            if [ -z "${'$'}cur" ]; then
+                cur=`grep -Eo "name='FramerateCap'>-?[0-9]+<" "${'$'}xml" 2>/dev/null | head -n 1 | sed 's/^[^>]*>//; s/<$//' || true`
+            fi
             if [ "${'$'}req_fps" -gt 0 ]; then
                 if [ ! -f "${'$'}orig_file" ] && [ -n "${'$'}cur" ]; then
                     printf '%s\n' "${'$'}cur" > "${'$'}orig_file"
@@ -119,13 +147,13 @@ internal fun buildWriteSettingsScript(
                 target_fps="${'$'}req_fps"
             else
                 [ -f "${'$'}orig_file" ] || return 0
-                target_fps=`cat "${'$'}orig_file" 2>/dev/null | tr -cd '0-9' || true`
+                target_fps=`cat "${'$'}orig_file" 2>/dev/null | sed 's/[^0-9-]//g' || true`
                 [ -n "${'$'}target_fps" ] || return 0
             fi
             xml_dir=`dirname "${'$'}xml"`
             xml_tmp=`mktemp "${'$'}xml_dir/.flowstrap_xml.XXXXXX"`
             if grep -q 'name="FramerateCap"' "${'$'}xml" 2>/dev/null || grep -q "name='FramerateCap'" "${'$'}xml" 2>/dev/null; then
-                sed 's|<int[ 	][ 	]*name="FramerateCap">[0-9]*</int>|<int name="FramerateCap">'"${'$'}target_fps"'</int>|g; s|<int[ 	][ 	]*name='\''FramerateCap'\''>[0-9]*</int>|<int name="FramerateCap">'"${'$'}target_fps"'</int>|g' "${'$'}xml" > "${'$'}xml_tmp"
+                sed 's|<int[ 	][ 	]*name="FramerateCap">[^<]*</int>|<int name="FramerateCap">'"${'$'}target_fps"'</int>|g; s|<int[ 	][ 	]*name='\''FramerateCap'\''>[^<]*</int>|<int name="FramerateCap">'"${'$'}target_fps"'</int>|g' "${'$'}xml" > "${'$'}xml_tmp"
             else
                 inserted=0
                 in_ugs=0
@@ -144,7 +172,7 @@ internal fun buildWriteSettingsScript(
                     fi
                 done < "${'$'}xml" > "${'$'}xml_tmp"
             fi
-            if [ -s "${'$'}xml_tmp" ]; then
+            if [ -s "${'$'}xml_tmp" ] && grep -q "<int name=\"FramerateCap\">${'$'}target_fps</int>" "${'$'}xml_tmp" 2>/dev/null; then
                 chown "${'$'}owner:${'$'}owner" "${'$'}xml_tmp" 2>/dev/null || true
                 chmod 600 "${'$'}xml_tmp" 2>/dev/null || true
                 mv -f "${'$'}xml_tmp" "${'$'}xml"
@@ -155,12 +183,17 @@ internal fun buildWriteSettingsScript(
                 fi
             else
                 rm -f "${'$'}xml_tmp" 2>/dev/null || true
+                fps_status='xml:failed'
             fi
         }
-        if [ -n "${'$'}base" ] && [ ! -L "${'$'}base/files" ]; then
+        [ -n "${'$'}base" ] || { echo '无法访问目标应用私有目录，请确认 Roblox 已安装且 Root 具备全局挂载命名空间权限'; exit 1; }
+        if [ ! -L "${'$'}base/files" ]; then
             owner=`stat -c %u "${'$'}base" 2>/dev/null || true`
             case "${'$'}owner" in
-                ''|*[!0-9]*|0) ;;
+                ''|*[!0-9]*|0)
+                    echo '无法识别目标应用 UID'
+                    exit 1
+                    ;;
                 *)
                     # Always stop running Roblox so it cold-starts with fresh ClientAppSettings.json & GlobalBasicSettings_13.xml
                     p=`pidof '$pkg' 2>/dev/null || true`
@@ -170,11 +203,17 @@ internal fun buildWriteSettingsScript(
                     if [ ! -L "${'$'}base/files/ClientSettings" ]; then
                         write_root_json "${'$'}base/files/ClientSettings" "${'$'}owner"
                     fi
+                    if [ -d "${'$'}base/files/appData" ] && [ ! -L "${'$'}base/files/appData" ] && [ ! -L "${'$'}base/files/appData/ClientSettings" ]; then
+                        write_root_json "${'$'}base/files/appData/ClientSettings" "${'$'}owner"
+                    fi
                     if [ ! -L "${'$'}base/files/exe" ] && [ ! -L "${'$'}base/files/exe/ClientSettings" ]; then
                         mkdir -p "${'$'}base/files/exe"
                         chown "${'$'}owner:${'$'}owner" "${'$'}base/files" "${'$'}base/files/exe" 2>/dev/null || true
+                        chmod 755 "${'$'}base/files/exe" 2>/dev/null || true
+                        restorecon "${'$'}base/files/exe" 2>/dev/null || true
                         write_root_json "${'$'}base/files/exe/ClientSettings" "${'$'}owner"
                     fi
+                    [ -s "${'$'}base/files/exe/ClientSettings/ClientAppSettings.json" ] || { echo '写入目标 ClientAppSettings.json 失败'; exit 1; }
                     orig_fps="${'$'}base/files/.flowstrap_orig_fps"
                     found_xml=0
                     for candidate in "${'$'}base/files/appData/GlobalBasicSettings_13.xml" "${'$'}base/files/GlobalBasicSettings_13.xml"; do
@@ -243,12 +282,19 @@ internal fun buildWriteSettingsScript(
 
     val capBlock = when (effectiveCap) {
         1 -> {
-            val gameFpsArg = if (fpsCap > 0) "--fps $fpsCap" else "--fps disable"
             """
             setprop $CAP_DISABLED true 2>/dev/null || true
             setprop $CAP_PERSIST_ENABLED false 2>/dev/null || true
+            cmd game reset '$pkg' 2>/dev/null || true
             cmd game mode performance '$pkg' 2>/dev/null || true
-            cmd game set --mode performance $gameFpsArg '$pkg' 2>/dev/null || true
+            miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
+            if [ -n "${'$'}miui_ver" ]; then
+                smart_fps=`settings get system is_smart_fps 2>/dev/null || true`
+                miui_hz=`settings get secure miui_refresh_rate 2>/dev/null || true`
+                if [ "${'$'}smart_fps" = '1' ] || [ "${'$'}miui_hz" = '60' ]; then
+                    oem_hint='miui60'
+                fi
+            fi
             """.trimIndent()
         }
         0 -> {
@@ -264,6 +310,7 @@ internal fun buildWriteSettingsScript(
     return """
         set -e
         umask 022
+        oem_hint=''
         [ ! -L '$TMP_FLAGS' ] && [ ! -d '$TMP_FLAGS' ] || { echo '临时配置路径异常（符号链接或目录）'; exit 1; }
         tmp=`mktemp /data/local/tmp/flowstrap.XXXXXX`
         dest=''
@@ -282,7 +329,7 @@ internal fun buildWriteSettingsScript(
         [ -r '$TMP_FLAGS' ] || { echo '无法读取写入后的临时配置文件'; exit 1; }
         $mirrorBlock
         $capBlock
-        echo "${'$'}synced|${'$'}fps_status"
+        echo "${'$'}synced|${'$'}fps_status|${'$'}oem_hint"
     """.trimIndent()
 }
 
