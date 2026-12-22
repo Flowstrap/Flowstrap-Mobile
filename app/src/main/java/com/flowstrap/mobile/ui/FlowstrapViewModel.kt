@@ -648,8 +648,15 @@ class FlowstrapViewModel(
     // --- Appearance & Theme ---
 
     private fun updateTheme(transform: (ThemeConfig) -> ThemeConfig) {
+        var nextConfig: ThemeConfig? = null
+        _uiState.update { state ->
+            val updated = transform(state.themeConfig)
+            nextConfig = updated
+            state.copy(themeConfig = updated)
+        }
+        val persisted = nextConfig ?: return
         viewModelScope.launch {
-            bridge.theme.updateThemeConfig(transform(_uiState.value.themeConfig))
+            bridge.theme.updateThemeConfig(persisted)
         }
     }
 
@@ -663,10 +670,11 @@ class FlowstrapViewModel(
     fun setPaletteStyle(style: MonetPaletteStyle) = updateTheme { it.copy(paletteStyle = style) }
     fun setContrast(contrast: ContrastPreference) = updateTheme { it.copy(contrast = contrast) }
     fun setFixedSeedHex(hex: String) {
-        val clean = hex.trim().removePrefix("#")
+        val clean = hex.filterNot { it.isWhitespace() }.removePrefix("#")
         val normalized = when (clean.length) {
             3 -> "#" + clean.map { "$it$it" }.joinToString("").uppercase()
             6 -> "#${clean.uppercase()}"
+            8 -> "#${clean.substring(2).uppercase()}"
             else -> return
         }
         if (!normalized.matches(Regex("#[0-9A-F]{6}"))) return

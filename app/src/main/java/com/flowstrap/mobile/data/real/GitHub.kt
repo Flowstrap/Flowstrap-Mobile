@@ -22,19 +22,80 @@ internal fun File.sha256(): String = inputStream().use { input ->
     hash.digest().hex()
 }
 
-/** No account, cookies or bearer credentials. All requests and redirects stay on GitHub's HTTPS origins. */
+/**
+ * No account, cookies or bearer credentials.
+ * Uses vetted HTTPS domestic acceleration mirrors (jsDelivr / gh-proxy) with automatic fallback
+ * to GitHub's origin servers; every downloaded payload is still verified by Git SHA-1 or SHA-256.
+ */
 internal object GitHub {
-    private fun <T> fetch(url: String, limit: Long, read: (InputStream, Long) -> T): T {
+    private val RAW_GITHUB_PATH = Regex("^/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/(.+)$")
+
+    private fun isOriginHost(host: String): Boolean =
+        host == "github.com" ||
+            host == "api.github.com" ||
+            host == "nightly.link" ||
+            host.endsWith(".githubusercontent.com") ||
+            host.endsWith(".blob.core.windows.net")
+
+    private fun isMirrorHost(host: String): Boolean =
+        host == "fastly.jsdelivr.net" ||
+            host == "cdn.jsdelivr.net" ||
+            host == "gh-proxy.org" ||
+            host == "cdn.gh-proxy.org" ||
+            host == "hk.gh-proxy.org"
+
+    private fun requireTrustedUrl(url: URL, allowMirrors: Boolean) {
+        val host = url.host.lowercase()
+        val hostOk = isOriginHost(host) || (allowMirrors && isMirrorHost(host))
+        require(url.protocol == "https" && url.userInfo == null && url.port in listOf(-1, 443) && hostOk) {
+            "非受信任的 GitHub 下载地址"
+        }
+    }
+
+    /**
+     * Build ordered HTTPS routes preferring fast domestic China mirrors before falling back to GitHub origin.
+     */
+    fun candidates(url: String): List<String> {
+        val parsed = URL(url)
+        requireTrustedUrl(parsed, allowMirrors = false)
+        val host = parsed.host.lowercase()
+        val routes = LinkedHashSet<String>()
+        when (host) {
+            "raw.githubusercontent.com" -> {
+                val match = if (parsed.query == null) RAW_GITHUB_PATH.matchEntire(parsed.path) else null
+                if (match != null) {
+                    val (owner, repo, ref, path) = match.destructured
+                    routes.add("https://fastly.jsdelivr.net/gh/$owner/$repo@$ref/$path")
+                    routes.add("https://gh-proxy.org/$url")
+                    routes.add("https://cdn.jsdelivr.net/gh/$owner/$repo@$ref/$path")
+                    routes.add("https://cdn.gh-proxy.org/$url")
+                } else {
+                    routes.add("https://gh-proxy.org/$url")
+                    routes.add("https://cdn.gh-proxy.org/$url")
+                }
+            }
+            "api.github.com" -> {
+                routes.add("https://gh-proxy.org/$url")
+                routes.add("https://hk.gh-proxy.org/$url")
+            }
+            "github.com" -> {
+                routes.add("https://gh-proxy.org/$url")
+                routes.add("https://cdn.gh-proxy.org/$url")
+            }
+        }
+        routes.add(url)
+        return routes.toList()
+    }
+
+    private fun <T> fetchSingle(url: String, limit: Long, isMirror: Boolean, read: (InputStream, Long) -> T): T {
         var current = URL(url)
         repeat(6) {
-            require(current.protocol == "https" && current.userInfo == null && current.port in listOf(-1, 443) &&
-                (current.host == "github.com" || current.host == "api.github.com" || current.host == "nightly.link" ||
-                    current.host.endsWith(".githubusercontent.com") || current.host.endsWith(".blob.core.windows.net"))) { "非受信任的 GitHub 下载地址" }
+            requireTrustedUrl(current, allowMirrors = true)
             val connection = current.openConnection() as HttpsURLConnection
             try {
                 connection.instanceFollowRedirects = false
-                connection.connectTimeout = 12000
-                connection.readTimeout = 25000
+                connection.connectTimeout = if (isMirror) 8000 else 12000
+                connection.readTimeout = if (isMirror) 20000 else 25000
                 connection.setRequestProperty("User-Agent", "Flowstrap-Mobile")
                 connection.setRequestProperty("Accept-Encoding", "identity")
                 when (val status = connection.responseCode) {
@@ -54,23 +115,57 @@ internal object GitHub {
         error("GitHub 重定向次数过多")
     }
 
-    fun text(url: String, limit: Long = 8L shl 20) = fetch(url, limit) { input, _ ->
-        ByteArrayOutputStream().also { input.copyLimited(it, limit) }.toString("UTF-8")
-    }
-    fun json(url: String) = Json.parseToJsonElement(text(url))
-    fun download(url: String, file: File, max: Long, progress: (Float) -> Unit = {}) = fetch(url, max) { input, size ->
-        file.outputStream().buffered().use { out ->
-            val buffer = ByteArray(65536)
-            var total = 0L
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                total += n
-                require(total <= max) { "下载超过大小限制" }
-                out.write(buffer, 0, n)
-                if (size > 0) progress(total.toFloat() / size)
+    private fun <T> withFallback(url: String, block: (candidate: String, isMirror: Boolean) -> T): T {
+        val routes = candidates(url)
+        var lastError: Throwable? = null
+        for ((index, candidate) in routes.withIndex()) {
+            val isMirror = index < routes.lastIndex
+            try {
+                return block(candidate, isMirror)
+            } catch (e: Throwable) {
+                if (e is Error) throw e
+                lastError = e
             }
-            check(total > 0 && (size < 0 || total == size)) { "文件下载不完整" }
         }
+        throw lastError ?: IllegalStateException("GitHub 请求失败")
+    }
+
+    fun text(url: String, limit: Long = 8L shl 20): String = withFallback(url) { candidate, isMirror ->
+        fetchSingle(candidate, limit, isMirror) { input, _ ->
+            ByteArrayOutputStream().also { input.copyLimited(it, limit) }.toString("UTF-8")
+        }
+    }
+
+    fun json(url: String): JsonElement = withFallback(url) { candidate, isMirror ->
+        val raw = fetchSingle(candidate, 8L shl 20, isMirror) { input, _ ->
+            ByteArrayOutputStream().also { input.copyLimited(it, 8L shl 20) }.toString("UTF-8")
+        }
+        Json.parseToJsonElement(raw)
+    }
+
+    fun download(
+        url: String,
+        file: File,
+        max: Long,
+        verify: (File) -> Unit = {},
+        progress: (Float) -> Unit = {}
+    ) = withFallback(url) { candidate, isMirror ->
+        progress(0f)
+        fetchSingle(candidate, max, isMirror) { input, size ->
+            file.outputStream().buffered().use { out ->
+                val buffer = ByteArray(65536)
+                var total = 0L
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    total += n
+                    require(total <= max) { "下载超过大小限制" }
+                    out.write(buffer, 0, n)
+                    if (size > 0) progress(total.toFloat() / size)
+                }
+                check(total > 0 && (size < 0 || total == size)) { "文件下载不完整" }
+            }
+        }
+        verify(file)
     }
 }

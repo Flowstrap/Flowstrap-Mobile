@@ -188,10 +188,14 @@ internal class AndroidUpdates(private val context: Context, private val prefs: P
                     val staged = File.createTempFile("candidate", ".apk", folder)
                     downloaded = archive
                     try {
-                        GitHub.download(item.url, archive, APK_MAX) { progress ->
+                        GitHub.download(
+                            url = item.url,
+                            file = archive,
+                            max = APK_MAX,
+                            verify = { check(it.sha256() == item.digest) { "SHA-256 不匹配，已拒绝安装" } }
+                        ) { progress ->
                             state.update { it.copy(downloadProgress = progress) }
                         }
-                        check(archive.sha256() == item.digest) { "SHA-256 不匹配，已拒绝安装" }
                         if (item.archive) {
                             ZipFile(archive).use { zip ->
                                 val entry = zip.entries().asSequence().singleOrNull {

@@ -135,4 +135,19 @@ class FlowstrapViewModelTest {
         assertFalse(vm.uiState.value.helperStatus.mode.canSyncFlags)
         assertFalse(vm.uiState.value.helperStatus.mode.canApplyMods)
     }
+
+    @Test
+    fun `setFixedSeedHex switches to FIXED mode and updates hex immediately`() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        vm.setFixedSeedHex(" #e91e63 ")
+        assertEquals(com.flowstrap.mobile.domain.model.ThemeSeedMode.FIXED, vm.uiState.value.themeConfig.seedMode)
+        assertEquals("#E91E63", vm.uiState.value.themeConfig.fixedSeedHex)
+
+        vm.setFixedSeedHex("#FF3B82F6")
+        assertEquals("#3B82F6", vm.uiState.value.themeConfig.fixedSeedHex)
+        advanceUntilIdle()
+        assertEquals("#3B82F6", vm.uiState.value.themeConfig.fixedSeedHex)
+    }
 }

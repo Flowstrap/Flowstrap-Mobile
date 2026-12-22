@@ -24,6 +24,7 @@ import com.flowstrap.mobile.domain.model.MonetPaletteStyle
 import com.flowstrap.mobile.domain.model.ThemeConfig
 import com.flowstrap.mobile.domain.model.ThemeSeedMode
 import com.materialkolor.PaletteStyle
+import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 
 /**
@@ -167,7 +168,8 @@ fun FlowstrapTheme(
         seedColor = seedColor,
         isDark = isDark,
         style = themeConfig.paletteStyle.toMaterialKolorStyle(),
-        contrastLevel = themeConfig.contrast.contrastLevel
+        contrastLevel = themeConfig.contrast.contrastLevel,
+        specVersion = ColorSpec.SpecVersion.SPEC_2025
     )
 
     val baseScheme = if (useWallpaperDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -176,7 +178,14 @@ fun FlowstrapTheme(
         kolorScheme
     }
 
-    val finalColorScheme = remember(baseScheme, isDark) {
+    val finalColorScheme = remember(
+        baseScheme,
+        seedColor,
+        isDark,
+        themeConfig.paletteStyle,
+        themeConfig.contrast,
+        useWallpaperDynamic
+    ) {
         if (isDark) baseScheme.withFlowstrapDarkSurfaceTint() else baseScheme
     }
 

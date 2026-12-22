@@ -1,6 +1,7 @@
 package com.flowstrap.mobile
 
 import com.flowstrap.mobile.data.real.ApkAssetPatcher
+import com.flowstrap.mobile.data.real.GitHub
 import com.flowstrap.mobile.data.real.ModArchive
 import com.flowstrap.mobile.data.real.ReleaseFeed
 import com.flowstrap.mobile.data.real.RootAssets
@@ -8,6 +9,13 @@ import com.flowstrap.mobile.data.real.TMP_FLAGS
 import com.flowstrap.mobile.data.real.buildWriteSettingsScript
 import com.flowstrap.mobile.domain.model.AppUpdateChannel
 import com.flowstrap.mobile.domain.model.RobloxTarget
+import com.flowstrap.mobile.ui.components.normalizeHexColor
+import com.materialkolor.PaletteStyle
+import com.materialkolor.dynamicColorScheme
+import com.materialkolor.dynamiccolor.ColorSpec
+import com.materialkolor.hct.Hct
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -220,6 +228,64 @@ class RealLogicTest {
         } finally {
             root.deleteRecursively()
         }
+    }
+
+    @Test
+    fun githubDomesticAccelerationCandidatesAndUntrustedRejection() {
+        val rawUrl = "https://raw.githubusercontent.com/klikos-modloader/marketplace/abcdef1234/mods/pack.zip"
+        val rawCandidates = GitHub.candidates(rawUrl)
+        assertEquals(
+            listOf(
+                "https://fastly.jsdelivr.net/gh/klikos-modloader/marketplace@abcdef1234/mods/pack.zip",
+                "https://gh-proxy.org/$rawUrl",
+                "https://cdn.jsdelivr.net/gh/klikos-modloader/marketplace@abcdef1234/mods/pack.zip",
+                "https://cdn.gh-proxy.org/$rawUrl",
+                rawUrl
+            ),
+            rawCandidates
+        )
+
+        val apiUrl = "https://api.github.com/repos/klikos-modloader/marketplace/git/trees/main?recursive=1"
+        val apiCandidates = GitHub.candidates(apiUrl)
+        assertEquals(
+            listOf(
+                "https://gh-proxy.org/$apiUrl",
+                "https://hk.gh-proxy.org/$apiUrl",
+                apiUrl
+            ),
+            apiCandidates
+        )
+
+        val releaseUrl = "https://github.com/Flowstrap/Flowstrap-Mobile/releases/download/v0.2.0/app.apk"
+        val releaseCandidates = GitHub.candidates(releaseUrl)
+        assertEquals("https://gh-proxy.org/$releaseUrl", releaseCandidates.first())
+        assertEquals(releaseUrl, releaseCandidates.last())
+
+        assertThrows(IllegalArgumentException::class.java) {
+            GitHub.candidates("https://evil.example.com/payload.zip")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            GitHub.candidates("http://raw.githubusercontent.com/a/b/c/d")
+        }
+    }
+
+    @Test
+    fun customMonetSeedWithSpec2025ExpressivePreservesChosenPrimaryHue() {
+        assertEquals("#177C89", normalizeHexColor(" 177c89 "))
+        assertEquals("#FF3366", normalizeHexColor("#f36"))
+        assertEquals("#E91E63", normalizeHexColor("#FFE91E63"))
+
+        val seed = Color(0xFF177C89)
+        val seedHue = Hct.fromInt(seed.toArgb()).hue
+        val spec2025 = dynamicColorScheme(
+            seedColor = seed,
+            isDark = true,
+            style = PaletteStyle.Expressive,
+            specVersion = ColorSpec.SpecVersion.SPEC_2025
+        )
+        val primaryHue = Hct.fromInt(spec2025.primary.toArgb()).hue
+        val hueDiff = kotlin.math.abs(primaryHue - seedHue).let { kotlin.math.min(it, 360.0 - it) }
+        assertTrue("SPEC_2025 Expressive primary hue ($primaryHue) should match chosen seed hue ($seedHue)", hueDiff < 20.0)
     }
 }
 

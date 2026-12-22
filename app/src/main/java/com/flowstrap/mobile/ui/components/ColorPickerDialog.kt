@@ -4,8 +4,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,10 +57,11 @@ import android.graphics.Color as AndroidColor
 private val HEX_6 = Regex("^#[0-9A-Fa-f]{6}$")
 
 internal fun normalizeHexColor(raw: String): String? {
-    val clean = raw.trim().removePrefix("#")
+    val clean = raw.filterNot { it.isWhitespace() }.removePrefix("#")
     val expanded = when (clean.length) {
         3 -> clean.map { "$it$it" }.joinToString("")
         6 -> clean
+        8 -> clean.substring(2) // Accept #AARRGGBB pastes by dropping alpha
         else -> return null
     }
     val candidate = "#${expanded.uppercase()}"
@@ -186,7 +190,10 @@ fun CustomColorPickerDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
                 // Live preview strip
                 Surface(
                     shape = RoundedCornerShape(18.dp),
@@ -228,18 +235,20 @@ fun CustomColorPickerDialog(
                         .clip(RoundedCornerShape(18.dp))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
                         .pointerInput(Unit) {
-                            detectTapGestures { offset ->
-                                saturation = (offset.x / size.width).coerceIn(0f, 1f)
-                                value = (1f - offset.y / size.height).coerceIn(0f, 1f)
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val w = size.width.coerceAtLeast(1).toFloat()
+                                val h = size.height.coerceAtLeast(1).toFloat()
+                                saturation = (down.position.x / w).coerceIn(0f, 1f)
+                                value = (1f - down.position.y / h).coerceIn(0f, 1f)
                                 syncFromHsv()
-                            }
-                        }
-                        .pointerInput(Unit) {
-                            detectDragGestures { change, _ ->
-                                change.consume()
-                                saturation = (change.position.x / size.width).coerceIn(0f, 1f)
-                                value = (1f - change.position.y / size.height).coerceIn(0f, 1f)
-                                syncFromHsv()
+                                down.consume()
+                                drag(down.id) { change ->
+                                    saturation = (change.position.x / w).coerceIn(0f, 1f)
+                                    value = (1f - change.position.y / h).coerceIn(0f, 1f)
+                                    syncFromHsv()
+                                    change.consume()
+                                }
                             }
                         }
                 ) {
@@ -282,16 +291,17 @@ fun CustomColorPickerDialog(
                         .clip(CircleShape)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                         .pointerInput(Unit) {
-                            detectTapGestures { offset ->
-                                hue = ((offset.x / size.width).coerceIn(0f, 1f)) * 360f
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val w = size.width.coerceAtLeast(1).toFloat()
+                                hue = ((down.position.x / w).coerceIn(0f, 1f)) * 360f
                                 syncFromHsv()
-                            }
-                        }
-                        .pointerInput(Unit) {
-                            detectDragGestures { change, _ ->
-                                change.consume()
-                                hue = ((change.position.x / size.width).coerceIn(0f, 1f)) * 360f
-                                syncFromHsv()
+                                down.consume()
+                                drag(down.id) { change ->
+                                    hue = ((change.position.x / w).coerceIn(0f, 1f)) * 360f
+                                    syncFromHsv()
+                                    change.consume()
+                                }
                             }
                         }
                 ) {
@@ -315,8 +325,9 @@ fun CustomColorPickerDialog(
                 OutlinedTextField(
                     value = hexInput,
                     onValueChange = { raw ->
-                        hexInput = raw.take(7)
-                        val normalized = normalizeHexColor(raw)
+                        val cleaned = raw.filterNot { it.isWhitespace() }.take(9)
+                        hexInput = cleaned
+                        val normalized = normalizeHexColor(cleaned)
                         if (normalized != null) {
                             val parsed = colorToHsv(parseHexColor(normalized))
                             hue = parsed[0]

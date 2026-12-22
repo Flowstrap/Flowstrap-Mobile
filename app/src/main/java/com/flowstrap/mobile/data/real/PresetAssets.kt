@@ -19,8 +19,12 @@ internal class PresetAssets(private val context: Context) {
         if (output.isFile && output.sha256() == digest) return output
         val temp = File.createTempFile("preset", ".part", folder)
         try {
-            GitHub.download(url, temp, 32L shl 20)
-            check(temp.sha256() == digest) { "预设文件 SHA-256 不匹配" }
+            GitHub.download(
+                url = url,
+                file = temp,
+                max = 32L shl 20,
+                verify = { check(it.sha256() == digest) { "预设文件 SHA-256 不匹配" } }
+            )
             check(temp.renameTo(output)) { "无法保存预设" }
             return output
         } finally { temp.delete() }

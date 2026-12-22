@@ -20,8 +20,12 @@ internal object Marketplace {
         val index = tree.rows("tree").single { it.string("path") == "index.json" }
         val temp = File.createTempFile("index", ".json", cache)
         return try {
-            GitHub.download("$RAW/$revision/index.json", temp, 1L shl 20)
-            verifyBlob(temp, index.string("sha"), index.string("size").toLong())
+            GitHub.download(
+                url = "$RAW/$revision/index.json",
+                file = temp,
+                max = 1L shl 20,
+                verify = { verifyBlob(it, index.string("sha"), index.string("size").toLong()) }
+            )
             parse(tree, Json.parseToJsonElement(temp.readText()).jsonArray)
         } finally { temp.delete() }
     }

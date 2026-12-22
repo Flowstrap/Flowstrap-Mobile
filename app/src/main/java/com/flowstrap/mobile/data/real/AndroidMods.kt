@@ -78,8 +78,12 @@ internal class AndroidMods(
         val item = pack.item
         val temp = File.createTempFile("community", ".part", context.cacheDir)
         try {
-            GitHub.download(pack.url, temp, ModArchive.MAX_INPUT)
-            Marketplace.verifyBlob(temp, pack.blob, pack.length)
+            GitHub.download(
+                url = pack.url,
+                file = temp,
+                max = ModArchive.MAX_INPUT,
+                verify = { Marketplace.verifyBlob(it, pack.blob, pack.length) }
+            )
             install(ModPack(item.id, item.name, item.author, item.version, item.category, item.sizeMb, false, item.summary), temp, pack.url.substringAfterLast('.'))
         } finally { temp.delete() }
     }
