@@ -349,6 +349,14 @@ class RealLogicTest {
         assertTrue(islandJson.contains("\"miui.focus.action_unlock\""))
         assertTrue(islandJson.contains("解除穿透"))
 
+        val hiddenIslandJson = com.flowstrap.mobile.overlay.HyperOsIsland.buildFocusParamJson(
+            touchLocked = false,
+            fpsLabel = "60 FPS",
+            hudHidden = true
+        )
+        assertTrue(hiddenIslandJson.contains("已隐藏"))
+        assertTrue(hiddenIslandJson.contains("显示叠加层"))
+
         assertEquals(144, com.flowstrap.mobile.overlay.OverlayTelemetry.parseSysfsFps("fps: 143.9 duration:1000"))
         assertEquals(60, com.flowstrap.mobile.overlay.OverlayTelemetry.parseSysfsFps("60"))
         assertEquals(

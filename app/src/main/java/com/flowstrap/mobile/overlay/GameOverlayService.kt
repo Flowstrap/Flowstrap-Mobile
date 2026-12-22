@@ -74,8 +74,10 @@ class GameOverlayService : Service() {
         const val ACTION_STOP = "com.flowstrap.mobile.overlay.STOP"
         const val ACTION_SYNC = "com.flowstrap.mobile.overlay.SYNC"
         const val ACTION_TOGGLE_LOCK = "com.flowstrap.mobile.overlay.TOGGLE_LOCK"
+        const val ACTION_TOGGLE_HIDE = "com.flowstrap.mobile.overlay.TOGGLE_HIDE"
         private const val CHANNEL_ID = "flowstrap_overlay_live_v2"
         private const val NOTIFICATION_ID = 4102
+        private const val REOPEN_NOTIFICATION_ID = 4103
 
         fun syncConfig(context: Context) {
             val intent = Intent(context, GameOverlayService::class.java).setAction(ACTION_SYNC)
@@ -132,6 +134,7 @@ class GameOverlayService : Service() {
     private var preMuteVolume: Int = 5
     private var lastAppliedAnchor: Pair<Int, Int>? = null
     private var wasRobloxForeground = false
+    private var hudPausedHidden = false
     private var matchSessionStartMs: Long = 0L
 
     @Volatile private var activeGameServerIp: String? = null
@@ -149,10 +152,12 @@ class GameOverlayService : Service() {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         ensureNotificationChannel()
+        cancelReopenNotification()
         startForegroundCompat()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
             overlayBridge()?.markServiceRunning(false)
+            OverlayQuickTileService.requestRefresh(this)
             stopSelf()
             return
         }
@@ -161,6 +166,7 @@ class GameOverlayService : Service() {
         refreshAudioState()
         attachHudWindow()
         overlayBridge()?.markServiceRunning(true)
+        OverlayQuickTileService.requestRefresh(this)
         observeConfigChanges()
         observeNotices()
         startTelemetryLoops()
@@ -168,10 +174,30 @@ class GameOverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_START -> {
+                hudPausedHidden = false
+                cancelReopenNotification()
+                updateHudVisibility()
+                updateNotification(AppContainer.bridge.overlay.config.value.touchThroughLocked)
+            }
             ACTION_STOP -> {
+                postReopenNotification()
                 scope.launch { overlayBridge()?.stopOverlay() }
                 stopSelf()
                 return START_NOT_STICKY
+            }
+            ACTION_TOGGLE_HIDE -> {
+                hudPausedHidden = !hudPausedHidden
+                val locked = AppContainer.bridge.overlay.config.value.touchThroughLocked
+                updateHudVisibility()
+                updateNotification(locked)
+                if (!hudPausedHidden) {
+                    overlayBridge()?.postNotice(
+                        title = "叠加层已恢复显示",
+                        subtitle = "轻触胶囊可展开游戏控制面板",
+                        badge = "HUD"
+                    )
+                }
             }
             ACTION_TOGGLE_LOCK -> {
                 val bridge = overlayBridge()
@@ -180,6 +206,7 @@ class GameOverlayService : Service() {
                         bridge.setTouchLocked(!bridge.config.value.touchThroughLocked)
                         applyWindowConfig(bridge.config.value)
                         updateNotification(bridge.config.value.touchThroughLocked)
+                        OverlayQuickTileService.requestRefresh(this@GameOverlayService)
                     }
                 }
             }
@@ -203,6 +230,7 @@ class GameOverlayService : Service() {
         lifecycleOwner = null
         scope.cancel()
         overlayBridge()?.markServiceRunning(false)
+        OverlayQuickTileService.requestRefresh(this)
         super.onDestroy()
     }
 
@@ -257,6 +285,7 @@ class GameOverlayService : Service() {
     }
 
     private fun shouldShowHud(): Boolean {
+        if (hudPausedHidden && drawerView == null) return false
         val bridge = AppContainer.bridge
         val cfg = bridge.overlay.config.value
         val rt = bridge.overlay.runtimeState.value
@@ -638,8 +667,20 @@ class GameOverlayService : Service() {
                                 applyWindowConfig(next)
                             }
                         },
+                        onHideTemporarily = {
+                            detachDrawer()
+                            hudPausedHidden = true
+                            updateHudVisibility()
+                            updateNotification(overlayConfig.touchThroughLocked)
+                            bridge.overlay.postNotice(
+                                title = "已暂时隐藏叠加层",
+                                subtitle = "下滑通知栏或超级岛点击「显示叠加层」即可恢复",
+                                badge = "隐藏"
+                            )
+                        },
                         onStopOverlay = {
                             detachDrawer()
+                            postReopenNotification()
                             scope.launch { bridge.overlay.stopOverlay() }
                             stopSelf()
                         }
@@ -845,6 +886,12 @@ class GameOverlayService : Service() {
             Intent(this, GameOverlayService::class.java).setAction(ACTION_TOGGLE_LOCK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val hidePending = PendingIntent.getService(
+            this,
+            4,
+            Intent(this, GameOverlayService::class.java).setAction(ACTION_TOGGLE_HIDE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val stopPending = PendingIntent.getService(
             this,
             3,
@@ -856,49 +903,103 @@ class GameOverlayService : Service() {
         val theme = AppContainer.bridge.theme.themeConfig.value
         val highlight = theme.fixedSeedHex.takeIf { it.matches(Regex("#[0-9A-Fa-f]{6}")) } ?: "#00AEC9"
 
+        val primaryLabel = when {
+            hudPausedHidden -> "显示叠加层"
+            touchLocked -> "解除穿透"
+            else -> "防误触锁定"
+        }
+        val primaryIntent = if (hudPausedHidden) hidePending else lockPending
+        val titleText = when {
+            hudPausedHidden -> "Flowstrap 叠加层已暂时隐藏"
+            touchLocked -> "Flowstrap 叠加层已锁定防误触"
+            else -> "Flowstrap 悬浮叠加层已启用"
+        }
+        val bodyText = when {
+            hudPausedHidden -> "点此「显示叠加层」立即恢复悬浮胶囊"
+            touchLocked -> "点此「解除穿透」恢复悬浮胶囊触控"
+            else -> "进入 Roblox 时自动显示状态胶囊"
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val unlockAction = Notification.Action.Builder(
-                null,
-                if (touchLocked) "解除穿透" else "防误触锁定",
-                lockPending
-            ).build()
-            val stopAction = Notification.Action.Builder(
-                null,
-                "关闭叠加层",
-                stopPending
-            ).build()
+            val primaryAction = Notification.Action.Builder(null, primaryLabel, primaryIntent).build()
+            val stopAction = Notification.Action.Builder(null, "关闭叠加层", stopPending).build()
             val builder = Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(if (touchLocked) "Flowstrap 叠加层已锁定防误触" else "Flowstrap 悬浮叠加层已启用")
-                .setContentText(if (touchLocked) "点此「解除穿透」恢复悬浮胶囊触控" else "进入 Roblox 时自动显示状态胶囊")
+                .setContentTitle(titleText)
+                .setContentText(bodyText)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setContentIntent(openPending)
-                .addAction(unlockAction)
+                .addAction(primaryAction)
                 .addAction(stopAction)
+            if (!hudPausedHidden && !touchLocked) {
+                builder.addAction(Notification.Action.Builder(null, "暂时隐藏", hidePending).build())
+            }
             HyperOsIsland.applyToNotification(
                 context = this,
                 builder = builder,
                 touchLocked = touchLocked,
                 fpsLabel = fpsLabel,
-                toggleLockIntent = lockPending,
+                primaryActionLabel = primaryLabel,
+                primaryActionIntent = primaryIntent,
                 stopIntent = stopPending,
-                highlightHex = highlight
+                highlightHex = highlight,
+                hudHidden = hudPausedHidden
             )
             return builder.build()
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(if (touchLocked) "Flowstrap 叠加层已锁定防误触" else "Flowstrap 悬浮叠加层已启用")
-            .setContentText(if (touchLocked) "防误触穿透已开启 · 点此可解锁交互" else "进入 Roblox 时自动显示状态胶囊")
+            .setContentTitle(titleText)
+            .setContentText(bodyText)
             .setOngoing(true)
             .setSilent(true)
             .setContentIntent(openPending)
-            .addAction(0, if (touchLocked) "解除穿透" else "防误触锁定", lockPending)
+            .addAction(0, primaryLabel, primaryIntent)
             .addAction(0, "关闭叠加层", stopPending)
             .build()
+    }
+
+    /**
+     * Leaves a lightweight, swipe-dismissible notification when the overlay is closed so players
+     * can re-open it in one tap from the notification shade without switching back to Flowstrap.
+     */
+    private fun postReopenNotification() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val reopenIntent = Intent(this, GameOverlayService::class.java).setAction(ACTION_START)
+        val reopenPending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(
+                this,
+                5,
+                reopenIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        } else {
+            PendingIntent.getService(
+                this,
+                5,
+                reopenIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+        val notif = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Flowstrap 叠加层已关闭")
+            .setContentText("点击此通知或快捷开关磁贴即可重新开启，无需切回应用（左滑可清除）")
+            .setOngoing(false)
+            .setAutoCancel(true)
+            .setSilent(true)
+            .setContentIntent(reopenPending)
+            .addAction(0, "重新开启叠加层", reopenPending)
+            .build()
+        runCatching { nm.notify(REOPEN_NOTIFICATION_ID, notif) }
+    }
+
+    private fun cancelReopenNotification() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        runCatching { nm.cancel(REOPEN_NOTIFICATION_ID) }
     }
 
     private fun startForegroundCompat() {

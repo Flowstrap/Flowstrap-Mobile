@@ -27,15 +27,24 @@ internal object HyperOsIsland {
     internal fun buildFocusParamJson(
         touchLocked: Boolean,
         fpsLabel: String?,
-        highlightHex: String = "#00AEC9"
+        highlightHex: String = "#00AEC9",
+        hudHidden: Boolean = false
     ): String {
-        val statusShort = if (touchLocked) "已锁定" else (fpsLabel ?: "叠加层")
-        val contentText = if (touchLocked) {
-            "防误触穿透已开启 · 点击解除锁定"
-        } else {
-            "悬浮叠加层运行中 · 轻触游戏内胶囊展开面板"
+        val statusShort = when {
+            hudHidden -> "已隐藏"
+            touchLocked -> "已锁定"
+            else -> fpsLabel ?: "叠加层"
         }
-        val actionLabel = if (touchLocked) "解除穿透" else "防误触锁定"
+        val contentText = when {
+            hudHidden -> "悬浮胶囊已暂时隐藏 · 点击立即恢复显示"
+            touchLocked -> "防误触穿透已开启 · 点击解除锁定"
+            else -> "悬浮叠加层运行中 · 轻触游戏内胶囊展开面板"
+        }
+        val actionLabel = when {
+            hudHidden -> "显示叠加层"
+            touchLocked -> "解除穿透"
+            else -> "防误触锁定"
+        }
         val accent = if (touchLocked) "#FFB74D" else highlightHex
 
         return buildJsonObject {
@@ -100,25 +109,27 @@ internal object HyperOsIsland {
         builder: Notification.Builder,
         touchLocked: Boolean,
         fpsLabel: String?,
-        toggleLockIntent: PendingIntent,
+        primaryActionLabel: String,
+        primaryActionIntent: PendingIntent,
         stopIntent: PendingIntent,
-        highlightHex: String = "#00AEC9"
+        highlightHex: String = "#00AEC9",
+        hudHidden: Boolean = false
     ) {
         val extras = Bundle()
         val appIcon = Icon.createWithResource(context, R.mipmap.ic_launcher)
 
         // Xiaomi HyperOS Super Island (Focus Notification v2 + param_island)
-        extras.putString(EXTRA_FOCUS_PARAM, buildFocusParamJson(touchLocked, fpsLabel, highlightHex))
+        extras.putString(EXTRA_FOCUS_PARAM, buildFocusParamJson(touchLocked, fpsLabel, highlightHex, hudHidden))
 
         val pics = Bundle().apply {
             putParcelable(PIC_KEY_APP, appIcon)
         }
         extras.putBundle(EXTRA_FOCUS_PICS, pics)
 
-        val unlockAction = Notification.Action.Builder(
+        val primaryAction = Notification.Action.Builder(
             appIcon,
-            if (touchLocked) "解除穿透" else "防误触锁定",
-            toggleLockIntent
+            primaryActionLabel,
+            primaryActionIntent
         ).build()
         val stopAction = Notification.Action.Builder(
             appIcon,
@@ -126,7 +137,7 @@ internal object HyperOsIsland {
             stopIntent
         ).build()
         val actions = Bundle().apply {
-            putParcelable(ACTION_KEY_UNLOCK, unlockAction)
+            putParcelable(ACTION_KEY_UNLOCK, primaryAction)
             putParcelable(ACTION_KEY_STOP, stopAction)
         }
         extras.putBundle(EXTRA_FOCUS_ACTIONS, actions)
@@ -135,7 +146,12 @@ internal object HyperOsIsland {
         extras.putBoolean("android.requestPromotedOngoing", true)
         if (Build.VERSION.SDK_INT >= 36) {
             runCatching {
-                builder.setShortCriticalText(if (touchLocked) "已锁定" else (fpsLabel ?: "HUD"))
+                val chipText = when {
+                    hudHidden -> "已隐藏"
+                    touchLocked -> "已锁定"
+                    else -> fpsLabel ?: "HUD"
+                }
+                builder.setShortCriticalText(chipText)
             }
         }
 
