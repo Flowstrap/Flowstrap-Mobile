@@ -321,8 +321,7 @@ fun FastFlagsScreen(
                             ) {
                                 Button(
                                     onClick = {
-                                        viewModel.upsertFlag(quickAddKey, quickAddValue, quickAddCategory)
-                                        if (quickAddKey.isNotBlank() && quickAddValue.isNotBlank()) {
+                                        if (viewModel.upsertFlag(quickAddKey, quickAddValue, quickAddCategory)) {
                                             quickAddKey = ""
                                             quickAddValue = ""
                                         }

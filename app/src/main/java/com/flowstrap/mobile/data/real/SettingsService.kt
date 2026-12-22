@@ -162,8 +162,9 @@ internal fun buildWriteSettingsScript(
             case "${'$'}owner" in
                 ''|*[!0-9]*|0) ;;
                 *)
-                    # Stop running Roblox so it does not clobber GlobalBasicSettings_13.xml on exit
-                    if [ $fpsCap -gt 0 ] || [ -f "${'$'}base/files/.flowstrap_orig_fps" ]; then
+                    # Always stop running Roblox so it cold-starts with fresh ClientAppSettings.json & GlobalBasicSettings_13.xml
+                    p=`pidof '$pkg' 2>/dev/null || true`
+                    if [ -n "${'$'}p" ]; then
                         am force-stop '$pkg' 2>/dev/null || true
                     fi
                     if [ ! -L "${'$'}base/files/ClientSettings" ]; then
@@ -207,6 +208,10 @@ internal fun buildWriteSettingsScript(
                 fi
             done
         fi
+        p=`pidof '$pkg' 2>/dev/null || true`
+        if [ -n "${'$'}p" ]; then
+            am force-stop '$pkg' 2>/dev/null || true
+        fi
         """.trimIndent()
     } else {
         """
@@ -228,6 +233,10 @@ internal fun buildWriteSettingsScript(
                     fi
                 fi
             done
+        fi
+        p=`pidof '$pkg' 2>/dev/null || true`
+        if [ -n "${'$'}p" ]; then
+            am force-stop '$pkg' 2>/dev/null || true
         fi
         """.trimIndent()
     }
@@ -261,10 +270,13 @@ internal fun buildWriteSettingsScript(
         trap 'rm -f "${'$'}tmp" "${'$'}dest" 2>/dev/null || true' EXIT
         cat > "${'$'}tmp"
         [ `wc -c < "${'$'}tmp"` -eq $byteSize ] || { echo '写入配置字节数校验失败'; exit 1; }
+        chown 2000:2000 "${'$'}tmp" 2>/dev/null || true
         chmod 0644 "${'$'}tmp"
         chcon u:object_r:shell_data_file:s0 "${'$'}tmp" 2>/dev/null || true
+        rm -f '$TMP_FLAGS' 2>/dev/null || true
         mv -f "${'$'}tmp" '$TMP_FLAGS'
         tmp=''
+        chown 2000:2000 '$TMP_FLAGS' 2>/dev/null || true
         chmod 0644 '$TMP_FLAGS' 2>/dev/null || true
         chcon u:object_r:shell_data_file:s0 '$TMP_FLAGS' 2>/dev/null || true
         [ -r '$TMP_FLAGS' ] || { echo '无法读取写入后的临时配置文件'; exit 1; }
@@ -273,6 +285,11 @@ internal fun buildWriteSettingsScript(
         echo "${'$'}synced|${'$'}fps_status"
     """.trimIndent()
 }
+
+internal fun isTmpFlagsReadableByApps(expected: ByteArray): Boolean = runCatching {
+    val f = File(TMP_FLAGS)
+    f.isFile && f.canRead() && f.readBytes().contentEquals(expected)
+}.getOrDefault(false)
 
 internal fun writeSettings(pkg: String, json: ByteArray, cap: Int, user: Int, root: Boolean, fpsCap: Int = extractTargetFps(json)): String {
     val script = buildWriteSettingsScript(pkg, json.size, cap, user, root, fpsCap)

@@ -161,14 +161,16 @@ internal class AndroidHelper(
         }
         val outputPath = rawOutput.substringBefore('|')
         val fpsStatus = rawOutput.substringAfter('|', "")
+        val appReadable = isTmpFlagsReadableByApps(json)
         state.update { it.copy(lastSyncedPath = outputPath.ifBlank { TMP_FLAGS }) }
         val targetInfo = if (outputPath != TMP_FLAGS && outputPath.isNotBlank()) "$TMP_FLAGS 和 $outputPath" else TMP_FLAGS
+        val readNote = if (appReadable) " · SELinux 可读验证通过" else " · 警告：普通应用无法读取 $TMP_FLAGS"
         val fpsNote = when {
             fpsStatus.startsWith("xml:") && fpsStatus != "xml:missing" -> " · FramerateCap=${fpsStatus.removePrefix("xml:")}"
             fpsStatus == "xml:missing" -> " · 未找到 GlobalBasicSettings_13.xml（请先进入一次游戏）"
             else -> ""
         }
-        journal.log("已回读校验 $targetInfo$fpsNote" + if (cap >= 0) " · 限帧解锁=${cap == 1}" else "")
-        fpsStatus
+        journal.log("已同步 $targetInfo$readNote$fpsNote" + if (cap >= 0) " · 限帧解锁=${cap == 1}" else "")
+        return@withLock if (!appReadable) "unreadable" else fpsStatus
     }
 }

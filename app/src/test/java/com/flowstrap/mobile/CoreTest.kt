@@ -34,10 +34,12 @@ class CoreTest {
         val flags = ClientSettings.parse("""{"FFlagDebugSkyGray":false,"FIntDebugForceMSAASamples":4,"FFlagDebugSkyGrayOther":"True"}""")
         assertEquals(listOf(true,true,false), flags.map { it.allowlisted })
         val merged = ClientSettings.merge(EngineConfig(fpsCap = 120, greySky = true, msaa = MsaaLevel.OFF, simplifyGrass = true), flags)
-        assertEquals("\"false\"", merged["FFlagDebugSkyGray"].toString())
-        assertEquals("\"4\"", merged["FIntDebugForceMSAASamples"].toString())
+        assertEquals("false", merged["FFlagDebugSkyGray"].toString())
+        assertEquals("4", merged["FIntDebugForceMSAASamples"].toString())
+        assertEquals("true", merged["FFlagDebugSkyGrayOther"].toString())
         assertTrue("FIntFRMMinGrassDistance" in merged)
-        assertEquals("\"120\"", merged["DFIntTaskSchedulerTargetFps"].toString())
+        assertEquals("120", merged["DFIntTaskSchedulerTargetFps"].toString())
+        assertEquals("false", merged["FFlagEnableAndroidVsync"].toString())
         assertEquals("{}", ClientSettings.merge(EngineConfig(), emptyList()).toString())
     }
     @Test fun invalidFlagsFailBeforeSaving() {

@@ -118,6 +118,7 @@ class RealLogicTest {
         )
         assertTrue(rootScript.contains(TMP_FLAGS))
         assertTrue(rootScript.contains("chcon u:object_r:shell_data_file:s0"))
+        assertTrue(rootScript.contains("chown 2000:2000"))
         assertTrue(rootScript.contains("setprop debug.graphics.game_default_frame_rate.disabled true"))
         assertTrue(rootScript.contains("setprop persist.graphics.game_default_frame_rate.enabled false"))
         assertTrue(rootScript.contains("cmd game mode performance 'com.roblox.client'"))

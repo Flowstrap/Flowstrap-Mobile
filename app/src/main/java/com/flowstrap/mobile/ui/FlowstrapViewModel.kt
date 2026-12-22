@@ -121,12 +121,13 @@ class FlowstrapViewModel(
 
     companion object {
         val quickFlagPresets: List<QuickFlagPreset> = listOf(
-            QuickFlagPreset("FFlagDebugGraphicsPreferVulkan", "优先 Vulkan", "True", FlagCategory.RENDER),
+            QuickFlagPreset("FFlagDebugGraphicsPreferVulkan", "优先 Vulkan", "true", FlagCategory.RENDER),
             QuickFlagPreset("FIntDebugForceMSAASamples", "关闭抗锯齿", "1", FlagCategory.RENDER),
             QuickFlagPreset("FIntFRMMinGrassDistance", "简化草地", "0", FlagCategory.RENDER),
-            QuickFlagPreset("FFlagDebugSkyGray", "纯净灰天", "True", FlagCategory.RENDER),
-            QuickFlagPreset("DFFlagTextureQualityOverrideEnabled", "启用纹理覆盖", "True", FlagCategory.RENDER),
-            QuickFlagPreset("FFlagDebugGraphicsPreferOpenGL", "优先 OpenGL", "True", FlagCategory.RENDER)
+            QuickFlagPreset("FFlagDebugSkyGray", "纯净灰天", "true", FlagCategory.RENDER),
+            QuickFlagPreset("DFFlagTextureQualityOverrideEnabled", "启用纹理覆盖", "true", FlagCategory.RENDER),
+            QuickFlagPreset("DFFlagDebugPauseVoxelizer", "禁用体素阴影", "true", FlagCategory.RENDER),
+            QuickFlagPreset("FFlagDebugGraphicsPreferOpenGL", "优先 OpenGL", "true", FlagCategory.RENDER)
         )
     }
 
@@ -475,16 +476,16 @@ class FlowstrapViewModel(
         _uiState.update { it.copy(activeProfileId = profileId) }
     }
 
-    fun upsertFlag(key: String, value: String, category: FlagCategory = FlagCategory.CUSTOM) {
+    fun upsertFlag(key: String, value: String, category: FlagCategory = FlagCategory.CUSTOM): Boolean {
         val trimmedKey = key.trim()
         val trimmedValue = value.trim()
         if (trimmedKey.isEmpty() || trimmedValue.isEmpty()) {
             postSnackbar("Flag 名称与值不能为空")
-            return
+            return false
         }
         val allowlisted = ClientSettings.allowed(trimmedKey)
         try { ClientSettings.validate(FastFlagEntry(trimmedKey, trimmedValue, category, allowlisted)) }
-        catch (e: IllegalArgumentException) { postSnackbar(e.message ?: "无效的 Flag"); return }
+        catch (e: IllegalArgumentException) { postSnackbar(e.message ?: "无效的 Flag"); return false }
 
         _uiState.update { state ->
             val updatedProfiles = state.profilesDraft.map { profile ->
@@ -513,6 +514,7 @@ class FlowstrapViewModel(
             }
             state.copy(profilesDraft = updatedProfiles)
         }
+        return true
     }
 
     fun removeFlag(key: String) {
