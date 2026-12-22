@@ -1,0 +1,901 @@
+package com.flowstrap.mobile.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.RestorePage
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.flowstrap.mobile.ui.rememberJsonPicker
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.flowstrap.mobile.domain.model.AppUpdateChannel
+import com.flowstrap.mobile.domain.model.ContrastPreference
+import com.flowstrap.mobile.domain.model.DarkModePreference
+import com.flowstrap.mobile.domain.model.MonetPaletteStyle
+import com.flowstrap.mobile.domain.model.PrivilegeMode
+import com.flowstrap.mobile.domain.model.RobloxTarget
+import com.flowstrap.mobile.domain.model.ThemeSeedMode
+import com.flowstrap.mobile.ui.ActiveSheet
+import com.flowstrap.mobile.ui.FlowstrapUiState
+import com.flowstrap.mobile.ui.FlowstrapViewModel
+import com.flowstrap.mobile.ui.components.CustomColorPickerDialog
+import com.flowstrap.mobile.ui.components.CustomColorSwatchButton
+import com.flowstrap.mobile.ui.components.ExpressiveListGroup
+import com.flowstrap.mobile.ui.components.ExpressiveListItem
+import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
+import com.flowstrap.mobile.ui.components.MonetReleaseBanner
+import com.flowstrap.mobile.ui.components.StatusPill
+import com.flowstrap.mobile.ui.theme.TimePalette
+import com.flowstrap.mobile.ui.theme.isWallpaperDynamicColorSupported
+import com.flowstrap.mobile.ui.theme.parseHexColor
+
+@Suppress("DEPRECATION")
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AppearanceScreen(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier
+) {
+    val documents = rememberJsonPicker(viewModel, backup = true)
+    val wallpaperSupported = isWallpaperDynamicColorSupported()
+    var demoExpanded by rememberSaveable { mutableStateOf(false) }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = contentPadding.calculateTopPadding() + 12.dp,
+            bottom = contentPadding.calculateBottomPadding() + 104.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // 1. Monet Dynamic Color Section
+        item(key = "monet_section") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ExpressiveSectionHeader(
+                    title = "莫奈动态取色",
+                    subtitle = "Material 3 Expressive 色彩与动效偏好"
+                )
+
+                // 3-way ThemeSeedMode selector
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    ThemeSeedMode.entries.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = state.themeConfig.seedMode == mode,
+                            onClick = { viewModel.setThemeSeedMode(mode) },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = ThemeSeedMode.entries.size
+                            ),
+                            label = { Text(mode.label) }
+                        )
+                    }
+                }
+
+                // Gentle hint for Wallpaper mode on < Android 12
+                if (state.themeConfig.seedMode == ThemeSeedMode.WALLPAPER && !wallpaperSupported) {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "当前系统低于 Android 12，壁纸取色将自动回退至「时段」莫奈色板。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
+
+                // TIME seed card
+                if (state.themeConfig.seedMode == ThemeSeedMode.TIME) {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Schedule,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "当前时段 · ${state.currentTimePeriod.name}",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = state.currentTimePeriod.range,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                StatusPill(
+                                    text = state.localClock,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(state.currentTimeSeed.color)
+                                        .border(
+                                            width = 2.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant,
+                                            shape = CircleShape
+                                        )
+                                )
+                                Column {
+                                    Text(
+                                        text = state.currentTimeSeed.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = state.currentTimeSeed.hex,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = FontFamily.Monospace
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                FilledTonalButton(
+                                    onClick = { viewModel.shuffleTimeSeed() },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Shuffle,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("再抽一枚")
+                                }
+                                OutlinedButton(
+                                    onClick = { viewModel.useCurrentTimeSeedAsFixed() },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.PushPin,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("用作固定色")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // FIXED seed presets + custom picker
+                if (state.themeConfig.seedMode == ThemeSeedMode.FIXED) {
+                    var showColorPicker by remember { mutableStateOf(false) }
+                    val matchedPreset = TimePalette.fixedPresets
+                        .firstOrNull { it.second.equals(state.themeConfig.fixedSeedHex, ignoreCase = true) }
+                    val matchedName = matchedPreset?.first ?: "自定义主色"
+                    val isCustomSelected = matchedPreset == null
+
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "固定莫奈主色 · $matchedName",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                StatusPill(
+                                    text = state.themeConfig.fixedSeedHex.uppercase(),
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    onClick = { showColorPicker = true }
+                                )
+                            }
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                TimePalette.fixedPresets.forEach { (name, hex) ->
+                                    val selected = state.themeConfig.fixedSeedHex.equals(hex, ignoreCase = true)
+                                    val swatchColor = parseHexColor(hex)
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier.clickable { viewModel.setFixedSeedHex(hex) }
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .size(44.dp)
+                                                .clip(CircleShape)
+                                                .background(swatchColor)
+                                                .border(
+                                                    width = if (selected) 3.dp else 1.dp,
+                                                    color = if (selected) {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    } else {
+                                                        MaterialTheme.colorScheme.outlineVariant
+                                                    },
+                                                    shape = CircleShape
+                                                )
+                                        ) {
+                                            if (selected) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = "已选中 $name",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = name,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    }
+                                }
+                                CustomColorSwatchButton(
+                                    currentHex = state.themeConfig.fixedSeedHex,
+                                    isCustomSelected = isCustomSelected,
+                                    size = 44.dp,
+                                    onClick = { showColorPicker = true }
+                                )
+                            }
+                        }
+                    }
+
+                    if (showColorPicker) {
+                        CustomColorPickerDialog(
+                            initialHex = state.themeConfig.fixedSeedHex,
+                            onDismiss = { showColorPicker = false },
+                            onConfirm = { pickedHex ->
+                                viewModel.setFixedSeedHex(pickedHex)
+                                showColorPicker = false
+                            }
+                        )
+                    }
+                }
+
+                // Dark mode, Palette Style, Contrast, Expressive Motion, Live 5-swatch strip
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "深浅色模式",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                DarkModePreference.entries.forEachIndexed { index, pref ->
+                                    SegmentedButton(
+                                        selected = state.themeConfig.darkMode == pref,
+                                        onClick = { viewModel.setDarkMode(pref) },
+                                        shape = SegmentedButtonDefaults.itemShape(
+                                            index = index,
+                                            count = DarkModePreference.entries.size
+                                        ),
+                                        label = { Text(pref.label) }
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "色板风格",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                MonetPaletteStyle.entries.forEach { style ->
+                                    FilterChip(
+                                        selected = state.themeConfig.paletteStyle == style,
+                                        onClick = { viewModel.setPaletteStyle(style) },
+                                        label = { Text(style.label) }
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "对比度",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                ContrastPreference.entries.forEachIndexed { index, pref ->
+                                    SegmentedButton(
+                                        selected = state.themeConfig.contrast == pref,
+                                        onClick = { viewModel.setContrast(pref) },
+                                        shape = SegmentedButtonDefaults.itemShape(
+                                            index = index,
+                                            count = ContrastPreference.entries.size
+                                        ),
+                                        label = { Text(pref.label) }
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Expressive 弹性动效",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "为切换、卡片与浮层启用弹簧过渡",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = state.themeConfig.expressiveMotion,
+                                onCheckedChange = { viewModel.setExpressiveMotion(it) }
+                            )
+                        }
+
+                        // Live 5-swatch Monet color strip
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "实时莫奈色板预览",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            val scheme = MaterialTheme.colorScheme
+                            val swatches = listOf(
+                                Triple("Primary", scheme.primary, scheme.onPrimary),
+                                Triple("Secondary", scheme.secondary, scheme.onSecondary),
+                                Triple("Tertiary", scheme.tertiary, scheme.onTertiary),
+                                Triple("Container", scheme.primaryContainer, scheme.onPrimaryContainer),
+                                Triple("Surface", scheme.surfaceContainerHigh, scheme.onSurface)
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp)),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                swatches.forEach { (label, bg, fg) ->
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(44.dp)
+                                            .background(bg)
+                                            .padding(horizontal = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = fg,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Launcher Updates & Release Banner
+        item(key = "updates_section") {
+            val upd = state.updateState
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ExpressiveSectionHeader(
+                    title = "启动器更新",
+                    subtitle = "切换构建通道并获取最新移动端版本"
+                )
+
+                MonetReleaseBanner(
+                    channel = upd.channel,
+                    versionText = upd.currentVersion,
+                    isUpgradeBanner = upd.hasUpdate,
+                    latestVersionText = upd.latestVersion
+                )
+
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    AppUpdateChannel.entries.forEachIndexed { index, channel ->
+                        SegmentedButton(
+                            selected = upd.channel == channel,
+                            onClick = { viewModel.setUpdateChannel(channel) },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = AppUpdateChannel.entries.size
+                            ),
+                            label = { Text(channel.label) }
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "当前版本：${upd.currentVersion}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = upd.currentSemver,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = FontFamily.Monospace
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (upd.hasUpdate && upd.latestVersion != null) {
+                                StatusPill(
+                                    text = "新版本 ${upd.latestVersion}",
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    dotColor = MaterialTheme.colorScheme.tertiary
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = upd.channel.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Text(
+                            text = "更新说明：${upd.releaseNotes}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        if (upd.downloading) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                LinearProgressIndicator(
+                                    progress = { upd.downloadProgress.coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Text(
+                                    text = "正在下载更新 ${(upd.downloadProgress * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        } else if (upd.checking) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { viewModel.checkForUpdates() },
+                                enabled = !upd.checking && !upd.downloading,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("检查更新")
+                            }
+                            Button(
+                                onClick = { viewModel.downloadUpdate() },
+                                enabled = upd.hasUpdate && !upd.downloading,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CloudDownload,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("下载更新")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Device & Permissions ExpressiveListGroup
+        item(key = "device_permissions") {
+            val selectedApp = state.selectedAppInfo
+            val targetSubtitle = if (selectedApp?.installed == true) {
+                "${state.selectedTarget.displayName} · v${selectedApp.versionName ?: "未知"}"
+            } else {
+                "${state.selectedTarget.displayName} · 未检测到安装"
+            }
+            val helperSubtitle = buildString {
+                append(state.helperStatus.mode.label)
+                state.helperStatus.rootProvider?.let { append(" · $it") }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ExpressiveSectionHeader(
+                    title = "设备与权限",
+                    subtitle = "管理目标客户端、特权助手与首次引导"
+                )
+                ExpressiveListGroup(
+                    items = listOf(
+                        { shape ->
+                            ExpressiveListItem(
+                                title = "目标 Roblox 客户端",
+                                subtitle = targetSubtitle,
+                                shape = shape,
+                                leading = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SportsEsports,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                },
+                                trailing = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronRight,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = { viewModel.openSheet(ActiveSheet.TARGET_APP) }
+                            )
+                        },
+                        { shape ->
+                            ExpressiveListItem(
+                                title = "特权助手与权限管理",
+                                subtitle = helperSubtitle,
+                                shape = shape,
+                                leading = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AdminPanelSettings,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                },
+                                trailing = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronRight,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
+                            )
+                        },
+                        { shape ->
+                            ExpressiveListItem(
+                                title = "重新打开首次引导",
+                                subtitle = "再次浏览客户端检测与 Shizuku / Root 向导",
+                                shape = shape,
+                                leading = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.RestartAlt,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                },
+                                trailing = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronRight,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = { viewModel.reopenOnboarding() }
+                            )
+                        }
+                    )
+                )
+            }
+        }
+
+        // 4. Backup & Debug
+        item(key = "backup_and_debug") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ExpressiveSectionHeader(
+                    title = "备份与调试",
+                    subtitle = if (state.hasUnsavedChanges) "请先保存或重置修改" else "JSON 备份包含配置和最近游玩，不包含 Mod 与字体文件"
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = documents.save,
+                        enabled = !state.busy && !state.hasUnsavedChanges,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("导出 JSON")
+                    }
+                    OutlinedButton(
+                        onClick = documents.open,
+                        enabled = !state.busy && !state.hasUnsavedChanges,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.RestorePage,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("导入备份")
+                    }
+                }
+
+                if (state.hasDemoControls) {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { demoExpanded = !demoExpanded },
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.BugReport,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "UI 演示模拟",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = "实时切换权限等级与客户端安装状态",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                Icon(
+                                    imageVector = if (demoExpanded) {
+                                        Icons.Rounded.ExpandLess
+                                    } else {
+                                        Icons.Rounded.ExpandMore
+                                    },
+                                    contentDescription = if (demoExpanded) "收起" else "展开"
+                                )
+                            }
+
+                            AnimatedVisibility(
+                                visible = demoExpanded,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically()
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            text = "模拟权限等级",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            PrivilegeMode.entries.forEach { mode ->
+                                                FilterChip(
+                                                    selected = state.helperStatus.mode == mode,
+                                                    onClick = { viewModel.setSimulatedPrivilegeMode(mode) },
+                                                    label = { Text(mode.shortLabel) }
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            text = "模拟客户端安装状态",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        RobloxTarget.entries.forEach { target ->
+                                            val installed = state.installedApps
+                                                .firstOrNull { it.target == target }
+                                                ?.installed == true
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = target.displayName,
+                                                    style = MaterialTheme.typography.bodyMedium
+                                                )
+                                                Switch(
+                                                    checked = installed,
+                                                    onCheckedChange = { checked ->
+                                                        viewModel.setSimulatedAppInstalled(target, checked)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

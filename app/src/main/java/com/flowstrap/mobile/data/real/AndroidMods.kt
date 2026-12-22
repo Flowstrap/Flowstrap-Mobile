@@ -1,0 +1,145 @@
+package com.flowstrap.mobile.data.real
+
+import android.content.Context
+import com.flowstrap.mobile.domain.bridge.ModRepository
+import com.flowstrap.mobile.domain.model.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.util.UUID
+
+internal class AndroidMods(
+    private val context: Context, private val prefs: Preferences, private val docs: Documents,
+    private val helper: AndroidHelper, private val journal: LaunchJournal, scope: CoroutineScope
+) : ModRepository {
+    private val root = File(context.filesDir, "mods").apply { mkdirs() }
+    private val presets = PresetAssets(context)
+    private val lock = Mutex()
+    private val catalogLock = Mutex()
+    private val installed = MutableStateFlow<List<ModPack>>(emptyList())
+    private val community = MutableStateFlow<List<CommunityPack>>(emptyList())
+    private val enabled = prefs.observe { it.enabledMods }
+    override val localMods = combine(installed, enabled) { mods, ids -> mods.map { it.copy(enabled = it.id in ids) } }
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+    override val catalogMods = combine(community, installed) { all, mods ->
+        val local = mods.associateBy { it.id }
+        all.map { (item) ->
+            val current = local[item.id]
+            item.copy(installed = current != null, hasUpdate = current != null && current.version != item.version)
+        }
+    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+    override val fontConfig = prefs.observe { it.font }
+    override val soundPreset = prefs.observe { it.sound }
+    override val cursorStyle = prefs.observe { it.cursor }
+
+    init { scope.launch { lock.withLock { scan() } } }
+    private fun folder(id: String): File {
+        require(id.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "无效的 Mod 标识" }
+        return File(root, id)
+    }
+    private fun scan() {
+        root.listFiles().orEmpty().filter { it.name.endsWith(".previous") }.forEach { previous ->
+            val dest = folder(previous.name.removeSuffix(".previous"))
+            if (!dest.exists()) previous.renameTo(dest) else previous.deleteRecursively()
+        }
+        installed.value = root.listFiles().orEmpty().mapNotNull { dir ->
+            if (!dir.isDirectory || '.' in dir.name) return@mapNotNull null
+            runCatching { prettyJson.decodeFromString<ModPack>(File(dir, "pack.json").readText()) }.getOrNull()?.takeIf { it.id == dir.name }
+        }.sortedBy { it.name }
+    }
+    private suspend fun modify(action: suspend () -> String) = operation { lock.withLock { action() } }
+    override suspend fun refreshCatalog() = operation {
+        catalogLock.withLock {
+            community.value = Marketplace.load(context.cacheDir)
+            "已加载 ${community.value.size} 个社区资源包"
+        }
+    }
+    private fun install(pack: ModPack, src: File, ext: String): String {
+        val stage = File(root, ".stage-${UUID.randomUUID()}")
+        check(stage.mkdir())
+        try {
+            val count = ModArchive.extract(src, ext, File(stage, "resources"))
+            File(stage, "pack.json").writeText(prettyJson.encodeToString(pack))
+            val dest = folder(pack.id)
+            val old = File(root, "${pack.id}.previous")
+            if (dest.exists()) check(dest.renameTo(old)) { "无法保留旧资源包" }
+            if (!stage.renameTo(dest)) {
+                old.renameTo(dest)
+                error("无法保存资源包")
+            }
+            scan()
+            return "已导入 ${pack.name}，共 $count 个资源文件"
+        } finally { stage.deleteRecursively() }
+    }
+    override suspend fun downloadCatalogMod(modId: String) = modify {
+        val pack = community.value.singleOrNull { it.item.id == modId } ?: error("请刷新社区清单")
+        val item = pack.item
+        val temp = File.createTempFile("community", ".part", context.cacheDir)
+        try {
+            GitHub.download(pack.url, temp, ModArchive.MAX_INPUT)
+            Marketplace.verifyBlob(temp, pack.blob, pack.length)
+            install(ModPack(item.id, item.name, item.author, item.version, item.category, item.sizeMb, false, item.summary), temp, pack.url.substringAfterLast('.'))
+        } finally { temp.delete() }
+    }
+    override suspend fun importLocalArchive(displayName: String) = modify {
+        docs.withFile(displayName, ModArchive.MAX_INPUT) { name, src ->
+            val digest = src.sha256()
+            install(ModPack("local_${digest.take(32)}", name.substringBeforeLast('.'), "本地", digest.take(8), "本地",
+                src.length() / 1048576.0, false, name), src, name.substringAfterLast('.'))
+        }
+    }
+    override suspend fun toggleLocalMod(modId: String, enabled: Boolean) = modify {
+        check(installed.value.any { it.id == modId }) { "找不到资源包" }
+        prefs.update { s ->
+            val ids = if (enabled) s.enabledMods + modId else s.enabledMods - modId
+            require(ids.size <= 256) { "最多启用 256 个 Mod" }
+            s.copy(enabledMods = ids)
+        }
+        if (enabled) "已启用" else "已停用"
+    }
+    override suspend fun removeLocalMod(modId: String) = modify {
+        check(installed.value.any { it.id == modId }) { "找不到资源包" }
+        prefs.update { it.copy(enabledMods = it.enabledMods - modId) }
+        check(folder(modId).deleteRecursively()) { "移除失败" }
+        scan()
+        "已移除本地资源包；已写入游戏的文件需单独还原"
+    }
+    override suspend fun importFont(document: String) = modify {
+        val name = docs.withFile(document, 32L shl 20) { name, src -> presets.importFont(name, src); name }
+        prefs.update { it.copy(font = it.font.copy(selectedFont = FontOption.LOCAL_CUSTOM, customFontName = name)) }
+        "已导入 $name"
+    }
+    override suspend fun updateFontConfig(config: GameFontConfig) = modify {
+        presets.font(config.selectedFont)
+        prefs.update { it.copy(font = config) }
+        "已保存字体：${config.selectedFont.label}"
+    }
+    override suspend fun updateSoundPreset(preset: SoundPreset) = modify {
+        presets.sound(preset)
+        prefs.update { it.copy(sound = preset) }
+        "已选择${preset.label}"
+    }
+    override suspend fun updateCursorStyle(style: CursorStyle) = modify {
+        prefs.update { it.copy(cursor = style) }
+        "已选择${style.label}"
+    }
+    private suspend fun rootAction(restore: Boolean): OpResult {
+        val result = modify {
+            check(helper.status.value.mode.canApplyMods) { "请先验证 Root 权限" }
+            val snapshot = prefs.current
+            val assets = RootAssets(context, snapshot.target)
+            if (restore) assets.restore() else {
+                val packs = snapshot.enabledMods.map { File(folder(it), "resources") }
+                val files = assets.plan(packs, snapshot, presets)
+                check(helper.status.value.mode == PrivilegeMode.ROOT && prefs.current.target == snapshot.target) { "权限或客户端已更改" }
+                assets.apply(files)
+            }
+        }
+        journal.log(result.message, if (result.success) "INFO" else "ERROR")
+        return result
+    }
+    override suspend fun applyAllToRoblox() = rootAction(false)
+    override suspend fun restoreOriginalFiles() = rootAction(true)
+}

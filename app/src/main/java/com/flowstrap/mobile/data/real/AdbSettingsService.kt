@@ -1,0 +1,115 @@
+package com.flowstrap.mobile.data.real
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.net.Uri
+import android.os.Binder
+import android.os.ParcelFileDescriptor
+import android.os.Process
+import androidx.annotation.Keep
+import com.flowstrap.mobile.domain.ClientSettings
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+/**
+ * Android production SELinux policy denies an app connecting to a shell-owned Unix socket.
+ * Instead the authorized shell opens two pipes via Android's `content` tool. No network listener,
+ * files on shared storage, copied bearer tokens or arbitrary shell commands are needed.
+ */
+class AdbPipeProvider : ContentProvider() {
+    override fun onCreate() = true
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        check(Binder.getCallingUid() == 2000) { "仅允许 ADB Shell 打开管道" }
+        return AdbSettingsService.attach(uri.path, mode)
+    }
+    override fun getType(uri: Uri): String? = null
+    override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, order: String?): Cursor? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, selection: String?, args: Array<out String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?) = 0
+}
+
+@Keep
+object AdbSettingsService {
+    private const val PING = 1
+    private const val SYNC = 2
+    private const val STOP = 3
+    private var request: DataOutputStream? = null
+    private var response: DataInputStream? = null
+
+    @Synchronized fun attach(path: String?, mode: String): ParcelFileDescriptor {
+        val input = path == "/requests" && mode == "r"
+        require(input || (path == "/responses" && mode.startsWith("w")))
+        val (read, write) = ParcelFileDescriptor.createPipe()
+        if (input) {
+            request?.close()
+            request = DataOutputStream(ParcelFileDescriptor.AutoCloseOutputStream(write))
+            return read
+        }
+        response?.close()
+        response = DataInputStream(ParcelFileDescriptor.AutoCloseInputStream(read))
+        return write
+    }
+
+    @JvmStatic fun main(args: Array<String>) {
+        check(Process.myUid() == 2000)
+        val user = args.single().toInt() / 100000
+        fun pipe(operation: String, path: String) = ProcessBuilder("/system/bin/content", operation,
+            "--user", user.toString(), "--uri", "content://com.flowstrap.mobile.adb/$path")
+            .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        val source = pipe("read", "requests")
+        val sink = pipe("write", "responses")
+        try {
+            val input = DataInputStream(source.inputStream.buffered())
+            val out = DataOutputStream(sink.outputStream.buffered())
+            while (true) {
+                val code = input.read()
+                when (code) {
+                    PING -> out.writeUTF("ready")
+                    STOP -> { out.writeUTF("stopped"); out.flush(); out.close(); sink.waitFor(); return }
+                    SYNC -> {
+                        val target = input.readUTF()
+                        val cap = input.readInt()
+                        val length = input.readInt()
+                        require(length in 2..ClientSettings.MAX_BYTES)
+                        val bytes = ByteArray(length).also(input::readFully)
+                        try { out.writeUTF(writeSettings(target, bytes, cap, user, root = false)) }
+                        catch (e: Exception) { out.writeUTF("error: ${e.message?.take(180)}") }
+                    }
+                    else -> return
+                }
+                out.flush()
+            }
+        } finally { source.destroy(); sink.destroy() }
+    }
+
+    @Synchronized private fun call(code: Int, send: (DataOutputStream) -> Unit = {}): String {
+        val out = checkNotNull(request) { "ADB 请求管道未连接" }
+        val input = checkNotNull(response) { "ADB 响应管道未连接" }
+        val task = FutureTask {
+            out.writeByte(code)
+            send(out)
+            out.flush()
+            input.readUTF()
+        }
+        thread(isDaemon = true, name = "Flowstrap-ADB") { task.run() }
+        val result = try { task.get(if (code == SYNC) 25L else 3L, TimeUnit.SECONDS) }
+        catch (e: Exception) { disconnect(); error("ADB 助手失去连接，请重新执行启动命令") }
+        if (code == STOP) disconnect()
+        check(!result.startsWith("error:")) { result.substringAfter(": ") }
+        return result
+    }
+    private fun disconnect() {
+        runCatching { request?.close() }; request = null
+        runCatching { response?.close() }; response = null
+    }
+    fun ping() = runCatching { call(PING) == "ready" }.getOrDefault(false)
+    fun stop() = call(STOP) == "stopped"
+    fun sync(pkg: String, json: ByteArray, cap: Int) = call(SYNC) {
+        it.writeUTF(pkg); it.writeInt(cap); it.writeInt(json.size); it.write(json)
+    }
+}

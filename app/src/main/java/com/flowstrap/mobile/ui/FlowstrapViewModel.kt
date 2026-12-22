@@ -1,0 +1,751 @@
+package com.flowstrap.mobile.ui
+
+import com.flowstrap.mobile.domain.ClientSettings
+import com.flowstrap.mobile.domain.model.OpResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.flowstrap.mobile.di.AppContainer
+import com.flowstrap.mobile.domain.bridge.FlowstrapMobileBridge
+import com.flowstrap.mobile.domain.model.AppUpdateChannel
+import com.flowstrap.mobile.domain.model.AppUpdateState
+import com.flowstrap.mobile.domain.model.CatalogMod
+import com.flowstrap.mobile.domain.model.ContrastPreference
+import com.flowstrap.mobile.domain.model.CursorStyle
+import com.flowstrap.mobile.domain.model.DarkModePreference
+import com.flowstrap.mobile.domain.model.EngineConfig
+import com.flowstrap.mobile.domain.model.EnginePreset
+import com.flowstrap.mobile.domain.model.FastFlagEntry
+import com.flowstrap.mobile.domain.model.FlagCategory
+import com.flowstrap.mobile.domain.model.FlagProfile
+import com.flowstrap.mobile.domain.model.FontOption
+import com.flowstrap.mobile.domain.model.FontScope
+import com.flowstrap.mobile.domain.model.GameFontConfig
+import com.flowstrap.mobile.domain.model.GraphicsApi
+import com.flowstrap.mobile.domain.model.HelperStatus
+import com.flowstrap.mobile.domain.model.InstalledAppInfo
+import com.flowstrap.mobile.domain.model.LaunchLogEntry
+import com.flowstrap.mobile.domain.model.LightingTechnology
+import com.flowstrap.mobile.domain.model.MainDestination
+import com.flowstrap.mobile.domain.model.ModPack
+import com.flowstrap.mobile.domain.model.MonetPaletteStyle
+import com.flowstrap.mobile.domain.model.MsaaLevel
+import com.flowstrap.mobile.domain.model.PrivilegeMode
+import com.flowstrap.mobile.domain.model.QuickFlagPreset
+import com.flowstrap.mobile.domain.model.RecentExperience
+import com.flowstrap.mobile.domain.model.RobloxTarget
+import com.flowstrap.mobile.domain.model.SoundPreset
+import com.flowstrap.mobile.domain.model.TextureQuality
+import com.flowstrap.mobile.domain.model.ThemeConfig
+import com.flowstrap.mobile.domain.model.ThemeSeedMode
+import com.flowstrap.mobile.ui.theme.TimePalette
+import com.flowstrap.mobile.ui.theme.TimePeriod
+import com.flowstrap.mobile.ui.theme.TimeSeedColor
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class ActiveSheet {
+    NONE,
+    TARGET_APP,
+    HELPER_SETUP,
+    LAUNCH_LOG,
+    JSON_EDITOR
+}
+
+data class FlowstrapUiState(
+    val onboardingCompleted: Boolean = false,
+    val destination: MainDestination = MainDestination.HOME,
+    val installedApps: List<InstalledAppInfo> = emptyList(),
+    val selectedTarget: RobloxTarget = RobloxTarget.GLOBAL,
+    val helperStatus: HelperStatus = HelperStatus(
+        mode = PrivilegeMode.NONE,
+        helperRunning = false,
+        shizukuInstalled = false,
+        shizukuRunning = false
+    ),
+    val recentExperiences: List<RecentExperience> = emptyList(),
+    val launchLogs: List<LaunchLogEntry> = emptyList(),
+    val engineDraft: EngineConfig = EngineConfig(),
+    val savedEngine: EngineConfig = EngineConfig(),
+    val profilesDraft: List<FlagProfile> = emptyList(),
+    val savedProfiles: List<FlagProfile> = emptyList(),
+    val activeProfileId: String = "default",
+    val savedActiveProfileId: String = "default",
+    val catalogMods: List<CatalogMod> = emptyList(),
+    val localMods: List<ModPack> = emptyList(),
+    val fontConfig: GameFontConfig = GameFontConfig(),
+    val soundPreset: SoundPreset = SoundPreset.DEFAULT,
+    val cursorStyle: CursorStyle = CursorStyle.DEFAULT,
+    val themeConfig: ThemeConfig = ThemeConfig(),
+    val currentTimePeriod: TimePeriod = TimePalette.currentPeriod(),
+    val currentTimeSeed: TimeSeedColor = TimePalette.chooseColor(TimePalette.currentPeriod()),
+    val localClock: String = TimePalette.formatLocalClock(),
+    val updateState: AppUpdateState = AppUpdateState(),
+    val activeSheet: ActiveSheet = ActiveSheet.NONE,
+    val jsonEditorDraft: String = "",
+    val isLaunching: Boolean = false,
+    val busy: Boolean = false,
+    val catalogLoading: Boolean = false,
+    val catalogError: String? = null,
+    val snackbarMessage: String? = null,
+    val hasDemoControls: Boolean = false
+) {
+    val activeProfile: FlagProfile?
+        get() = profilesDraft.firstOrNull { it.id == activeProfileId } ?: profilesDraft.firstOrNull()
+
+    val activeFlags: List<FastFlagEntry>
+        get() = activeProfile?.flags.orEmpty()
+
+    val selectedAppInfo: InstalledAppInfo?
+        get() = installedApps.firstOrNull { it.target == selectedTarget }
+
+    val enabledModsCount: Int
+        get() = localMods.count { it.enabled }
+
+    val hasUnsavedChanges: Boolean
+        get() = engineDraft != savedEngine ||
+            profilesDraft != savedProfiles ||
+            activeProfileId != savedActiveProfileId
+}
+
+class FlowstrapViewModel(
+    private val bridge: FlowstrapMobileBridge = AppContainer.bridge
+) : ViewModel() {
+
+    companion object {
+        val quickFlagPresets: List<QuickFlagPreset> = listOf(
+            QuickFlagPreset("FFlagDebugGraphicsPreferVulkan", "优先 Vulkan", "True", FlagCategory.RENDER),
+            QuickFlagPreset("FIntDebugForceMSAASamples", "关闭抗锯齿", "1", FlagCategory.RENDER),
+            QuickFlagPreset("FIntFRMMinGrassDistance", "简化草地", "0", FlagCategory.RENDER),
+            QuickFlagPreset("FFlagDebugSkyGray", "纯净灰天", "True", FlagCategory.RENDER),
+            QuickFlagPreset("DFFlagTextureQualityOverrideEnabled", "启用纹理覆盖", "True", FlagCategory.RENDER),
+            QuickFlagPreset("FFlagDebugGraphicsPreferOpenGL", "优先 OpenGL", "True", FlagCategory.RENDER)
+        )
+    }
+
+    private val _uiState = MutableStateFlow(
+        FlowstrapUiState(
+            onboardingCompleted = bridge.theme.onboardingCompleted.value,
+            installedApps = bridge.robloxTarget.installedApps.value,
+            selectedTarget = bridge.robloxTarget.selectedTarget.value,
+            helperStatus = bridge.helper.status.value,
+            recentExperiences = bridge.robloxTarget.recentExperiences.value,
+            launchLogs = bridge.robloxTarget.launchLogs.value,
+            engineDraft = bridge.flags.engineConfig.value,
+            savedEngine = bridge.flags.engineConfig.value,
+            profilesDraft = bridge.flags.profiles.value,
+            savedProfiles = bridge.flags.profiles.value,
+            activeProfileId = bridge.flags.activeProfileId.value,
+            savedActiveProfileId = bridge.flags.activeProfileId.value,
+            catalogMods = bridge.mods.catalogMods.value,
+            localMods = bridge.mods.localMods.value,
+            fontConfig = bridge.mods.fontConfig.value,
+            soundPreset = bridge.mods.soundPreset.value,
+            cursorStyle = bridge.mods.cursorStyle.value,
+            themeConfig = bridge.theme.themeConfig.value,
+            updateState = bridge.updates.updateState.value,
+            hasDemoControls = bridge.demoControls != null
+        )
+    )
+    val uiState: StateFlow<FlowstrapUiState> = _uiState.asStateFlow()
+
+    init {
+        observeBridgeFlows()
+    }
+
+    private fun observeBridgeFlows() {
+        viewModelScope.launch {
+            bridge.robloxTarget.installedApps.collect { apps ->
+                _uiState.update { it.copy(installedApps = apps) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.robloxTarget.selectedTarget.collect { target ->
+                _uiState.update { it.copy(selectedTarget = target) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.robloxTarget.recentExperiences.collect { recents ->
+                _uiState.update { it.copy(recentExperiences = recents) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.robloxTarget.launchLogs.collect { logs ->
+                _uiState.update { it.copy(launchLogs = logs) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.helper.status.collect { status ->
+                _uiState.update { it.copy(helperStatus = status) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.flags.engineConfig.collect { saved ->
+                _uiState.update { state ->
+                    val syncDraft = state.engineDraft == state.savedEngine
+                    state.copy(
+                        savedEngine = saved,
+                        engineDraft = if (syncDraft) saved else state.engineDraft
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            bridge.flags.profiles.collect { saved ->
+                _uiState.update { state ->
+                    val syncDraft = state.profilesDraft == state.savedProfiles
+                    state.copy(
+                        savedProfiles = saved,
+                        profilesDraft = if (syncDraft) saved else state.profilesDraft
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            bridge.flags.activeProfileId.collect { savedId ->
+                _uiState.update { state ->
+                    val syncDraft = state.activeProfileId == state.savedActiveProfileId
+                    state.copy(
+                        savedActiveProfileId = savedId,
+                        activeProfileId = if (syncDraft) savedId else state.activeProfileId
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            bridge.mods.catalogMods.collect { catalog ->
+                _uiState.update { it.copy(catalogMods = catalog) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.mods.localMods.collect { local ->
+                _uiState.update { it.copy(localMods = local) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.mods.fontConfig.collect { font ->
+                _uiState.update { it.copy(fontConfig = font) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.mods.soundPreset.collect { preset ->
+                _uiState.update { it.copy(soundPreset = preset) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.mods.cursorStyle.collect { style ->
+                _uiState.update { it.copy(cursorStyle = style) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.theme.themeConfig.collect { config ->
+                _uiState.update { it.copy(themeConfig = config) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.theme.onboardingCompleted.collect { done ->
+                _uiState.update { it.copy(onboardingCompleted = done) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.updates.updateState.collect { upd ->
+                _uiState.update { it.copy(updateState = upd) }
+            }
+        }
+    }
+
+    private fun task(block: suspend () -> Unit) {
+        if (_uiState.value.busy) return
+        _uiState.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            try { block() }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { postSnackbar(e.message?.take(180) ?: "操作失败") }
+            finally { _uiState.update { it.copy(busy = false) } }
+        }
+    }
+
+    fun refreshDevice() {
+        viewModelScope.launch { bridge.robloxTarget.refreshInstalledApps() }
+        viewModelScope.launch { bridge.helper.refreshStatus() }
+    }
+
+    fun refreshCatalog() {
+        if (_uiState.value.catalogLoading) return
+        _uiState.update { it.copy(catalogLoading = true, catalogError = null) }
+        viewModelScope.launch {
+            val result = bridge.mods.refreshCatalog()
+            _uiState.update { it.copy(catalogLoading = false, catalogError = result.message.takeUnless { result.success }) }
+        }
+    }
+
+    fun navigateTo(destination: MainDestination) {
+        _uiState.update { it.copy(destination = destination) }
+    }
+
+    fun openSheet(sheet: ActiveSheet) {
+        if (sheet == ActiveSheet.JSON_EDITOR) {
+            task {
+                val draft = _uiState.value.activeFlags
+                val json = withContext(Dispatchers.Default) { ClientSettings.merge(EngineConfig(), draft).toString() }
+                _uiState.update { it.copy(activeSheet = sheet, jsonEditorDraft = json) }
+            }
+        } else {
+            _uiState.update { it.copy(activeSheet = sheet) }
+        }
+    }
+
+    fun dismissSheet() {
+        _uiState.update { it.copy(activeSheet = ActiveSheet.NONE) }
+    }
+
+    fun consumeSnackbar() {
+        _uiState.update { it.copy(snackbarMessage = null) }
+    }
+
+    private fun postSnackbar(message: String) {
+        _uiState.update { it.copy(snackbarMessage = message) }
+    }
+
+    // --- Onboarding ---
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            bridge.theme.setOnboardingCompleted(true)
+        }
+    }
+
+    fun reopenOnboarding() {
+        viewModelScope.launch {
+            bridge.theme.setOnboardingCompleted(false)
+        }
+    }
+
+    // --- Target App & Launch ---
+
+    fun refreshInstalledApps() {
+        viewModelScope.launch {
+            bridge.robloxTarget.refreshInstalledApps()
+            postSnackbar("已刷新已安装的 Roblox 客户端列表")
+        }
+    }
+
+    fun selectTarget(target: RobloxTarget) {
+        viewModelScope.launch {
+            bridge.robloxTarget.selectTarget(target)
+            postSnackbar("目标客户端已切换为 ${target.displayName}")
+        }
+    }
+
+    fun launchRoblox(placeIdOrUrl: String? = null, saveFirst: Boolean = false) {
+        task {
+            _uiState.update { it.copy(isLaunching = true) }
+            try {
+                val state = _uiState.value
+                val needsSync = state.helperStatus.mode.canSyncFlags && (state.activeFlags.isNotEmpty() || state.engineDraft != EngineConfig())
+                if (saveFirst && (state.hasUnsavedChanges || needsSync)) {
+                    val save = save(state)
+                    if (!save.success) { postSnackbar(save.message); return@task }
+                }
+                val result = bridge.robloxTarget.launchRoblox(placeIdOrUrl)
+                postSnackbar(result.message)
+            } finally { _uiState.update { it.copy(isLaunching = false) } }
+        }
+    }
+
+    fun togglePinExperience(placeId: String) {
+        viewModelScope.launch {
+            bridge.robloxTarget.togglePinExperience(placeId)
+        }
+    }
+
+    fun clearRecentExperiences() {
+        viewModelScope.launch {
+            bridge.robloxTarget.clearRecentExperiences()
+            postSnackbar("已清理未收藏的最近游玩记录")
+        }
+    }
+
+    // --- Helper / Privilege ---
+
+    fun requestShizukuAuth() {
+        task {
+            val res = bridge.helper.requestShizukuAuthorization()
+            postSnackbar(res.message)
+        }
+    }
+
+    fun verifyAdbHelper() {
+        task {
+            val res = bridge.helper.verifyAdbHelper()
+            postSnackbar(res.message)
+        }
+    }
+
+    fun detectRootAccess() {
+        task {
+            val res = bridge.helper.detectRootAccess()
+            postSnackbar(res.message)
+        }
+    }
+
+    fun stopHelper() {
+        task {
+            val res = bridge.helper.stopHelper()
+            postSnackbar(res.message)
+        }
+    }
+
+    // --- Engine ---
+
+    fun applyEnginePreset(preset: EnginePreset) {
+        val next = when (preset) {
+            EnginePreset.BALANCED -> EngineConfig(
+                activePreset = preset,
+                fpsCap = 0,
+                unlockAndroid60HzCap = false,
+                graphicsApi = GraphicsApi.AUTO,
+                lightingTechnology = LightingTechnology.DEFAULT,
+                textureQuality = TextureQuality.DEFAULT,
+                msaa = MsaaLevel.AUTO,
+                simplifyGrass = false,
+                greySky = false,
+                disableShadows = false
+            )
+            EnginePreset.BATTERY -> EngineConfig(
+                activePreset = preset,
+                fpsCap = 60,
+                unlockAndroid60HzCap = false,
+                graphicsApi = GraphicsApi.VULKAN,
+                lightingTechnology = LightingTechnology.VOXEL,
+                textureQuality = TextureQuality.LOW,
+                msaa = MsaaLevel.OFF,
+                simplifyGrass = true,
+                greySky = false,
+                disableShadows = true
+            )
+            EnginePreset.COMPETITIVE -> EngineConfig(
+                activePreset = preset,
+                fpsCap = 120,
+                unlockAndroid60HzCap = true,
+                graphicsApi = GraphicsApi.VULKAN,
+                lightingTechnology = LightingTechnology.VOXEL,
+                textureQuality = TextureQuality.LOW,
+                msaa = MsaaLevel.OFF,
+                simplifyGrass = true,
+                greySky = true,
+                disableShadows = true
+            )
+            EnginePreset.HIGH_VISUAL -> EngineConfig(
+                activePreset = preset,
+                fpsCap = 60,
+                unlockAndroid60HzCap = false,
+                graphicsApi = GraphicsApi.VULKAN,
+                lightingTechnology = LightingTechnology.FUTURE,
+                textureQuality = TextureQuality.HIGH,
+                msaa = MsaaLevel.X4,
+                simplifyGrass = false,
+                greySky = false,
+                disableShadows = false
+            )
+        }
+        _uiState.update { it.copy(engineDraft = next) }
+    }
+
+    fun updateEngine(transform: (EngineConfig) -> EngineConfig) {
+        _uiState.update { it.copy(engineDraft = transform(it.engineDraft)) }
+    }
+
+    // --- FastFlags ---
+
+    fun selectFlagProfile(profileId: String) {
+        _uiState.update { it.copy(activeProfileId = profileId) }
+    }
+
+    fun upsertFlag(key: String, value: String, category: FlagCategory = FlagCategory.CUSTOM) {
+        val trimmedKey = key.trim()
+        val trimmedValue = value.trim()
+        if (trimmedKey.isEmpty() || trimmedValue.isEmpty()) {
+            postSnackbar("Flag 名称与值不能为空")
+            return
+        }
+        val allowlisted = ClientSettings.allowed(trimmedKey)
+        try { ClientSettings.validate(FastFlagEntry(trimmedKey, trimmedValue, category, allowlisted)) }
+        catch (e: IllegalArgumentException) { postSnackbar(e.message ?: "无效的 Flag"); return }
+
+        _uiState.update { state ->
+            val updatedProfiles = state.profilesDraft.map { profile ->
+                if (profile.id != state.activeProfileId) profile
+                else {
+                    val exists = profile.flags.any { it.key.equals(trimmedKey, ignoreCase = true) }
+                    val nextFlags = if (exists) {
+                        profile.flags.map { entry ->
+                            if (entry.key.equals(trimmedKey, ignoreCase = true)) {
+                                ClientSettings.validate(entry.copy(key = trimmedKey, value = trimmedValue, category = category))
+                            } else entry
+                        }
+                    } else {
+                        listOf(
+                            FastFlagEntry(
+                                key = trimmedKey,
+                                value = trimmedValue,
+                                category = category,
+                                allowlisted = allowlisted,
+                                note = if (allowlisted) "官方 Allowlist 允许项" else "自定义项，部分版本可能忽略"
+                            )
+                        ) + profile.flags
+                    }
+                    profile.copy(flags = nextFlags)
+                }
+            }
+            state.copy(profilesDraft = updatedProfiles)
+        }
+    }
+
+    fun removeFlag(key: String) {
+        _uiState.update { state ->
+            val updatedProfiles = state.profilesDraft.map { profile ->
+                if (profile.id != state.activeProfileId) profile
+                else profile.copy(flags = profile.flags.filterNot { it.key.equals(key, true) })
+            }
+            state.copy(profilesDraft = updatedProfiles)
+        }
+    }
+
+    fun toggleQuickFlagPreset(preset: QuickFlagPreset) {
+        val exists = _uiState.value.activeFlags.any { it.key.equals(preset.key, ignoreCase = true) }
+        if (exists) {
+            removeFlag(preset.key)
+        } else {
+            upsertFlag(preset.key, preset.value, preset.category)
+        }
+    }
+
+    fun clearActiveProfileFlags() {
+        _uiState.update { state ->
+            val updated = state.profilesDraft.map { profile ->
+                if (profile.id == state.activeProfileId) profile.copy(flags = emptyList()) else profile
+            }
+            state.copy(profilesDraft = updated)
+        }
+    }
+
+    fun updateJsonEditorDraft(text: String) {
+        _uiState.update { it.copy(jsonEditorDraft = text) }
+    }
+
+    private suspend fun replaceDraft(json: String) {
+        val flags = withContext(Dispatchers.Default) { ClientSettings.parse(json) }
+        _uiState.update { state ->
+            state.copy(activeSheet = ActiveSheet.NONE, profilesDraft = state.profilesDraft.map {
+                if (it.id == state.activeProfileId) it.copy(flags = flags) else it
+            })
+        }
+        postSnackbar("已导入草稿 ${flags.size} 项，${flags.count { !it.allowlisted }} 项可能被忽略。保存后生效")
+    }
+
+    fun applyJsonEditorDraft() = task { replaceDraft(_uiState.value.jsonEditorDraft) }
+
+    private suspend fun save(state: FlowstrapUiState): OpResult = bridge.flags.saveEngineAndFlags(
+        state.engineDraft, state.profilesDraft, state.activeProfileId
+    )
+    fun saveAllChanges() = task { postSnackbar(save(_uiState.value).message) }
+
+    fun resetUnsavedChanges() {
+        _uiState.update { state ->
+            state.copy(
+                engineDraft = state.savedEngine,
+                profilesDraft = state.savedProfiles,
+                activeProfileId = state.savedActiveProfileId
+            )
+        }
+        postSnackbar("已重置未保存的修改")
+    }
+
+    // --- Mods & Fonts ---
+
+    fun downloadCatalogMod(modId: String) {
+        task {
+            val res = bridge.mods.downloadCatalogMod(modId)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun toggleLocalMod(modId: String, enabled: Boolean) {
+        task {
+            val res = bridge.mods.toggleLocalMod(modId, enabled)
+            if (!res.success) postSnackbar(res.message)
+        }
+    }
+
+    fun removeLocalMod(modId: String) {
+        task {
+            val res = bridge.mods.removeLocalMod(modId)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun importLocalModArchive(document: String) {
+        task {
+            val res = bridge.mods.importLocalArchive(document)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun importFont(document: String) = task { postSnackbar(bridge.mods.importFont(document).message) }
+
+    fun selectFontOption(option: FontOption) {
+        task {
+            val next = _uiState.value.fontConfig.copy(
+                selectedFont = option,
+                customFontName = null
+            )
+            val res = bridge.mods.updateFontConfig(next)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun selectFontScope(scope: FontScope) {
+        task {
+            val res = bridge.mods.updateFontConfig(_uiState.value.fontConfig.copy(scope = scope))
+            if (!res.success) postSnackbar(res.message)
+        }
+    }
+
+    fun selectSoundPreset(preset: SoundPreset) {
+        task {
+            val res = bridge.mods.updateSoundPreset(preset)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun selectCursorStyle(style: CursorStyle) {
+        task {
+            val res = bridge.mods.updateCursorStyle(style)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun applyModsToRoblox() {
+        task {
+            val res = bridge.mods.applyAllToRoblox()
+            postSnackbar(res.message)
+        }
+    }
+
+    fun restoreOriginalRobloxFiles() {
+        task {
+            val res = bridge.mods.restoreOriginalFiles()
+            postSnackbar(res.message)
+        }
+    }
+
+    // --- Appearance & Theme ---
+
+    private fun updateTheme(transform: (ThemeConfig) -> ThemeConfig) {
+        viewModelScope.launch {
+            bridge.theme.updateThemeConfig(transform(_uiState.value.themeConfig))
+        }
+    }
+
+    fun setThemeSeedMode(mode: ThemeSeedMode) = updateTheme { it.copy(seedMode = mode) }
+    fun setDarkMode(mode: DarkModePreference) = updateTheme { it.copy(darkMode = mode) }
+    fun toggleQuickDarkMode() {
+        val current = _uiState.value.themeConfig.darkMode
+        val next = if (current == DarkModePreference.DARK) DarkModePreference.LIGHT else DarkModePreference.DARK
+        setDarkMode(next)
+    }
+    fun setPaletteStyle(style: MonetPaletteStyle) = updateTheme { it.copy(paletteStyle = style) }
+    fun setContrast(contrast: ContrastPreference) = updateTheme { it.copy(contrast = contrast) }
+    fun setFixedSeedHex(hex: String) {
+        val clean = hex.trim().removePrefix("#")
+        val normalized = when (clean.length) {
+            3 -> "#" + clean.map { "$it$it" }.joinToString("").uppercase()
+            6 -> "#${clean.uppercase()}"
+            else -> return
+        }
+        if (!normalized.matches(Regex("#[0-9A-F]{6}"))) return
+        updateTheme { it.copy(seedMode = ThemeSeedMode.FIXED, fixedSeedHex = normalized) }
+    }
+    fun setExpressiveMotion(enabled: Boolean) = updateTheme { it.copy(expressiveMotion = enabled) }
+
+    fun shuffleTimeSeed() {
+        _uiState.update { state ->
+            val period = TimePalette.currentPeriod()
+            val next = TimePalette.chooseColor(period, previousHex = state.currentTimeSeed.hex)
+            state.copy(
+                currentTimePeriod = period,
+                currentTimeSeed = next,
+                localClock = TimePalette.formatLocalClock()
+            )
+        }
+    }
+
+    fun useCurrentTimeSeedAsFixed() {
+        val hex = _uiState.value.currentTimeSeed.hex
+        setFixedSeedHex(hex)
+        postSnackbar("已将「${_uiState.value.currentTimeSeed.name}」设为固定莫奈主色")
+    }
+
+    // --- Updates & Backup ---
+
+    fun setUpdateChannel(channel: AppUpdateChannel) {
+        viewModelScope.launch {
+            bridge.updates.setChannel(channel)
+        }
+    }
+
+    fun checkForUpdates() {
+        viewModelScope.launch {
+            val state = bridge.updates.checkForUpdates()
+            postSnackbar(state.failure ?: if (state.hasUpdate) "发现新版本：${state.latestVersion}" else "当前已是最新版本")
+        }
+    }
+
+    fun downloadUpdate() {
+        task {
+            val res = bridge.updates.downloadAndInstallUpdate()
+            postSnackbar(res.message)
+        }
+    }
+
+    fun exportJson(document: String, backup: Boolean) = task {
+        val state = _uiState.value
+        val json = if (backup) {
+            check(!state.hasUnsavedChanges) { "请先保存或重置修改，再导出完整备份" }
+            bridge.backup.exportFullBackupJson()
+        } else withContext(Dispatchers.Default) { ClientSettings.merge(state.engineDraft, state.activeFlags).toString() }
+        postSnackbar(requireNotNull(bridge.documents).writeJson(document, json).message)
+    }
+
+    fun importJson(document: String, backup: Boolean) = task {
+        val json = requireNotNull(bridge.documents).readJson(document)
+        if (backup) {
+            check(!_uiState.value.hasUnsavedChanges) { "请先保存或重置当前修改" }
+            val result = bridge.backup.importFullBackupJson(json)
+            postSnackbar(result.message)
+        } else replaceDraft(json)
+    }
+
+    // --- Demo Controls ---
+
+    fun setSimulatedPrivilegeMode(mode: PrivilegeMode) {
+        val controls = bridge.demoControls ?: return
+        viewModelScope.launch {
+            controls.setSimulatedPrivilegeMode(mode)
+            postSnackbar("演示模拟：已切换为「${mode.label}」")
+        }
+    }
+
+    fun setSimulatedAppInstalled(target: RobloxTarget, installed: Boolean) {
+        val controls = bridge.demoControls ?: return
+        viewModelScope.launch {
+            controls.setSimulatedAppInstalled(target, installed)
+        }
+    }
+}

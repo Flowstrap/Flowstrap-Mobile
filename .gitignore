@@ -1,0 +1,23 @@
+# Gradle & Android Studio
+.gradle/
+.idea/
+*.iml
+local.properties
+build/
+app/build/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Rust / JNI (for logic agent)
+rust/target/
+
+# OS
+.DS_Store
+Thumbs.db

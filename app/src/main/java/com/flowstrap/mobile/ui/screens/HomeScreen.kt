@@ -1,0 +1,631 @@
+package com.flowstrap.mobile.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.flowstrap.mobile.domain.model.MainDestination
+import com.flowstrap.mobile.domain.model.PrivilegeMode
+import com.flowstrap.mobile.ui.ActiveSheet
+import com.flowstrap.mobile.ui.FlowstrapUiState
+import com.flowstrap.mobile.ui.FlowstrapViewModel
+import com.flowstrap.mobile.ui.components.EmptyStateCard
+import com.flowstrap.mobile.ui.components.ExpressiveListGroup
+import com.flowstrap.mobile.ui.components.ExpressiveListItem
+import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
+import com.flowstrap.mobile.ui.components.KpiShapeKind
+import com.flowstrap.mobile.ui.components.MonetReleaseBanner
+import com.flowstrap.mobile.ui.components.ShapeKpiTile
+import com.flowstrap.mobile.ui.components.StatusPill
+
+@Composable
+fun HomeScreen(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier
+) {
+    var quickJoinInput by rememberSaveable { mutableStateOf("") }
+    val pinnedExperiences = remember(state.recentExperiences) {
+        state.recentExperiences.filter { it.pinned }
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 104.dp,
+            start = 16.dp,
+            end = 16.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // 1. Hero Launch Card
+        item(key = "hero_launch") {
+            HeroLaunchCard(state = state, viewModel = viewModel)
+        }
+
+        // 2. Conditional Update Card
+        if (state.updateState.hasUpdate) {
+            item(key = "update_card") {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        MonetReleaseBanner(
+                            channel = state.updateState.channel,
+                            versionText = state.updateState.currentVersion,
+                            isUpgradeBanner = true,
+                            latestVersionText = state.updateState.latestVersion,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = state.updateState.releaseNotes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            FilledTonalButton(
+                                onClick = { viewModel.navigateTo(MainDestination.APPEARANCE) },
+                                shape = RoundedCornerShape(20.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                Text("查看更新")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. 2x2 M3E ShapeKpiTile Grid
+        item(key = "kpi_grid") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ShapeKpiTile(
+                        label = "帧率上限",
+                        value = if (state.engineDraft.fpsCap == 0) "默认" else "${state.engineDraft.fpsCap} FPS",
+                        hint = state.engineDraft.activePreset.title,
+                        icon = Icons.Rounded.Speed,
+                        shapeKind = KpiShapeKind.COOKIE,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        badgeColor = MaterialTheme.colorScheme.primary,
+                        onClick = { viewModel.navigateTo(MainDestination.ENGINE) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ShapeKpiTile(
+                        label = "FastFlags",
+                        value = "${state.activeFlags.size} 项",
+                        hint = state.activeProfile?.name ?: "默认方案",
+                        icon = Icons.Rounded.Tune,
+                        shapeKind = KpiShapeKind.CLOVER,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        badgeColor = MaterialTheme.colorScheme.secondary,
+                        onClick = { viewModel.navigateTo(MainDestination.FLAGS) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ShapeKpiTile(
+                        label = "Mods & 字体",
+                        value = "${state.enabledModsCount} 启用",
+                        hint = state.fontConfig.selectedFont.label,
+                        icon = Icons.Rounded.Extension,
+                        shapeKind = KpiShapeKind.SUNNY,
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        badgeColor = MaterialTheme.colorScheme.tertiary,
+                        onClick = { viewModel.navigateTo(MainDestination.MODS) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ShapeKpiTile(
+                        label = "权限助手",
+                        value = state.helperStatus.mode.shortLabel,
+                        hint = if (state.helperStatus.helperRunning) "服务运行中" else "点击配置",
+                        icon = Icons.Rounded.VerifiedUser,
+                        shapeKind = KpiShapeKind.ARCH,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        badgeColor = MaterialTheme.colorScheme.primary,
+                        onClick = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // 4. Quick Join Experience Card
+        item(key = "quick_join") {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "快速直连体验",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "粘贴 Place ID 或 roblox.com/games/... 链接直接加入",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = quickJoinInput,
+                            onValueChange = { quickJoinInput = it },
+                            placeholder = { Text("Place ID 或游戏链接") },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Link,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            trailingIcon = {
+                                if (quickJoinInput.isNotEmpty()) {
+                                    IconButton(onClick = { quickJoinInput = "" }) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Clear,
+                                            contentDescription = "清除",
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(18.dp),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                            keyboardActions = KeyboardActions(
+                                onGo = {
+                                    if (quickJoinInput.isNotBlank() && !state.isLaunching) {
+                                        viewModel.launchRoblox(
+                                            placeIdOrUrl = quickJoinInput.trim(),
+                                            saveFirst = true
+                                        )
+                                    }
+                                }
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Button(
+                            onClick = {
+                                viewModel.launchRoblox(
+                                    placeIdOrUrl = quickJoinInput.trim(),
+                                    saveFirst = true
+                                )
+                            },
+                            enabled = quickJoinInput.isNotBlank() && !state.isLaunching,
+                            shape = RoundedCornerShape(18.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 15.dp)
+                        ) {
+                            Text("立即加入")
+                        }
+                    }
+
+                    if (pinnedExperiences.isNotEmpty()) {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(pinnedExperiences, key = { "pin_${it.placeId}" }) { exp ->
+                                FilterChip(
+                                    selected = true,
+                                    onClick = {
+                                        viewModel.launchRoblox(
+                                            placeIdOrUrl = exp.placeId,
+                                            saveFirst = true
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Star,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = exp.title,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Recent Experiences Section
+        item(key = "recent_header") {
+            ExpressiveSectionHeader(
+                title = "最近游玩",
+                subtitle = "点击即可直接启动，星标可置顶到快捷栏",
+                trailing = {
+                    if (state.recentExperiences.any { !it.pinned }) {
+                        TextButton(onClick = { viewModel.clearRecentExperiences() }) {
+                            Text("清空")
+                        }
+                    }
+                }
+            )
+        }
+
+        item(key = "recent_list") {
+            if (state.recentExperiences.isEmpty()) {
+                EmptyStateCard(
+                    icon = Icons.Rounded.History,
+                    title = "暂无最近游玩记录",
+                    subtitle = "在上方输入 Place ID 或直接启动 Roblox 后，你的体验记录会展示在这里。"
+                )
+            } else {
+                ExpressiveListGroup(
+                    items = state.recentExperiences.map { exp ->
+                        { shape ->
+                            ExpressiveListItem(
+                                title = exp.title,
+                                subtitle = "${exp.subtitle} · ID ${exp.placeId} · ${exp.lastPlayed}",
+                                shape = shape,
+                                leading = {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = if (exp.pinned) {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerHighest
+                                        },
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.SportsEsports,
+                                                contentDescription = null,
+                                                tint = if (exp.pinned) {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                },
+                                trailing = {
+                                    IconButton(
+                                        onClick = { viewModel.togglePinExperience(exp.placeId) }
+                                    ) {
+                                        Icon(
+                                            imageVector = if (exp.pinned) {
+                                                Icons.Rounded.Star
+                                            } else {
+                                                Icons.Rounded.StarOutline
+                                            },
+                                            contentDescription = if (exp.pinned) "取消收藏" else "置顶收藏",
+                                            tint = if (exp.pinned) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    viewModel.launchRoblox(
+                                        placeIdOrUrl = exp.placeId,
+                                        saveFirst = true
+                                    )
+                                }
+                            )
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HeroLaunchCard(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    val targetLabel = buildString {
+        append(state.selectedTarget.shortName)
+        val info = state.selectedAppInfo
+        when {
+            info == null -> Unit
+            !info.installed -> append(" · 未安装")
+            !info.versionName.isNullOrBlank() -> append(" · v${info.versionName}")
+        }
+    }
+
+    val privilegeDot = when (state.helperStatus.mode) {
+        PrivilegeMode.NONE -> MaterialTheme.colorScheme.outline
+        PrivilegeMode.SHIZUKU, PrivilegeMode.ADB_HELPER -> MaterialTheme.colorScheme.primary
+        PrivilegeMode.ROOT -> MaterialTheme.colorScheme.tertiary
+    }
+
+    val fpsSummary = if (state.engineDraft.fpsCap == 0) "默认帧率" else "${state.engineDraft.fpsCap} FPS"
+    val configSummary = "$fpsSummary · ${state.engineDraft.graphicsApi.label} · ${state.activeFlags.size} 项 Flags"
+
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Top status pills
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                StatusPill(
+                    text = targetLabel,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    icon = Icons.Rounded.SportsEsports,
+                    onClick = { viewModel.openSheet(ActiveSheet.TARGET_APP) }
+                )
+                StatusPill(
+                    text = state.helperStatus.mode.shortLabel,
+                    containerColor = if (state.helperStatus.mode == PrivilegeMode.NONE) {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    },
+                    contentColor = if (state.helperStatus.mode == PrivilegeMode.NONE) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    },
+                    dotColor = privilegeDot,
+                    onClick = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
+                )
+            }
+
+            // Display title + active config summary
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = state.selectedTarget.displayName,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = configSummary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (state.hasUnsavedChanges) {
+                    Text(
+                        text = "有未保存的引擎或 Flags 更改，点击启动时将自动同步",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            // Split-style launch row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = { viewModel.launchRoblox(saveFirst = true) },
+                    enabled = !state.isLaunching,
+                    shape = RoundedCornerShape(
+                        topStart = 28.dp,
+                        bottomStart = 28.dp,
+                        topEnd = 6.dp,
+                        bottomEnd = 6.dp
+                    ),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(54.dp)
+                ) {
+                    if (state.isLaunching) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "正在启动…",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "启动 Roblox",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(3.dp))
+
+                Box {
+                    Button(
+                        onClick = { menuExpanded = true },
+                        shape = RoundedCornerShape(
+                            topStart = 6.dp,
+                            bottomStart = 6.dp,
+                            topEnd = 28.dp,
+                            bottomEnd = 28.dp
+                        ),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier
+                            .width(52.dp)
+                            .height(54.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = "更多启动选项"
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("切换国际版 / VNG") },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.SwapHoriz, contentDescription = null)
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                viewModel.openSheet(ActiveSheet.TARGET_APP)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("配置权限助手") },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.Security, contentDescription = null)
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                viewModel.openSheet(ActiveSheet.HELPER_SETUP)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("检查启动器更新") },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.SystemUpdate, contentDescription = null)
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                viewModel.checkForUpdates()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("查看启动日志") },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.ReceiptLong, contentDescription = null)
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                viewModel.openSheet(ActiveSheet.LAUNCH_LOG)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

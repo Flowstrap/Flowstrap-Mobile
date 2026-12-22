@@ -1,0 +1,350 @@
+package com.flowstrap.mobile.domain.model
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Supported Roblox Android client targets (aligned with Voidstrap Android).
+ */
+enum class RobloxTarget(
+    val packageName: String,
+    val displayName: String,
+    val shortName: String,
+    val storeUrl: String
+) {
+    GLOBAL(
+        packageName = "com.roblox.client",
+        displayName = "Roblox（国际版）",
+        shortName = "国际版",
+        storeUrl = "https://play.google.com/store/apps/details?id=com.roblox.client"
+    ),
+    VNG(
+        packageName = "com.roblox.client.vnggames",
+        displayName = "Roblox VNG（越南服）",
+        shortName = "VNG",
+        storeUrl = "https://play.google.com/store/apps/details?id=com.roblox.client.vnggames"
+    )
+}
+
+data class InstalledAppInfo(
+    val target: RobloxTarget,
+    val installed: Boolean,
+    val versionName: String?,
+    val versionCode: Long?,
+    val abi: String = "未知"
+)
+
+/**
+ * Android privilege tiers (aligned with Voidstrap Android Helper / Root architecture).
+ * - NONE: Basic launcher only (can launch Roblox & deep-link games, cannot write /data/local/tmp or patch APK/data).
+ * - SHIZUKU: Privileged helper started via Shizuku Binder (can write ClientAppSettings.json & unlock Android 60Hz cap).
+ * - ADB_HELPER: Privileged helper started via Wireless Debugging / PC ADB shell.
+ * - ROOT: Magisk / KernelSU / APatch root access (full FastFlags + Mods + Game Fonts + APK/data patching).
+ */
+enum class PrivilegeMode(
+    val label: String,
+    val shortLabel: String,
+    val canSyncFlags: Boolean,
+    val canUnlockRefreshRate: Boolean,
+    val canApplyMods: Boolean
+) {
+    NONE(
+        label = "基础模式（无助手）",
+        shortLabel = "基础模式",
+        canSyncFlags = false,
+        canUnlockRefreshRate = false,
+        canApplyMods = false
+    ),
+    SHIZUKU(
+        label = "Shizuku 助手已连接",
+        shortLabel = "Shizuku",
+        canSyncFlags = true,
+        canUnlockRefreshRate = true,
+        canApplyMods = false
+    ),
+    ADB_HELPER(
+        label = "ADB 助手已连接",
+        shortLabel = "ADB 助手",
+        canSyncFlags = true,
+        canUnlockRefreshRate = true,
+        canApplyMods = false
+    ),
+    ROOT(
+        label = "Root 已授权",
+        shortLabel = "Root",
+        canSyncFlags = true,
+        canUnlockRefreshRate = true,
+        canApplyMods = true
+    )
+}
+
+data class HelperStatus(
+    val mode: PrivilegeMode,
+    val helperRunning: Boolean,
+    val shizukuInstalled: Boolean,
+    val shizukuRunning: Boolean,
+    val shizukuAuthorized: Boolean = false,
+    val rootProvider: String? = null,
+    val lastSyncedPath: String? = null,
+    val adbStartCommand: String = "adb shell sh /sdcard/Android/data/com.flowstrap.mobile/files/start_helper.sh"
+)
+
+enum class EnginePreset(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val summaryChip: String
+) {
+    BALANCED("balanced", "默认均衡", "跟随设备原生画质与稳定帧率", "均衡"),
+    BATTERY("battery", "省电流畅", "60 FPS · 低纹理 · 降低发热耗电", "60 FPS"),
+    COMPETITIVE("competitive", "高帧竞技", "120 FPS · 解锁系统限帧 · 关抗锯齿与草地", "120 FPS"),
+    HIGH_VISUAL("high_visual", "高清画质", "Future 光照 · 高纹理 · 4x MSAA", "高画质")
+}
+
+enum class GraphicsApi(val label: String, val flagValue: String) {
+    AUTO("自动选择", "Auto"),
+    VULKAN("Vulkan（推荐）", "Vulkan"),
+    OPENGL_ES("OpenGL ES 3", "OpenGLES")
+}
+
+enum class LightingTechnology(val label: String) {
+    DEFAULT("默认"),
+    VOXEL("Voxel（体素）"),
+    SHADOW_MAP("ShadowMap（阴影贴图）"),
+    FUTURE("Future（未来光照）")
+}
+
+enum class TextureQuality(val label: String) {
+    DEFAULT("默认"),
+    LOW("低（省显存）"),
+    MEDIUM("中"),
+    HIGH("高")
+}
+
+enum class MsaaLevel(val label: String, val value: Int) {
+    AUTO("自动", 0),
+    OFF("关闭", 1),
+    X2("2x", 2),
+    X4("4x", 4)
+}
+
+@Serializable
+data class EngineConfig(
+    val activePreset: EnginePreset = EnginePreset.BALANCED,
+    val fpsCap: Int = 0, // 0 = system default
+    val unlockAndroid60HzCap: Boolean = false,
+    val graphicsApi: GraphicsApi = GraphicsApi.AUTO,
+    val lightingTechnology: LightingTechnology = LightingTechnology.DEFAULT,
+    val textureQuality: TextureQuality = TextureQuality.DEFAULT,
+    val msaa: MsaaLevel = MsaaLevel.AUTO,
+    val simplifyGrass: Boolean = false,
+    val greySky: Boolean = false,
+    val disableShadows: Boolean = false
+)
+
+enum class FlagCategory(val label: String) {
+    ALL("全部"),
+    RENDER("渲染"),
+    UI("界面"),
+    NETWORK("网络"),
+    CUSTOM("自定义")
+}
+
+@Serializable
+data class FastFlagEntry(
+    val key: String,
+    val value: String,
+    val category: FlagCategory,
+    val allowlisted: Boolean,
+    val note: String = ""
+)
+
+@Serializable
+data class FlagProfile(
+    val id: String,
+    val name: String,
+    val flags: List<FastFlagEntry>
+)
+
+data class QuickFlagPreset(
+    val key: String,
+    val label: String,
+    val value: String,
+    val category: FlagCategory,
+    val allowlisted: Boolean = true
+)
+
+@Serializable
+data class ModPack(
+    val id: String,
+    val name: String,
+    val author: String,
+    val version: String,
+    val category: String,
+    val sizeMb: Double,
+    val enabled: Boolean,
+    val description: String,
+    val hasConflict: Boolean = false,
+    val conflictHint: String? = null
+)
+
+data class CatalogMod(
+    val id: String,
+    val name: String,
+    val author: String,
+    val version: String,
+    val category: String,
+    val source: String,
+    val sizeMb: Double,
+    val downloads: String,
+    val summary: String,
+    val installed: Boolean = false,
+    val hasUpdate: Boolean = false
+)
+
+enum class SoundPreset(val label: String) {
+    DEFAULT("游戏默认"),
+    CLASSIC_OOF("经典 Oof 音效"),
+    CLEAN_UI("清脆界面提示音")
+}
+
+enum class CursorStyle(val label: String) {
+    DEFAULT("默认指针"),
+    CLASSIC_2013("经典 2013 光标"),
+    MINIMAL_DOT("极简圆点准星")
+}
+
+enum class FontOption(val id: String, val label: String, val previewSample: String) {
+    DEFAULT("default", "游戏默认字体", "Flowstrap · Roblox 默认字形 123456"),
+    INTER("inter", "Inter", "Flowstrap · 现代无衬线清晰排版 123456"),
+    NOTO_SANS_SC("noto_sc", "思源黑体（Noto Sans SC）", "Flowstrap · 中文易读与均衡字重 123456"),
+    JETBRAINS_MONO("jb_mono", "JetBrains Mono", "FPS: 120 | PING: 38ms | FFLAG_OK"),
+    LOCAL_CUSTOM("local", "本地导入字体 (.ttf / .otf)", "Flowstrap · 自定义本地字库预览")
+}
+
+enum class FontScope(val label: String) {
+    UI_ONLY("仅界面与聊天文字"),
+    ALL_GAME_TEXT("全部游戏内字体")
+}
+
+@Serializable
+data class GameFontConfig(
+    val selectedFont: FontOption = FontOption.DEFAULT,
+    val customFontName: String? = null,
+    val scope: FontScope = FontScope.UI_ONLY
+)
+
+enum class ThemeSeedMode(val label: String) {
+    WALLPAPER("壁纸"),
+    TIME("时段"),
+    FIXED("固定")
+}
+
+enum class DarkModePreference(val label: String) {
+    SYSTEM("跟随系统"),
+    DARK("深色"),
+    LIGHT("浅色")
+}
+
+enum class MonetPaletteStyle(val label: String) {
+    EXPRESSIVE("Expressive"),
+    TONAL_SPOT("Tonal Spot"),
+    VIBRANT("Vibrant"),
+    MONOCHROME("Monochrome")
+}
+
+enum class ContrastPreference(val label: String, val contrastLevel: Double) {
+    STANDARD("标准", 0.0),
+    MEDIUM("中等", 0.5),
+    HIGH("高", 1.0)
+}
+
+@Serializable
+data class ThemeConfig(
+    val seedMode: ThemeSeedMode = ThemeSeedMode.TIME,
+    val darkMode: DarkModePreference = DarkModePreference.DARK,
+    val paletteStyle: MonetPaletteStyle = MonetPaletteStyle.EXPRESSIVE,
+    val contrast: ContrastPreference = ContrastPreference.STANDARD,
+    val fixedSeedHex: String = "#177C89",
+    val expressiveMotion: Boolean = true
+)
+
+enum class AppUpdateChannel(
+    val id: String,
+    val label: String,
+    val badgeZh: String,
+    val ribbonEn: String,
+    val description: String,
+    val sealLobes: Int
+) {
+    DAILY(
+        id = "daily",
+        label = "Daily",
+        badgeZh = "每日构建版",
+        ribbonEn = "DAILY BUILD",
+        description = "跟随主分支每次通过检查的构建，第一时间体验新界面与特性。",
+        sealLobes = 12
+    ),
+    ALPHA(
+        id = "alpha",
+        label = "Alpha",
+        badgeZh = "预览测试版",
+        ribbonEn = "ALPHA PREVIEW",
+        description = "按阶段打包的先行测试版本，适合尝鲜并反馈移动端兼容性。",
+        sealLobes = 4
+    ),
+    STABLE(
+        id = "stable",
+        label = "Stable",
+        badgeZh = "正式稳定版",
+        ribbonEn = "STABLE RELEASE",
+        description = "经过完整验证的正式发布版本，日常游玩最稳定。",
+        sealLobes = 8
+    )
+}
+
+data class AppUpdateState(
+    val channel: AppUpdateChannel = AppUpdateChannel.DAILY,
+    val currentVersion: String = "2026.12.22 #79",
+    val currentSemver: String = "v0.1.0-alpha+daily.79.2026-12-22",
+    val latestVersion: String? = "2026.12.23 #82",
+    val hasUpdate: Boolean = true,
+    val checking: Boolean = false,
+    val downloading: Boolean = false,
+    val downloadProgress: Float = 0f,
+    val failure: String? = null,
+    val releaseNotes: String = "优化 Android 15 边到边沉浸布局、增强 Shizuku 助手重连提示与莫奈主题融合度。"
+)
+
+@Serializable
+data class RecentExperience(
+    val placeId: String,
+    val title: String,
+    val subtitle: String,
+    val lastPlayed: String,
+    val pinned: Boolean = false
+)
+
+data class LaunchLogEntry(
+    val timestamp: String,
+    val level: String,
+    val message: String
+)
+
+data class LaunchResult(
+    val success: Boolean,
+    val message: String,
+    val logs: List<LaunchLogEntry>
+)
+
+data class OpResult(
+    val success: Boolean,
+    val message: String
+)
+
+enum class MainDestination(val label: String) {
+    HOME("概览"),
+    ENGINE("引擎"),
+    FLAGS("Flags"),
+    MODS("Mods"),
+    APPEARANCE("外观")
+}

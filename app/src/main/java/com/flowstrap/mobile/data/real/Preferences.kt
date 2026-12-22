@@ -1,0 +1,122 @@
+package com.flowstrap.mobile.data.real
+
+import android.content.Context
+import com.flowstrap.mobile.domain.ClientSettings
+import com.flowstrap.mobile.domain.bridge.*
+import com.flowstrap.mobile.domain.model.*
+import com.flowstrap.mobile.domain.parsePlaceId
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.InputStream
+import java.io.OutputStream
+
+internal val prettyJson = Json { prettyPrint = true; encodeDefaults = true }
+internal const val BACKUP_LIMIT = 4 * 1024 * 1024
+
+internal fun InputStream.copyLimited(out: OutputStream, limit: Long): Long {
+    val buffer = ByteArray(32768)
+    var size = 0L
+    while (true) {
+        val count = read(buffer)
+        if (count < 0) return size
+        size += count
+        require(size <= limit) { "文件超出大小限制" }
+        out.write(buffer, 0, count)
+    }
+}
+
+internal suspend fun operation(block: suspend () -> String): OpResult = try {
+    withContext(Dispatchers.IO) { OpResult(true, block()) }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    OpResult(false, e.message?.take(180) ?: "操作失败：${e.javaClass.simpleName}")
+}
+
+@Serializable
+internal data class Settings(
+    val schemaVersion: Int,
+    val engine: EngineConfig,
+    val profiles: List<FlagProfile>,
+    val activeProfileId: String,
+    val theme: ThemeConfig,
+    val onboarded: Boolean = false,
+    val target: RobloxTarget = RobloxTarget.GLOBAL,
+    val recent: List<RecentExperience> = emptyList(),
+    val channel: AppUpdateChannel = AppUpdateChannel.DAILY,
+    val font: GameFontConfig = GameFontConfig(),
+    val sound: SoundPreset = SoundPreset.DEFAULT,
+    val cursor: CursorStyle = CursorStyle.DEFAULT,
+    val enabledMods: Set<String> = emptySet()
+) {
+    companion object {
+        fun defaults() = Settings(1, EngineConfig(), listOf(
+            FlagProfile("default", "默认配置", emptyList()), FlagProfile("custom", "自定义", emptyList())
+        ), "default", ThemeConfig())
+        fun decode(raw: String): Settings {
+            require(raw.toByteArray().size <= BACKUP_LIMIT) { "备份文件超过 4 MiB" }
+            val data = try { prettyJson.decodeFromString<Settings>(raw.removePrefix("\uFEFF")) }
+            catch (_: IllegalArgumentException) { throw IllegalArgumentException("备份格式错误或缺少必填项") }
+            return data.validated()
+        }
+    }
+
+    fun validated(): Settings {
+        require(schemaVersion == 1) { "不支持的备份版本" }
+        require(theme.fixedSeedHex.matches(Regex("#[0-9A-Fa-f]{6}"))) { "无效的主题颜色" }
+        require(recent.size <= 50 && recent.distinctBy { it.placeId }.size == recent.size &&
+            recent.all { parsePlaceId(it.placeId) == it.placeId && it.title.length <= 160 }) { "最近游玩记录无效" }
+        require(enabledMods.size <= 256 && enabledMods.all { it.matches(Regex("[A-Za-z0-9_-]{1,100}")) }) { "Mod ID 无效" }
+        require(profiles.size in 1..32 && profiles.distinctBy { it.id }.size == profiles.size &&
+            profiles.any { it.id == activeProfileId }) { "配置方案重复或当前方案不存在" }
+        return copy(profiles = profiles.map { p ->
+            require(p.id.length in 1..100 && p.name.length in 1..80 && p.flags.size <= 2048 &&
+                p.flags.distinctBy { it.key.lowercase() }.size == p.flags.size) { "无效的配置方案或重复的 Flag" }
+            ClientSettings.merge(engine, p.flags)
+            p.copy(flags = p.flags.map(ClientSettings::validate))
+        })
+    }
+}
+
+/** One commit for the entire snapshot: observers never see a partially imported backup on disk. */
+internal class Preferences(context: Context) : ThemePreferencesStore, ConfigBackupBridge {
+    private val prefs = context.getSharedPreferences("flowstrap-v1", Context.MODE_PRIVATE)
+    private val mutex = Mutex()
+    private val observers = mutableListOf<(Settings) -> Unit>()
+    @Volatile var current = prefs.getString("config", null)?.let { runCatching { Settings.decode(it) }.getOrNull() } ?: Settings.defaults()
+        private set
+
+    fun <T> observe(get: (Settings) -> T): StateFlow<T> {
+        val state = MutableStateFlow(get(current))
+        observers.add { state.value = get(it) }
+        return state.asStateFlow()
+    }
+
+    suspend fun update(edit: (Settings) -> Settings) = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val next = edit(current)
+            if (next != current) {
+                val encoded = prettyJson.encodeToString(next)
+                require(encoded.toByteArray().size <= BACKUP_LIMIT) { "配置总大小不能超过 4 MiB" }
+                check(prefs.edit().putString("config", encoded).commit()) { "无法写入本地配置" }
+                current = next
+                observers.forEach { it(next) }
+            }
+        }
+    }
+
+    override val themeConfig = observe { it.theme }
+    override val onboardingCompleted = observe { it.onboarded }
+    override suspend fun updateThemeConfig(config: ThemeConfig) = update { it.copy(theme = config) }
+    override suspend fun setOnboardingCompleted(completed: Boolean) = update { it.copy(onboarded = completed) }
+    override suspend fun exportFullBackupJson() = withContext(Dispatchers.IO) { prettyJson.encodeToString(current) }
+    override suspend fun importFullBackupJson(rawJson: String) = operation {
+        val data = Settings.decode(rawJson)
+        update { data }
+        "已恢复本地配置；Mod 和字体文件需单独导入，特权设置需重新同步"
+    }
+}

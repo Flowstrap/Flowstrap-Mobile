@@ -1,0 +1,7 @@
+package com.flowstrap.mobile.data.real;
+
+interface ISettingsHelper {
+    void destroy() = 16777114;
+    int uid() = 1;
+    String sync(String target, in byte[] json, int cap, int userId) = 2;
+}

@@ -1,0 +1,67 @@
+package com.flowstrap.mobile.data.real
+
+import android.content.Context
+import android.util.AtomicFile
+import com.flowstrap.mobile.domain.ClientSettings
+import com.flowstrap.mobile.domain.bridge.FlagRepository
+import com.flowstrap.mobile.domain.model.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+internal class AndroidFlags(
+    context: Context, private val prefs: Preferences, private val helper: AndroidHelper, private val journal: LaunchJournal
+) : FlagRepository {
+    override val engineConfig = prefs.observe { it.engine }
+    override val profiles = prefs.observe { it.profiles }
+    override val activeProfileId = prefs.observe { it.activeProfileId }
+    private val file = AtomicFile(File(context.filesDir, "ClientAppSettings.json"))
+    private val syncPrefs = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
+    private val lock = Mutex()
+
+    override suspend fun saveEngineAndFlags(engineConfig: EngineConfig, profiles: List<FlagProfile>, activeProfileId: String): OpResult {
+        val result = operation {
+            lock.withLock {
+                val target = prefs.current.target
+                val flags = profiles.singleOrNull { it.id == activeProfileId }?.flags ?: error("所选方案不存在")
+                val settings = ClientSettings.merge(engineConfig, flags)
+                val bytes = settings.toString().toByteArray()
+                val excluded = settings.keys.count { !ClientSettings.allowed(it) }
+                val hint = if (excluded > 0) " · $excluded 项不在 Allowlist，游戏可能忽略" else ""
+                prefs.update { it.copy(engine = engineConfig, profiles = profiles, activeProfileId = activeProfileId).validated() }
+                val stream = file.startWrite()
+                try { stream.write(bytes); file.finishWrite(stream) }
+                catch (e: Exception) { file.failWrite(stream); throw e }
+                if (!helper.status.value.mode.canSyncFlags) return@withLock "已保存到本机，连接助手后可同步$hint"
+                val unlock = engineConfig.unlockAndroid60HzCap
+                val cap = when {
+                    unlock -> 1
+                    syncPrefs.getBoolean("unlocked", false) -> 0
+                    else -> -1 // Do not change an unrelated, pre-existing system setting on a plain Flags save.
+                }
+                try {
+                    helper.sync(target, bytes, cap)
+                    syncPrefs.edit().putBoolean("unlocked", unlock).apply()
+                } catch (e: Exception) { error("已保存到本机，同步失败：${e.message ?: target.displayName}") }
+                "已同步至${target.shortName}与系统临时目录$hint"
+            }
+        }
+        journal.log(result.message, if (result.success) "INFO" else "ERROR")
+        return result
+    }
+
+    override suspend fun exportProfileJson(profileId: String) = withContext(Dispatchers.IO) {
+        prettyJson.encodeToString(ClientSettings.merge(EngineConfig(), profiles.value.single { it.id == profileId }.flags))
+    }
+
+    override suspend fun importProfileJson(profileId: String, rawJson: String) = operation {
+        val flags = ClientSettings.parse(rawJson)
+        prefs.update { s ->
+            require(s.profiles.any { it.id == profileId }) { "方案不存在" }
+            s.copy(profiles = s.profiles.map { if (it.id == profileId) it.copy(flags = flags) else it }).validated()
+        }
+        "已导入 ${flags.size} 条，${flags.count { !it.allowlisted }} 条未列入 Allowlist"
+    }
+}
