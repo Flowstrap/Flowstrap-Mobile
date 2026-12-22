@@ -55,7 +55,10 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "${KEYSTORE_B64:-}" ]; then
-            echo "${KEYSTORE_B64}" | base64 -d > "${RUNNER_TEMP}/release.jks"
+            printf '%s' "${KEYSTORE_B64}" \
+              | sed '/^-----BEGIN /d; /^-----END /d' \
+              | tr -d '[:space:]' \
+              | base64 -d > "${RUNNER_TEMP}/release.jks"
             echo "FLOWSTRAP_KEYSTORE_PATH=${RUNNER_TEMP}/release.jks" >> "${GITHUB_ENV}"
           fi
 
