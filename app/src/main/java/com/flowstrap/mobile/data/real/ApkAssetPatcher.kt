@@ -1,0 +1,160 @@
+package com.flowstrap.mobile.data.real
+
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FilterOutputStream
+import java.io.OutputStream
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+/**
+ * Patches `assets/...` entries inside a copy of an Android APK while preserving
+ * ZIP alignment (4096-byte page alignment for `.so`, 4-byte alignment for other
+ * `STORED` entries such as `resources.arsc`) so Android's `AssetManager` and
+ * `dlopen` accept the bind-mounted APK cleanly.
+ */
+internal object ApkAssetPatcher {
+
+    private class CountingOutputStream(out: OutputStream) : FilterOutputStream(out) {
+        var count: Long = 0L
+            private set
+
+        override fun write(b: Int) {
+            out.write(b)
+            count += 1
+        }
+
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            out.write(b, off, len)
+            count += len
+        }
+    }
+
+    fun listAssetEntries(apk: File): List<String> = ZipFile(apk).use { zip ->
+        zip.entries().asSequence()
+            .filter { !it.isDirectory && it.name.startsWith("assets/", ignoreCase = true) }
+            .map { it.name }
+            .toList()
+    }
+
+    fun containsRobloxAssets(apk: File): Boolean = runCatching {
+        ZipFile(apk).use { zip ->
+            zip.entries().asSequence().any {
+                !it.isDirectory && it.name.startsWith("assets/content/", ignoreCase = true)
+            }
+        }
+    }.getOrDefault(false)
+
+    private fun crc32Of(file: File): Long {
+        val crc = CRC32()
+        val buf = ByteArray(65536)
+        file.inputStream().use { input ->
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                crc.update(buf, 0, n)
+            }
+        }
+        return crc.value
+    }
+
+    private fun writeAlignedStored(
+        zos: ZipOutputStream,
+        counter: CountingOutputStream,
+        name: String,
+        size: Long,
+        crc: Long,
+        alignment: Int,
+        writeData: (OutputStream) -> Unit
+    ) {
+        zos.flush()
+        val nameBytes = name.toByteArray(Charsets.UTF_8)
+        val headerBase = counter.count + 30L + nameBytes.size
+        val rem = (headerBase % alignment).toInt()
+        val pad = if (rem == 0) 0 else alignment - rem
+        val entry = ZipEntry(name).apply {
+            method = ZipEntry.STORED
+            this.size = size
+            compressedSize = size
+            this.crc = crc
+            if (pad > 0) extra = ByteArray(pad)
+        }
+        zos.putNextEntry(entry)
+        writeData(zos)
+        zos.closeEntry()
+    }
+
+    fun patch(baseApk: File, outApk: File, replacements: Map<String, File>): Int {
+        require(baseApk.isFile) { "找不到原始 Roblox 安装包" }
+        require(replacements.isNotEmpty()) { "没有需要应用的 Mod 或字体文件" }
+
+        val byLower = replacements.entries.associate { (k, v) -> k.lowercase() to (k to v) }
+        val consumed = mutableSetOf<String>()
+        val buf = ByteArray(65536)
+
+        ZipFile(baseApk).use { zip ->
+            val counter = CountingOutputStream(BufferedOutputStream(outApk.outputStream(), 128 * 1024))
+            ZipOutputStream(counter).use { zos ->
+                val entries = zip.entries()
+                while (entries.hasMoreElements()) {
+                    val orig = entries.nextElement()
+                    val matched = byLower[orig.name.lowercase()]
+                    if (matched != null) {
+                        val (_, srcFile) = matched
+                        consumed.add(orig.name.lowercase())
+                        if (orig.method == ZipEntry.STORED) {
+                            val align = if (orig.name.endsWith(".so", ignoreCase = true)) 4096 else 4
+                            writeAlignedStored(zos, counter, orig.name, srcFile.length(), crc32Of(srcFile), align) { out ->
+                                srcFile.inputStream().use { it.copyTo(out, 65536) }
+                            }
+                        } else {
+                            val next = ZipEntry(orig.name).apply { method = ZipEntry.DEFLATED }
+                            zos.putNextEntry(next)
+                            srcFile.inputStream().use { it.copyTo(zos, 65536) }
+                            zos.closeEntry()
+                        }
+                    } else if (orig.isDirectory) {
+                        zos.putNextEntry(ZipEntry(orig.name))
+                        zos.closeEntry()
+                    } else if (orig.method == ZipEntry.STORED) {
+                        val align = if (orig.name.endsWith(".so", ignoreCase = true)) 4096 else 4
+                        writeAlignedStored(zos, counter, orig.name, orig.size, orig.crc, align) { out ->
+                            zip.getInputStream(orig).use { input ->
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n < 0) break
+                                    out.write(buf, 0, n)
+                                }
+                            }
+                        }
+                    } else {
+                        val next = ZipEntry(orig.name).apply { method = ZipEntry.DEFLATED }
+                        zos.putNextEntry(next)
+                        zip.getInputStream(orig).use { input ->
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                zos.write(buf, 0, n)
+                            }
+                        }
+                        zos.closeEntry()
+                    }
+                }
+
+                // Append any newly added asset files that weren't in the base APK.
+                for ((lowerKey, pair) in byLower) {
+                    if (lowerKey in consumed) continue
+                    val (assetPath, srcFile) = pair
+                    val next = ZipEntry(assetPath).apply { method = ZipEntry.DEFLATED }
+                    zos.putNextEntry(next)
+                    srcFile.inputStream().use { it.copyTo(zos, 65536) }
+                    zos.closeEntry()
+                    consumed.add(lowerKey)
+                }
+            }
+        }
+        return consumed.size
+    }
+}

@@ -1,7 +1,9 @@
 package com.flowstrap.mobile
 
+import com.flowstrap.mobile.data.real.ApkAssetPatcher
 import com.flowstrap.mobile.data.real.ModArchive
 import com.flowstrap.mobile.data.real.ReleaseFeed
+import com.flowstrap.mobile.data.real.RootAssets
 import com.flowstrap.mobile.data.real.TMP_FLAGS
 import com.flowstrap.mobile.data.real.buildWriteSettingsScript
 import com.flowstrap.mobile.domain.model.AppUpdateChannel
@@ -143,6 +145,81 @@ class RealLogicTest {
         assertNotNull(daily)
         assertEquals("https://nightly.link/Flowstrap/Flowstrap-Mobile/actions/artifacts/987654.zip", daily!!.url)
         assertEquals(digest, daily.digest)
+    }
+
+    @Test
+    fun apkAssetPatcherReplacesAssetsPreservingStoredAlignmentAndScriptsUseBindMount() {
+        val root = Files.createTempDirectory("flowstrap-apk-").toFile()
+        try {
+            val baseApk = File(root, "base.apk")
+            val libBytes = ByteArray(128) { 0x5A }
+            val arscBytes = ByteArray(64) { 0x33 }
+            val oldFont = "OLD_FONT".toByteArray()
+            java.util.zip.ZipOutputStream(baseApk.outputStream()).use { zos ->
+                val soEntry = ZipEntry("lib/arm64-v8a/libroblox.so").apply {
+                    method = ZipEntry.STORED
+                    size = libBytes.size.toLong()
+                    compressedSize = libBytes.size.toLong()
+                    crc = java.util.zip.CRC32().apply { update(libBytes) }.value
+                }
+                zos.putNextEntry(soEntry); zos.write(libBytes); zos.closeEntry()
+
+                val arscEntry = ZipEntry("resources.arsc").apply {
+                    method = ZipEntry.STORED
+                    size = arscBytes.size.toLong()
+                    compressedSize = arscBytes.size.toLong()
+                    crc = java.util.zip.CRC32().apply { update(arscBytes) }.value
+                }
+                zos.putNextEntry(arscEntry); zos.write(arscBytes); zos.closeEntry()
+
+                zos.putNextEntry(ZipEntry("assets/content/fonts/BuilderSans.ttf"))
+                zos.write(oldFont); zos.closeEntry()
+            }
+
+            assertTrue(ApkAssetPatcher.containsRobloxAssets(baseApk))
+            val newFont = File(root, "custom.ttf").apply { writeBytes("NEW_CUSTOM_FONT_BYTES".toByteArray()) }
+            val newCursor = File(root, "cursor.png").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+            val outApk = File(root, "patched.apk")
+
+            val count = ApkAssetPatcher.patch(
+                baseApk = baseApk,
+                outApk = outApk,
+                replacements = mapOf(
+                    "assets/content/fonts/BuilderSans.ttf" to newFont,
+                    "assets/content/textures/Cursors/KeyboardMouse/ArrowCursor.png" to newCursor
+                )
+            )
+            assertEquals(2, count)
+
+            java.util.zip.ZipFile(outApk).use { zip ->
+                assertEquals(ZipEntry.STORED, zip.getEntry("lib/arm64-v8a/libroblox.so").method)
+                assertEquals(ZipEntry.STORED, zip.getEntry("resources.arsc").method)
+                val fontBytes = zip.getInputStream(zip.getEntry("assets/content/fonts/BuilderSans.ttf")).readBytes()
+                assertEquals("NEW_CUSTOM_FONT_BYTES", fontBytes.decodeToString())
+                val cursorBytes = zip.getInputStream(zip.getEntry("assets/content/textures/Cursors/KeyboardMouse/ArrowCursor.png")).readBytes()
+                assertEquals(4, cursorBytes.size)
+            }
+
+            val mountScript = RootAssets.buildMountScript(
+                RobloxTarget.GLOBAL.packageName,
+                "/data/app/~~abc==/com.roblox.client-xyz==/base.apk",
+                "/data/user/0/com.flowstrap.mobile/cache/mod-build/patched.apk"
+            )
+            assertTrue(mountScript.contains("nsenter -t 1 -m --"))
+            assertTrue(mountScript.contains("am force-stop"))
+            assertTrue(mountScript.contains("mount -o bind"))
+            assertFalse(mountScript.contains("请先退出 Roblox"))
+            assertFalse(mountScript.contains("请先打开一次 Roblox"))
+
+            val restoreScript = RootAssets.buildRestoreScript(
+                RobloxTarget.GLOBAL.packageName,
+                "/data/app/~~abc==/com.roblox.client-xyz==/base.apk"
+            )
+            assertTrue(restoreScript.contains("unmount_all"))
+            assertTrue(restoreScript.contains("am force-stop"))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 }
 

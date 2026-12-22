@@ -1,147 +1,202 @@
 package com.flowstrap.mobile.data.real
 
 import android.content.Context
-import android.os.Process
-import com.flowstrap.mobile.domain.model.*
-import kotlinx.serialization.Serializable
+import com.flowstrap.mobile.domain.model.FontScope
+import com.flowstrap.mobile.domain.model.RobloxTarget
+import com.flowstrap.mobile.domain.model.SoundPreset
 import java.io.File
 
-@Serializable
-internal data class OverlayEntry(val relative: String, val original: String, val replacement: String)
+internal const val REMOTE_MODS_DIR = "/data/local/tmp/flowstrap_mods"
 
-/** Existing loose resources only. Never rewrite a signed APK or create a guessed asset tree. */
+/**
+ * Applies Mods, audio/cursor presets, and game fonts to Roblox Android via a
+ * non-destructive Root bind-mount over the installed APK (`assets/content/...`),
+ * aligned with Voidstrap Android's `mods/engine.rs`.
+ *
+ * - Original installed APK under `/data/app/...` is NEVER modified on disk.
+ * - Automatically force-stops Roblox when mounting/unmounting so users are never
+ *   caught in an "exit Roblox / open Roblox" loop.
+ * - Uses `nsenter -t 1 -m --` when available so the mount applies in Android's
+ *   global mount namespace (Magisk / KernelSU / APatch compatible).
+ */
 internal class RootAssets(context: Context, private val target: RobloxTarget) {
     private val pkg = target.packageName
     private val app = context.packageManager.getApplicationInfo(pkg, 0)
-    private val storage = File(context.noBackupFilesDir, "originals/$pkg")
-    private val manifest = File(storage, "backup.json")
-    private val user = Process.myUid() / 100000
-    private val primaryDir = app.dataDir?.takeIf {
-        it.matches(Regex("/data/(?:user/[0-9]{1,3}|data)/${Regex.escape(pkg)}"))
-    } ?: "/data/user/$user/$pkg"
-    private val fallbackDir = if (user == 0) "/data/data/$pkg" else ""
-    private val uid = Process.myUid()
-    private val header = """
-        set -eu
-        [ `id -u` = 0 ] || { echo '未获得 Root 权限'; exit 1; }
-        if pidof '$pkg' >/dev/null 2>&1; then echo '请先退出 Roblox，再应用或还原'; exit 1; fi
-        data_root=''
-        if [ -d '$primaryDir/files' ] && [ ! -L '$primaryDir/files' ]; then
-            data_root='$primaryDir/files'
-        elif [ -n '$fallbackDir' ] && [ -d '$fallbackDir/files' ] && [ ! -L '$fallbackDir/files' ]; then
-            data_root='$fallbackDir/files'
-        else
-            echo '未找到 Roblox 数据目录，请先打开一次 Roblox'; exit 1
-        fi
-        [ `stat -c %u "${'$'}data_root"` = '${app.uid}' ] || { echo '目标数据目录属主不匹配'; exit 1; }
-        cd "${'$'}data_root"
-        if [ -d content ] && [ ! -L content ]; then :
-        elif [ -d assets/content ] && [ ! -L assets ] && [ ! -L assets/content ]; then cd assets
-        else echo '此客户端没有可覆盖的独立资源目录，未修改 APK'; exit 1; fi
-        root=`pwd -P`
-    """.trimIndent() + "\n"
-    private fun run(commands: String) = shell(header + commands, true, seconds = 90)
+    private val cacheDir = File(context.cacheDir, "mod-build").apply { mkdirs() }
+    private val targetApk: String = findAssetsApk()
+
+    private fun findAssetsApk(): String {
+        val candidates = buildList {
+            app.sourceDir?.let(::add)
+            app.splitSourceDirs?.forEach(::add)
+        }.distinct()
+        return candidates.firstOrNull { path ->
+            val file = File(path)
+            file.isFile && ApkAssetPatcher.containsRobloxAssets(file)
+        } ?: app.sourceDir ?: error("未找到 ${target.displayName} 的安装包路径")
+    }
+
+    private fun readableBaseApk(): File {
+        val orig = File("$REMOTE_MODS_DIR/$pkg.orig.apk")
+        val targetFile = File(targetApk)
+        return if (isMounted() && orig.isFile && orig.canRead() && orig.length() > 0) orig else targetFile
+    }
+
+    private fun isMounted(): Boolean = runCatching {
+        val mountInfo = File("/proc/self/mountinfo").readText()
+        mountInfo.lineSequence().any { line ->
+            line.contains(" $targetApk ") && line.contains("/flowstrap_mods/$pkg.apk")
+        }
+    }.getOrDefault(false)
 
     fun plan(packs: List<File>, settings: Settings, presets: PresetAssets): Map<String, File> {
-        check(!manifest.exists()) { "已有备份，请先还原原始文件，再应用新方案" }
+        val baseApk = readableBaseApk()
+        val apkEntries = ApkAssetPatcher.listAssetEntries(baseApk)
         val chosen = linkedMapOf<String, File>()
-        fun add(key: String, file: File) {
-            require(ModArchive.asset(key) == key && file.isFile) { "无效资源：$key" }
-            require(chosen.put(key, file) == null) { "资源冲突：$key，请关闭其中一个 Mod 或预设" }
+
+        fun addAsset(relative: String, file: File) {
+            require(ModArchive.asset(relative) == relative && file.isFile) { "无效资源：$relative" }
+            val apkKey = "assets/$relative"
+            require(chosen.put(apkKey, file) == null) { "资源冲突：$relative，请关闭其中一个 Mod 或预设" }
         }
+
         packs.forEach { pack ->
-            require(pack.isDirectory) { "缺少备份中启用的 Mod，请重新导入" }
-            pack.walkTopDown().filter { it.isFile }.forEach { add(it.relativeTo(pack).invariantSeparatorsPath, it) }
-        }
-        presets.cursor(settings.cursor)?.let { cursor ->
-            listOf("ArrowCursor.png", "ArrowFarCursor.png").forEach { name -> add("content/textures/Cursors/KeyboardMouse/$name", cursor) }
-        }
-        presets.sound(settings.sound)?.let { sound ->
-            val options = if (settings.sound == SoundPreset.CLASSIC_OOF) listOf("oof.ogg", "ouch.ogg") else listOf("button.ogg", "click.ogg", "uiclick.ogg")
-            val name = run(options.joinToString("\n") { "if [ -f 'content/sounds/$it' ]; then echo '$it'; exit 0; fi" })
-            check(name in options) { "此版本没有匹配的音效文件" }
-            add("content/sounds/$name", sound)
-        }
-        presets.font(settings.font.selectedFont)?.let { font ->
-            val names = run("find content/fonts -maxdepth 1 -type f").lines().filter {
-                (it.endsWith(".ttf", true) || it.endsWith(".otf", true)) && !it.contains("emoji", true) && !it.contains("icon", true) &&
-                    (settings.font.scope == FontScope.ALL_GAME_TEXT || it.substringAfterLast('/').startsWith("BuilderSans") || it.substringAfterLast('/').startsWith("SourceSansPro"))
+            require(pack.isDirectory) { "缺少已启用的 Mod 目录，请重新导入" }
+            pack.walkTopDown().filter { it.isFile }.forEach { file ->
+                addAsset(file.relativeTo(pack).invariantSeparatorsPath, file)
             }
-            check(names.isNotEmpty()) { "未发现可替换的游戏字体" }
-            names.forEach { add(it, font) }
         }
-        require(chosen.size in 1..2048 && chosen.values.sumOf { it.length() } <= 512L shl 20) { "没有启用资源或本次替换总量超过 512 MiB" }
+
+        presets.cursor(settings.cursor)?.let { cursor ->
+            listOf("ArrowCursor.png", "ArrowFarCursor.png").forEach { name ->
+                addAsset("content/textures/Cursors/KeyboardMouse/$name", cursor)
+            }
+        }
+
+        presets.sound(settings.sound)?.let { sound ->
+            val options = if (settings.sound == SoundPreset.CLASSIC_OOF) {
+                listOf("oof.ogg", "ouch.ogg")
+            } else {
+                listOf("button.ogg", "click.ogg", "uiclick.ogg")
+            }
+            val matched = options.firstOrNull { opt ->
+                apkEntries.any { it.equals("assets/content/sounds/$opt", ignoreCase = true) }
+            } ?: options.first()
+            addAsset("content/sounds/$matched", sound)
+        }
+
+        presets.font(settings.font.selectedFont)?.let { font ->
+            val fontEntries = apkEntries.filter { entry ->
+                val lower = entry.lowercase()
+                lower.startsWith("assets/content/fonts/") &&
+                    !lower.substringAfter("assets/content/fonts/").contains('/') &&
+                    (lower.endsWith(".ttf") || lower.endsWith(".otf")) &&
+                    !lower.contains("emoji") &&
+                    !lower.contains("icon") &&
+                    (settings.font.scope == FontScope.ALL_GAME_TEXT ||
+                        entry.substringAfterLast('/').startsWith("BuilderSans", ignoreCase = true) ||
+                        entry.substringAfterLast('/').startsWith("SourceSansPro", ignoreCase = true))
+            }
+            check(fontEntries.isNotEmpty()) { "未在该客户端安装包内发现可替换的游戏字体" }
+            fontEntries.forEach { entry ->
+                addAsset(entry.removePrefix("assets/"), font)
+            }
+        }
+
+        require(chosen.size in 1..2048 && chosen.values.sumOf { it.length() } <= 512L shl 20) {
+            "请至少启用一个 Mod、音效、光标或字体预设"
+        }
         return chosen
     }
 
-    private fun guard(path: String): String {
-        require(ModArchive.asset(path) == path)
-        return """
-            dst='${path}'
-            [ -f "${'$'}dst" ] && [ "`readlink -f "${'$'}dst"`" = "${'$'}root/${'$'}dst" ] && [ `stat -c %u "${'$'}dst"` = '${app.uid}' ] || { echo '未找到安全的目标文件：$path'; exit 1; }
-        """.trimIndent() + "\n"
-    }
-    private fun backupFile(i: Int) = File(storage, "$i.bak")
-    private fun persist(entries: List<OverlayEntry>) {
-        val tmp = File(storage, "backup.part")
-        tmp.outputStream().use { it.write(prettyJson.encodeToString(entries).toByteArray()); it.fd.sync() }
-        check(tmp.renameTo(manifest)) { "无法建立恢复清单" }
-    }
-
     fun apply(files: Map<String, File>): String {
-        check(!manifest.exists()) { "请先还原上次的备份" }
-        storage.mkdirs()
-        val ordered = files.entries.toList()
-        var total = 0L
-        val entries = ordered.mapIndexed { i, (relative, src) ->
-            val bak = backupFile(i).apply { outputStream().close() }
-            val output = run(guard(relative) + """
-                [ `stat -c %s "${'$'}dst"` -le ${minOf(32L shl 20, (512L shl 20) - total)} ] || exit 1
-                cat "${'$'}dst" > '${bak.absolutePath}'
-                cmp "${'$'}dst" '${bak.absolutePath}'
-                sha256sum "${'$'}dst" | cut -d ' ' -f 1
-            """.trimIndent())
-            total += bak.length()
-            check(bak.sha256() == output) { "备份校验失败：$relative" }
-            OverlayEntry(relative, output, src.sha256())
-        }
-        persist(entries) // From here on, a killed process can recover with Restore.
+        val baseApk = readableBaseApk()
+        val stagedApk = File.createTempFile("patched-", ".apk", cacheDir)
         try {
-            entries.forEachIndexed { i, entry -> replace(entry.relative, ordered[i].value, entry.original, entry.replacement) }
-        } catch (failure: Exception) {
-            val rollback = runCatching { restore() }
-            error("应用失败，${if (rollback.isSuccess) "已回滚" else "保留备份，请执行还原"}：${failure.message}")
+            val patchedCount = ApkAssetPatcher.patch(baseApk, stagedApk, files)
+            val script = buildMountScript(pkg, targetApk, stagedApk.absolutePath)
+            shell(script, root = true, seconds = 90)
+            return "已通过 Root 挂载应用 $patchedCount 个资源文件（未改写原安装包，下次启动即生效）"
+        } finally {
+            stagedApk.delete()
         }
-        return "已备份并校验替换 ${entries.size} 个文件，重新启动客户端后检查效果"
-    }
-
-    private fun replace(relative: String, src: File, before: String, after: String) {
-        require(listOf(before, after).all { it.matches(Regex("[a-f0-9]{64}")) })
-        require(src.isFile && src.canonicalPath == src.absolutePath && !src.path.contains('\''))
-        run(guard(relative) + """
-            now=`sha256sum "${'$'}dst" | cut -d ' ' -f 1`
-            if [ "${'$'}now" = '$after' ]; then exit 0; fi
-            [ "${'$'}now" = '$before' ] || { echo '目标文件已被其他程序更改，拒绝覆盖'; exit 1; }
-            [ `stat -c %u '${src.path}'` = '$uid' ] || exit 1
-            tmp=`mktemp "${'$'}dst.flowstrap.XXXXXX"`
-            trap 'rm -f "${'$'}tmp"' EXIT
-            cat '${src.path}' > "${'$'}tmp"
-            [ "`sha256sum "${'$'}tmp" | cut -d ' ' -f 1`" = '$after' ]
-            chmod `stat -c %a "${'$'}dst"` "${'$'}tmp"
-            chown ${app.uid}:`stat -c %g "${'$'}dst"` "${'$'}tmp"
-            restorecon "${'$'}tmp" 2>/dev/null || true
-            mv -f "${'$'}tmp" "${'$'}dst"
-            cmp '${src.path}' "${'$'}dst"
-        """.trimIndent())
     }
 
     fun restore(): String {
-        check(manifest.isFile) { "该客户端没有待还原的备份" }
-        val entries = prettyJson.decodeFromString<List<OverlayEntry>>(manifest.readText())
-        entries.forEachIndexed { i, entry -> require(backupFile(i).sha256() == entry.original) { "原始备份校验失败，未覆盖文件" } }
-        entries.forEachIndexed { i, entry -> replace(entry.relative, backupFile(i), entry.replacement, entry.original) }
-        check(manifest.delete()) { "已还原，无法清除恢复清单" }
-        entries.indices.forEach { backupFile(it).delete() }
-        return "已校验并还原 ${entries.size} 个原始文件"
+        val script = buildRestoreScript(pkg, targetApk)
+        shell(script, root = true, seconds = 45)
+        return "已卸载 Root 资源挂载并还原 ${target.shortName} 原始安装包"
+    }
+
+    companion object {
+        private fun quote(value: String): String = "'${value.replace("'", "'\\''")}'"
+
+        private fun commonHeader(pkg: String, targetApk: String): String {
+            require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
+            require(targetApk.startsWith("/data/app/") && targetApk.endsWith(".apk") && !targetApk.contains("..")) {
+                "安装包路径无效"
+            }
+            return """
+                set -e
+                [ `id -u` = 0 ] || { echo '未获得 Root 权限'; exit 1; }
+                P=${quote(pkg)}
+                T=${quote(targetApk)}
+                R=${quote(REMOTE_MODS_DIR)}
+                D="${'$'}R/${'$'}P.apk"
+                O="${'$'}R/${'$'}P.orig.apk"
+                NS=''
+                if nsenter -t 1 -m -- true 2>/dev/null; then NS='nsenter -t 1 -m --'; fi
+                unmount_all() {
+                    if [ -r /proc/1/mountinfo ]; then
+                        M=`cat /proc/1/mountinfo`
+                        echo "${'$'}M" | while read -r a b c r m rest; do
+                            case "${'$'}r" in
+                                */flowstrap_mods/"${'$'}P".apk) ${'$'}NS umount -l "${'$'}m" 2>/dev/null || true ;;
+                            esac
+                            if [ "${'$'}m" = "${'$'}T" ] || [ "${'$'}m" = "${'$'}O" ]; then
+                                ${'$'}NS umount -l "${'$'}m" 2>/dev/null || true
+                            fi
+                        done
+                    else
+                        ${'$'}NS umount -l "${'$'}T" 2>/dev/null || true
+                        ${'$'}NS umount -l "${'$'}O" 2>/dev/null || true
+                    fi
+                }
+            """.trimIndent()
+        }
+
+        internal fun buildMountScript(pkg: String, targetApk: String, stagedApk: String): String {
+            require(stagedApk.startsWith("/") && stagedApk.endsWith(".apk") && !stagedApk.contains("..")) {
+                "临时安装包路径无效"
+            }
+            return """
+                ${commonHeader(pkg, targetApk)}
+                B=${quote(stagedApk)}
+                [ -e "${'$'}T" ] || { echo '未找到目标 Roblox 安装包'; exit 4; }
+                [ -f "${'$'}B" ] || { echo '未找到构建好的补丁安装包'; exit 2; }
+                if pidof "${'$'}P" >/dev/null 2>&1; then am force-stop "${'$'}P" 2>/dev/null || true; fi
+                mkdir -p "${'$'}R" && chmod 755 "${'$'}R"
+                unmount_all
+                rm -f "${'$'}D" "${'$'}O"
+                mv -f "${'$'}B" "${'$'}D" 2>/dev/null || { cp -f "${'$'}B" "${'$'}D" && rm -f "${'$'}B"; }
+                if ! ln "${'$'}T" "${'$'}O" 2>/dev/null; then
+                    touch "${'$'}O" && chmod 644 "${'$'}O"
+                    ${'$'}NS mount -o bind "${'$'}T" "${'$'}O" 2>/dev/null || true
+                    ${'$'}NS mount -o private none "${'$'}O" 2>/dev/null || true
+                fi
+                chown 1000:1000 "${'$'}D" 2>/dev/null || true
+                chmod 644 "${'$'}D"
+                chcon u:object_r:apk_data_file:s0 "${'$'}D" 2>/dev/null || true
+                ${'$'}NS mount -o bind "${'$'}D" "${'$'}T" || { echo 'Root 挂载失败，请检查内核/挂载命名空间权限'; exit 5; }
+                if pidof "${'$'}P" >/dev/null 2>&1; then am force-stop "${'$'}P" 2>/dev/null || true; fi
+            """.trimIndent()
+        }
+
+        internal fun buildRestoreScript(pkg: String, targetApk: String): String = """
+            ${commonHeader(pkg, targetApk)}
+            if pidof "${'$'}P" >/dev/null 2>&1; then am force-stop "${'$'}P" 2>/dev/null || true; fi
+            unmount_all
+            rm -f "${'$'}D" "${'$'}O"
+        """.trimIndent()
     }
 }
