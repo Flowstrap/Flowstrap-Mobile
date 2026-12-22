@@ -55,6 +55,7 @@ import com.flowstrap.mobile.ui.FlowstrapViewModel
 import com.flowstrap.mobile.ui.components.ExpressiveListGroup
 import com.flowstrap.mobile.ui.components.ExpressiveListItem
 import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
+import com.flowstrap.mobile.ui.components.OverlaySettingsStudio
 import com.flowstrap.mobile.ui.components.PrivilegeBanner
 import com.flowstrap.mobile.ui.components.StatusPill
 import kotlin.math.roundToInt
@@ -471,6 +472,25 @@ fun EngineScreen(
                         )
                     }
                 )
+            )
+        }
+        // 5. Floating Game Overlay Studio (Desktop-aligned)
+        item(key = "overlay_header") {
+            ExpressiveSectionHeader(
+                title = "游戏悬浮叠加层",
+                subtitle = "对标桌面端状态胶囊、灵动岛通知与游戏内快捷控制面板"
+            )
+        }
+
+        item(key = "overlay_studio") {
+            OverlaySettingsStudio(
+                config = state.overlayConfig,
+                runtime = state.overlayRuntime,
+                onToggleOverlay = { viewModel.toggleOverlay() },
+                onRequestPermission = { viewModel.openOverlayPermissionSettings() },
+                onUpdateConfig = { viewModel.updateOverlayConfig(it) },
+                onToggleTouchLock = { viewModel.toggleOverlayTouchLock() },
+                onPreviewNotice = { viewModel.previewOverlayNotice() }
             )
         }
     }

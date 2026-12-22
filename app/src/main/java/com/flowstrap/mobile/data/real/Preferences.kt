@@ -51,7 +51,8 @@ internal data class Settings(
     val font: GameFontConfig = GameFontConfig(),
     val sound: SoundPreset = SoundPreset.DEFAULT,
     val cursor: CursorStyle = CursorStyle.DEFAULT,
-    val enabledMods: Set<String> = emptySet()
+    val enabledMods: Set<String> = emptySet(),
+    val overlay: OverlayConfig = OverlayConfig()
 ) {
     companion object {
         fun defaults() = Settings(1, EngineConfig(), listOf(
@@ -71,6 +72,7 @@ internal data class Settings(
         require(recent.size <= 50 && recent.distinctBy { it.placeId }.size == recent.size &&
             recent.all { parsePlaceId(it.placeId) == it.placeId && it.title.length <= 160 }) { "最近游玩记录无效" }
         require(enabledMods.size <= 256 && enabledMods.all { it.matches(Regex("[A-Za-z0-9_-]{1,100}")) }) { "Mod ID 无效" }
+        require(overlay.opacityPercent in 35..100 && overlay.anchorXPercent in 0..100 && overlay.anchorYPercent in 0..100) { "叠加层参数无效" }
         require(profiles.size in 1..32 && profiles.distinctBy { it.id }.size == profiles.size &&
             profiles.any { it.id == activeProfileId }) { "配置方案重复或当前方案不存在" }
         return copy(profiles = profiles.map { p ->

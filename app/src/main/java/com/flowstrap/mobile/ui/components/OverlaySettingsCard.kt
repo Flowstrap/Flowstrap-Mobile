@@ -1,0 +1,554 @@
+package com.flowstrap.mobile.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PlayCircleOutline
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.flowstrap.mobile.domain.model.OverlayConfig
+import com.flowstrap.mobile.domain.model.OverlayRuntimeState
+import com.flowstrap.mobile.overlay.OverlayHudPill
+import com.flowstrap.mobile.overlay.currentClockLabel
+import kotlin.math.roundToInt
+
+private data class GridAnchor(val label: String, val x: Int, val y: Int)
+
+private val OVERLAY_GRID_ANCHORS = listOf(
+    GridAnchor("左上", 0, 0),
+    GridAnchor("顶中", 50, 0),
+    GridAnchor("右上", 100, 0),
+    GridAnchor("左中", 0, 50),
+    GridAnchor("居中", 50, 50),
+    GridAnchor("右中", 100, 50),
+    GridAnchor("左下", 0, 100),
+    GridAnchor("底中", 50, 100),
+    GridAnchor("右下", 100, 100)
+)
+
+/**
+ * Compact quick-access card shown on HomeScreen.
+ */
+@Composable
+fun OverlayQuickHomeCard(
+    config: OverlayConfig,
+    runtime: OverlayRuntimeState,
+    onToggleOverlay: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = if (runtime.running) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        border = if (runtime.running) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+        } else {
+            null
+        },
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpenSettings)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (runtime.running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.size(42.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Layers,
+                        contentDescription = null,
+                        tint = if (runtime.running) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "游戏悬浮叠加层",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    StatusPill(
+                        text = when {
+                            runtime.running && runtime.touchLocked -> "穿透锁定"
+                            runtime.running -> "运行中"
+                            !runtime.hasPermission -> "需悬浮权限"
+                            else -> "已就绪"
+                        },
+                        containerColor = if (runtime.running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = if (runtime.running) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = when {
+                        runtime.running -> "轻触悬浮胶囊可展开音量、截图与防误触面板"
+                        !runtime.hasPermission -> "开启后将在游戏画面上方显示实时 FPS、Ping 与快捷控制"
+                        else -> "实时 FPS · Ping · 温度 · 灵动岛通知 · 快捷控制面板"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Switch(
+                checked = runtime.running,
+                onCheckedChange = { onToggleOverlay() }
+            )
+        }
+    }
+}
+
+/**
+ * Full Desktop-inspired M3E Overlay Studio embedded in EngineScreen.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun OverlaySettingsStudio(
+    config: OverlayConfig,
+    runtime: OverlayRuntimeState,
+    onToggleOverlay: () -> Unit,
+    onRequestPermission: () -> Unit,
+    onUpdateConfig: ((OverlayConfig) -> OverlayConfig) -> Unit,
+    onToggleTouchLock: () -> Unit,
+    onPreviewNotice: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val previewRuntime = OverlayRuntimeState(
+        hasPermission = true,
+        running = true,
+        touchLocked = config.touchThroughLocked,
+        fps = runtime.fps ?: 120,
+        fpsIsRealFrameRate = runtime.fps == null || runtime.fpsIsRealFrameRate,
+        pingMs = runtime.pingMs ?: 36,
+        batteryTempC = runtime.batteryTempC ?: 34.5f,
+        batteryPercent = runtime.batteryPercent ?: 88,
+        sessionSeconds = if (runtime.sessionSeconds > 0L) runtime.sessionSeconds else 342L,
+        robloxRunning = true
+    )
+
+    val previewAlignment = when {
+        config.anchorYPercent <= 25 && config.anchorXPercent <= 25 -> Alignment.TopStart
+        config.anchorYPercent <= 25 && config.anchorXPercent >= 75 -> Alignment.TopEnd
+        config.anchorYPercent <= 25 -> Alignment.TopCenter
+        config.anchorYPercent >= 75 && config.anchorXPercent <= 25 -> Alignment.BottomStart
+        config.anchorYPercent >= 75 && config.anchorXPercent >= 75 -> Alignment.BottomEnd
+        config.anchorYPercent >= 75 -> Alignment.BottomCenter
+        config.anchorXPercent <= 25 -> Alignment.CenterStart
+        config.anchorXPercent >= 75 -> Alignment.CenterEnd
+        else -> Alignment.Center
+    }
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Top bar: status + toggle / permission button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "悬浮叠加层服务",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        StatusPill(
+                            text = when {
+                                runtime.running -> "运行中"
+                                runtime.hasPermission -> "已授权"
+                                else -> "未授权"
+                            },
+                            containerColor = if (runtime.running) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
+                            },
+                            contentColor = if (runtime.running) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
+                    Text(
+                        text = if (runtime.hasPermission) {
+                            "状态胶囊支持拖动定位，轻触展开游戏内快捷控制面板"
+                        } else {
+                            "需先在系统设置中授予「显示在其他应用上层」权限"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                if (!runtime.hasPermission) {
+                    Button(
+                        onClick = onRequestPermission,
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text("去授权")
+                    }
+                } else {
+                    Switch(
+                        checked = runtime.running,
+                        onCheckedChange = { onToggleOverlay() }
+                    )
+                }
+            }
+
+            // Live M3E Monet Preview Canvas (mirrors desktop overlay preview)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(118.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
+                            )
+                        )
+                    )
+                    .padding(12.dp),
+                contentAlignment = previewAlignment
+            ) {
+                OverlayHudPill(
+                    config = config,
+                    runtime = previewRuntime,
+                    clockText = currentClockLabel()
+                )
+            }
+
+            // Display metrics chips
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "状态胶囊显示内容",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = config.showFps,
+                        onClick = { onUpdateConfig { it.copy(showFps = !it.showFps) } },
+                        label = { Text("实时 FPS") }
+                    )
+                    FilterChip(
+                        selected = config.showPing,
+                        onClick = { onUpdateConfig { it.copy(showPing = !it.showPing) } },
+                        label = { Text("网络延迟 Ping") }
+                    )
+                    FilterChip(
+                        selected = config.showBatteryTemp,
+                        onClick = { onUpdateConfig { it.copy(showBatteryTemp = !it.showBatteryTemp) } },
+                        label = { Text("温度与电量") }
+                    )
+                    FilterChip(
+                        selected = config.showPlayTime,
+                        onClick = { onUpdateConfig { it.copy(showPlayTime = !it.showPlayTime) } },
+                        label = { Text("游玩时长") }
+                    )
+                    FilterChip(
+                        selected = config.showClock,
+                        onClick = { onUpdateConfig { it.copy(showClock = !it.showClock) } },
+                        label = { Text("当前时钟") }
+                    )
+                }
+            }
+
+            // Density + Opacity
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "胶囊密度",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                SingleChoiceSegmentedButtonRow {
+                    SegmentedButton(
+                        selected = !config.compact,
+                        onClick = { onUpdateConfig { it.copy(compact = false) } },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        label = { Text("标准") }
+                    )
+                    SegmentedButton(
+                        selected = config.compact,
+                        onClick = { onUpdateConfig { it.copy(compact = true) } },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        label = { Text("紧凑") }
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "胶囊不透明度",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "${config.opacityPercent}%",
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Slider(
+                    value = config.opacityPercent.toFloat().coerceIn(35f, 100f),
+                    onValueChange = { v -> onUpdateConfig { it.copy(opacityPercent = v.roundToInt()) } },
+                    valueRange = 35f..100f,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Desktop-aligned 9-grid position picker
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "九宫格快捷定位",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "${config.anchorXPercent}% · ${config.anchorYPercent}%",
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OVERLAY_GRID_ANCHORS.chunked(3).forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            row.forEach { anchor ->
+                                val selected = config.anchorXPercent == anchor.x && config.anchorYPercent == anchor.y
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    },
+                                    border = if (selected) {
+                                        BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary)
+                                    } else {
+                                        null
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            onUpdateConfig { it.copy(anchorXPercent = anchor.x, anchorYPercent = anchor.y) }
+                                        }
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = anchor.label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+
+            // Behavior switches
+            OverlaySwitchRow(
+                icon = Icons.Rounded.PlayCircleOutline,
+                title = "启动 Roblox 时自动开启叠加层",
+                subtitle = "从 Flowstrap 启动体验时自动唤出悬浮胶囊",
+                checked = config.autoStartWithRoblox,
+                onCheckedChange = { checked -> onUpdateConfig { it.copy(autoStartWithRoblox = checked) } }
+            )
+
+            OverlaySwitchRow(
+                icon = Icons.Rounded.Lock,
+                title = "防误触锁定（触摸穿透）",
+                subtitle = "锁定时胶囊不拦截触控操作，可在通知栏一键解除",
+                checked = config.touchThroughLocked,
+                onCheckedChange = { onToggleTouchLock() }
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.NotificationsActive,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "灵动岛状态提示",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = "就绪、截图保存、锁定切换时从顶部弹出 M3E 灵动岛",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (runtime.running && config.showIslandNotices) {
+                    TextButton(
+                        onClick = onPreviewNotice,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text("测试")
+                    }
+                }
+                Switch(
+                    checked = config.showIslandNotices,
+                    onCheckedChange = { checked -> onUpdateConfig { it.copy(showIslandNotices = checked) } }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverlaySwitchRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}

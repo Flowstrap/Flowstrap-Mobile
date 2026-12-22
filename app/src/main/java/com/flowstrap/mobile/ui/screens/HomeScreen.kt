@@ -74,6 +74,7 @@ import com.flowstrap.mobile.ui.components.ExpressiveListItem
 import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
 import com.flowstrap.mobile.ui.components.KpiShapeKind
 import com.flowstrap.mobile.ui.components.MonetReleaseBanner
+import com.flowstrap.mobile.ui.components.OverlayQuickHomeCard
 import com.flowstrap.mobile.ui.components.ShapeKpiTile
 import com.flowstrap.mobile.ui.components.StatusPill
 
@@ -213,6 +214,16 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+
+        // 3.5 Floating Game Overlay Quick Toggle Card
+        item(key = "overlay_quick") {
+            OverlayQuickHomeCard(
+                config = state.overlayConfig,
+                runtime = state.overlayRuntime,
+                onToggleOverlay = { viewModel.toggleOverlay() },
+                onOpenSettings = { viewModel.navigateTo(MainDestination.ENGINE) }
+            )
         }
 
         // 4. Quick Join Experience Card

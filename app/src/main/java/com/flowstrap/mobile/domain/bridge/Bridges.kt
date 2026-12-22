@@ -14,6 +14,8 @@ import com.flowstrap.mobile.domain.model.LaunchResult
 import com.flowstrap.mobile.domain.model.ModDownloadState
 import com.flowstrap.mobile.domain.model.ModPack
 import com.flowstrap.mobile.domain.model.OpResult
+import com.flowstrap.mobile.domain.model.OverlayConfig
+import com.flowstrap.mobile.domain.model.OverlayRuntimeState
 import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.RecentExperience
 import com.flowstrap.mobile.domain.model.RobloxTarget
@@ -151,6 +153,22 @@ interface DemoSimulationControls {
 }
 
 /**
+ * Controls the floating M3E game HUD overlay (status pill, Dynamic Island notices, and in-game drawer).
+ */
+interface OverlayBridge {
+    val config: StateFlow<OverlayConfig>
+    val runtimeState: StateFlow<OverlayRuntimeState>
+
+    suspend fun updateConfig(config: OverlayConfig)
+    fun refreshPermission(): Boolean
+    fun openOverlayPermissionSettings(): OpResult
+    suspend fun startOverlay(): OpResult
+    suspend fun stopOverlay(): OpResult
+    suspend fun setTouchLocked(locked: Boolean): OpResult
+    fun postNotice(title: String, subtitle: String = "", badge: String = "", isAlert: Boolean = false)
+}
+
+/**
  * Single aggregated contract injected into [com.flowstrap.mobile.ui.FlowstrapViewModel].
  * To wire real Android / Shizuku / Root / Rust JNI logic, implement this interface and swap it
  * in [com.flowstrap.mobile.di.AppContainer].
@@ -161,6 +179,7 @@ interface FlowstrapMobileBridge {
     val helper: HelperBridge
     val flags: FlagRepository
     val mods: ModRepository
+    val overlay: OverlayBridge
     val theme: ThemePreferencesStore
     val updates: AppUpdateBridge
     val backup: ConfigBackupBridge

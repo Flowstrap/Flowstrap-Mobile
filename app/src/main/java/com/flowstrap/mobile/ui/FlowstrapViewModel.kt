@@ -33,6 +33,8 @@ import com.flowstrap.mobile.domain.model.ModDownloadState
 import com.flowstrap.mobile.domain.model.ModPack
 import com.flowstrap.mobile.domain.model.MonetPaletteStyle
 import com.flowstrap.mobile.domain.model.MsaaLevel
+import com.flowstrap.mobile.domain.model.OverlayConfig
+import com.flowstrap.mobile.domain.model.OverlayRuntimeState
 import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.QuickFlagPreset
 import com.flowstrap.mobile.domain.model.RecentExperience
@@ -83,6 +85,8 @@ data class FlowstrapUiState(
     val soundPreset: SoundPreset = SoundPreset.DEFAULT,
     val cursorStyle: CursorStyle = CursorStyle.DEFAULT,
     val modDownload: ModDownloadState? = null,
+    val overlayConfig: OverlayConfig = OverlayConfig(),
+    val overlayRuntime: OverlayRuntimeState = OverlayRuntimeState(),
     val themeConfig: ThemeConfig = ThemeConfig(),
     val currentTimePeriod: TimePeriod = TimePalette.currentPeriod(),
     val currentTimeSeed: TimeSeedColor = TimePalette.chooseColor(TimePalette.currentPeriod()),
@@ -151,6 +155,8 @@ class FlowstrapViewModel(
             soundPreset = bridge.mods.soundPreset.value,
             cursorStyle = bridge.mods.cursorStyle.value,
             modDownload = bridge.mods.downloadState.value,
+            overlayConfig = bridge.overlay.config.value,
+            overlayRuntime = bridge.overlay.runtimeState.value,
             themeConfig = bridge.theme.themeConfig.value,
             updateState = bridge.updates.updateState.value,
             hasDemoControls = bridge.demoControls != null
@@ -252,6 +258,16 @@ class FlowstrapViewModel(
             }
         }
         viewModelScope.launch {
+            bridge.overlay.config.collect { cfg ->
+                _uiState.update { it.copy(overlayConfig = cfg) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.overlay.runtimeState.collect { rt ->
+                _uiState.update { it.copy(overlayRuntime = rt) }
+            }
+        }
+        viewModelScope.launch {
             bridge.theme.themeConfig.collect { config ->
                 _uiState.update { it.copy(themeConfig = config) }
             }
@@ -282,6 +298,7 @@ class FlowstrapViewModel(
     fun refreshDevice() {
         viewModelScope.launch { bridge.robloxTarget.refreshInstalledApps() }
         viewModelScope.launch { bridge.helper.refreshStatus() }
+        bridge.overlay.refreshPermission()
     }
 
     fun refreshCatalog() {
@@ -812,6 +829,50 @@ class FlowstrapViewModel(
             val result = bridge.backup.importFullBackupJson(json)
             postSnackbar(result.message)
         } else replaceDraft(json)
+    }
+
+    // --- Game Floating Overlay ---
+
+    fun toggleOverlay() {
+        viewModelScope.launch {
+            val running = _uiState.value.overlayRuntime.running
+            val res = if (running) bridge.overlay.stopOverlay() else bridge.overlay.startOverlay()
+            postSnackbar(res.message)
+        }
+    }
+
+    fun openOverlayPermissionSettings() {
+        val res = bridge.overlay.openOverlayPermissionSettings()
+        postSnackbar(res.message)
+    }
+
+    fun updateOverlayConfig(transform: (OverlayConfig) -> OverlayConfig) {
+        var nextConfig: OverlayConfig? = null
+        _uiState.update { state ->
+            val updated = transform(state.overlayConfig)
+            nextConfig = updated
+            state.copy(overlayConfig = updated)
+        }
+        val persisted = nextConfig ?: return
+        viewModelScope.launch {
+            bridge.overlay.updateConfig(persisted)
+        }
+    }
+
+    fun toggleOverlayTouchLock() {
+        viewModelScope.launch {
+            val next = !_uiState.value.overlayConfig.touchThroughLocked
+            val res = bridge.overlay.setTouchLocked(next)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun previewOverlayNotice() {
+        bridge.overlay.postNotice(
+            title = "Flowstrap 灵动岛预览",
+            subtitle = "FPS · Ping · 截图保存通知将在此呈现",
+            badge = "M3E"
+        )
     }
 
     // --- Demo Controls ---

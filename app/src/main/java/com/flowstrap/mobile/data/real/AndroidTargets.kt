@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
+import com.flowstrap.mobile.domain.bridge.OverlayBridge
 import com.flowstrap.mobile.domain.bridge.RobloxTargetBridge
 import com.flowstrap.mobile.domain.model.*
 import com.flowstrap.mobile.domain.parsePlaceId
@@ -27,7 +28,10 @@ internal class LaunchJournal {
 }
 
 internal class AndroidTargets(
-    private val context: Context, private val prefs: Preferences, private val journal: LaunchJournal
+    private val context: Context,
+    private val prefs: Preferences,
+    private val journal: LaunchJournal,
+    private val overlay: OverlayBridge? = null
 ) : RobloxTargetBridge {
     private val pm = context.packageManager
     private val apps = MutableStateFlow<List<InstalledAppInfo>>(emptyList())
@@ -84,6 +88,12 @@ internal class AndroidTargets(
                 else -> "请求主界面"
             })
             withContext(Dispatchers.Main) { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            overlay?.let { ovBridge ->
+                val ov = ovBridge.config.value
+                if (ov.enabled && ov.autoStartWithRoblox && !ovBridge.runtimeState.value.running && ovBridge.refreshPermission()) {
+                    runCatching { ovBridge.startOverlay() }
+                }
+            }
             if (place != null) {
                 prefs.update { settings ->
                     val old = settings.recent.find { it.placeId == place }

@@ -1,0 +1,151 @@
+package com.flowstrap.mobile.overlay
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.ContextCompat
+import com.flowstrap.mobile.data.real.LaunchJournal
+import com.flowstrap.mobile.data.real.Preferences
+import com.flowstrap.mobile.domain.bridge.OverlayBridge
+import com.flowstrap.mobile.domain.model.OpResult
+import com.flowstrap.mobile.domain.model.OverlayConfig
+import com.flowstrap.mobile.domain.model.OverlayNotice
+import com.flowstrap.mobile.domain.model.OverlayRuntimeState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import java.util.concurrent.atomic.AtomicLong
+
+internal class AndroidOverlay(
+    private val context: Context,
+    private val prefs: Preferences,
+    private val journal: LaunchJournal
+) : OverlayBridge {
+    private val noticeSeq = AtomicLong(1L)
+    override val config: StateFlow<OverlayConfig> = prefs.observe { it.overlay }
+    private val runtime = MutableStateFlow(OverlayRuntimeState(hasPermission = canDrawOverlays()))
+    override val runtimeState: StateFlow<OverlayRuntimeState> = runtime.asStateFlow()
+
+    private fun canDrawOverlays(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
+
+    override fun refreshPermission(): Boolean {
+        val granted = canDrawOverlays()
+        runtime.update { it.copy(hasPermission = granted, touchLocked = config.value.touchThroughLocked) }
+        return granted
+    }
+
+    override fun openOverlayPermissionSettings(): OpResult {
+        return runCatching {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:${context.packageName}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            OpResult(true, "请在系统设置中允许 Flowstrap 显示在其他应用上层")
+        }.getOrElse { e ->
+            OpResult(false, "无法打开悬浮窗权限页面：${e.message ?: "请手动前往系统设置开启"}")
+        }
+    }
+
+    override suspend fun updateConfig(config: OverlayConfig) {
+        val clamped = config.copy(
+            opacityPercent = config.opacityPercent.coerceIn(35, 100),
+            anchorXPercent = config.anchorXPercent.coerceIn(0, 100),
+            anchorYPercent = config.anchorYPercent.coerceIn(0, 100)
+        )
+        prefs.update { it.copy(overlay = clamped) }
+        runtime.update { it.copy(touchLocked = clamped.touchThroughLocked) }
+        if (runtime.value.running) {
+            GameOverlayService.syncConfig(context)
+        }
+    }
+
+    override suspend fun startOverlay(): OpResult {
+        val granted = refreshPermission()
+        if (!granted) {
+            openOverlayPermissionSettings()
+            return OpResult(false, "请先授予「显示在其他应用上层」悬浮窗权限")
+        }
+        prefs.update { it.copy(overlay = it.overlay.copy(enabled = true)) }
+        val intent = Intent(context, GameOverlayService::class.java).setAction(GameOverlayService.ACTION_START)
+        runCatching {
+            ContextCompat.startForegroundService(context, intent)
+        }.onFailure { e ->
+            journal.log("启动叠加层失败：${e.message}", "ERROR")
+            return OpResult(false, "启动悬浮叠加层失败：${e.message ?: "系统拒绝后台启动"}")
+        }
+        runtime.update { it.copy(running = true, hasPermission = true, touchLocked = config.value.touchThroughLocked) }
+        journal.log("已启动游戏悬浮叠加层")
+        return OpResult(true, "游戏悬浮叠加层已启动")
+    }
+
+    override suspend fun stopOverlay(): OpResult {
+        prefs.update { it.copy(overlay = it.overlay.copy(enabled = false)) }
+        runCatching {
+            context.stopService(Intent(context, GameOverlayService::class.java))
+        }
+        runtime.update { it.copy(running = false, activeNotice = null) }
+        journal.log("已关闭游戏悬浮叠加层")
+        return OpResult(true, "游戏悬浮叠加层已关闭")
+    }
+
+    override suspend fun setTouchLocked(locked: Boolean): OpResult {
+        prefs.update { it.copy(overlay = it.overlay.copy(touchThroughLocked = locked)) }
+        runtime.update { it.copy(touchLocked = locked) }
+        if (runtime.value.running) {
+            GameOverlayService.syncConfig(context)
+            postNotice(
+                title = if (locked) "已锁定防误触" else "已恢复触控交互",
+                subtitle = if (locked) "可在通知栏点击解锁或关闭" else "点击胶囊可展开游戏控制面板",
+                badge = if (locked) "穿透" else "交互"
+            )
+        }
+        return OpResult(true, if (locked) "已开启防误触锁定（触摸穿透）" else "已解除防误触锁定")
+    }
+
+    override fun postNotice(title: String, subtitle: String, badge: String, isAlert: Boolean) {
+        if (!config.value.showIslandNotices) return
+        val notice = OverlayNotice(
+            id = noticeSeq.incrementAndGet(),
+            title = title,
+            subtitle = subtitle,
+            badge = badge,
+            isAlert = isAlert
+        )
+        runtime.update { it.copy(activeNotice = notice) }
+    }
+
+    internal fun clearNotice(id: Long) {
+        runtime.update { if (it.activeNotice?.id == id) it.copy(activeNotice = null) else it }
+    }
+
+    internal fun updateTelemetry(
+        fps: Int?,
+        fpsIsRealFrameRate: Boolean,
+        pingMs: Int?,
+        batteryTempC: Float?,
+        batteryPercent: Int?,
+        sessionSeconds: Long,
+        robloxRunning: Boolean
+    ) {
+        runtime.update {
+            it.copy(
+                fps = fps,
+                fpsIsRealFrameRate = fpsIsRealFrameRate,
+                pingMs = pingMs,
+                batteryTempC = batteryTempC,
+                batteryPercent = batteryPercent,
+                sessionSeconds = sessionSeconds,
+                robloxRunning = robloxRunning
+            )
+        }
+    }
+
+    internal fun markServiceRunning(isRunning: Boolean) {
+        runtime.update { it.copy(running = isRunning, hasPermission = canDrawOverlays()) }
+    }
+}

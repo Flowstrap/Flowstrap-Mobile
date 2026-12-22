@@ -356,6 +356,45 @@ data class OpResult(
     val message: String
 )
 
+@Serializable
+data class OverlayConfig(
+    val enabled: Boolean = false,
+    val autoStartWithRoblox: Boolean = true,
+    val showFps: Boolean = true,
+    val showPing: Boolean = true,
+    val showBatteryTemp: Boolean = true,
+    val showPlayTime: Boolean = true,
+    val showClock: Boolean = true,
+    val showIslandNotices: Boolean = true,
+    val compact: Boolean = false,
+    val opacityPercent: Int = 88,
+    val anchorXPercent: Int = 50,
+    val anchorYPercent: Int = 0,
+    val touchThroughLocked: Boolean = false
+)
+
+data class OverlayNotice(
+    val id: Long,
+    val title: String,
+    val subtitle: String = "",
+    val badge: String = "",
+    val isAlert: Boolean = false
+)
+
+data class OverlayRuntimeState(
+    val hasPermission: Boolean = false,
+    val running: Boolean = false,
+    val touchLocked: Boolean = false,
+    val fps: Int? = null,
+    val fpsIsRealFrameRate: Boolean = false,
+    val pingMs: Int? = null,
+    val batteryTempC: Float? = null,
+    val batteryPercent: Int? = null,
+    val sessionSeconds: Long = 0L,
+    val robloxRunning: Boolean = false,
+    val activeNotice: OverlayNotice? = null
+)
+
 enum class MainDestination(val label: String) {
     HOME("概览"),
     ENGINE("引擎"),

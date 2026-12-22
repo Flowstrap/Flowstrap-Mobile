@@ -1,0 +1,669 @@
+package com.flowstrap.mobile.overlay
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.PixelFormat
+import android.media.AudioManager
+import android.os.Build
+import android.os.IBinder
+import android.provider.Settings
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ViewConfiguration
+import android.view.WindowManager
+import android.widget.FrameLayout
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.app.NotificationCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.flowstrap.mobile.MainActivity
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.di.AppContainer
+import com.flowstrap.mobile.domain.model.OverlayConfig
+import com.flowstrap.mobile.domain.model.PrivilegeMode
+import com.flowstrap.mobile.ui.theme.FlowstrapTheme
+import com.flowstrap.mobile.ui.theme.TimePalette
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * Foreground Service hosting the floating M3E Game HUD Pill, Dynamic Island notifications,
+ * and expandable Game Control Panel over Roblox.
+ */
+class GameOverlayService : Service() {
+
+    companion object {
+        const val ACTION_START = "com.flowstrap.mobile.overlay.START"
+        const val ACTION_STOP = "com.flowstrap.mobile.overlay.STOP"
+        const val ACTION_SYNC = "com.flowstrap.mobile.overlay.SYNC"
+        const val ACTION_TOGGLE_LOCK = "com.flowstrap.mobile.overlay.TOGGLE_LOCK"
+        private const val CHANNEL_ID = "flowstrap_overlay_channel"
+        private const val NOTIFICATION_ID = 4102
+
+        fun syncConfig(context: Context) {
+            val intent = Intent(context, GameOverlayService::class.java).setAction(ACTION_SYNC)
+            runCatching { context.startService(intent) }
+        }
+    }
+
+    private class OverlayLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
+        private val registry = LifecycleRegistry(this)
+        private val store = ViewModelStore()
+        private val savedState = SavedStateRegistryController.create(this)
+
+        init {
+            savedState.performRestore(null)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        }
+
+        override val lifecycle: Lifecycle get() = registry
+        override val viewModelStore: ViewModelStore get() = store
+        override val savedStateRegistry: SavedStateRegistry get() = savedState.savedStateRegistry
+
+        fun destroy() {
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+            store.clear()
+        }
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var windowManager: WindowManager
+    private lateinit var audioManager: AudioManager
+    private var lifecycleOwner: OverlayLifecycleOwner? = null
+
+    private var hudHost: FrameLayout? = null
+    private var hudParams: WindowManager.LayoutParams? = null
+    private var islandView: ComposeView? = null
+    private var drawerView: ComposeView? = null
+
+    private val clockState = mutableStateOf(currentClockLabel())
+    private val volumePercentState = mutableIntStateOf(50)
+    private val mutedState = mutableStateOf(false)
+    private var preMuteVolume: Int = 5
+    private var lastAppliedAnchor: Pair<Int, Int>? = null
+    private var sessionStartMs: Long = 0L
+
+    private fun overlayBridge(): AndroidOverlay? = AppContainer.bridge.overlay as? AndroidOverlay
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        AppContainer.initialize(applicationContext)
+        windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        ensureNotificationChannel()
+        startForegroundCompat()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            overlayBridge()?.markServiceRunning(false)
+            stopSelf()
+            return
+        }
+
+        lifecycleOwner = OverlayLifecycleOwner()
+        refreshAudioState()
+        attachHudWindow()
+        attachIslandWindow()
+        overlayBridge()?.markServiceRunning(true)
+        overlayBridge()?.postNotice(
+            title = "Flowstrap 叠加层已就绪",
+            subtitle = "轻触胶囊打开控制面板 · 拖动调整位置",
+            badge = "HUD"
+        )
+        startTelemetryLoops()
+        observeNoticeAutoDismiss()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                scope.launch { overlayBridge()?.stopOverlay() }
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_TOGGLE_LOCK -> {
+                val bridge = overlayBridge()
+                if (bridge != null) {
+                    scope.launch {
+                        bridge.setTouchLocked(!bridge.config.value.touchThroughLocked)
+                        applyWindowConfig(bridge.config.value)
+                        updateNotification(bridge.config.value.touchThroughLocked)
+                    }
+                }
+            }
+            ACTION_SYNC -> {
+                val cfg = AppContainer.bridge.overlay.config.value
+                applyWindowConfig(cfg)
+                updateNotification(cfg.touchThroughLocked)
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        detachDrawer()
+        hudHost?.let { runCatching { windowManager.removeView(it) } }
+        islandView?.let { runCatching { windowManager.removeView(it) } }
+        hudHost = null
+        islandView = null
+        lifecycleOwner?.destroy()
+        lifecycleOwner = null
+        scope.cancel()
+        overlayBridge()?.markServiceRunning(false)
+        super.onDestroy()
+    }
+
+    private fun overlayWindowType(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+
+    private fun attachLifecycle(view: android.view.View) {
+        val owner = lifecycleOwner ?: return
+        view.setViewTreeLifecycleOwner(owner)
+        view.setViewTreeViewModelStoreOwner(owner)
+        view.setViewTreeSavedStateRegistryOwner(owner)
+    }
+
+    private fun computePositionPx(anchorXPercent: Int, anchorYPercent: Int, viewW: Int, viewH: Int): Pair<Int, Int> {
+        val metrics = resources.displayMetrics
+        val marginX = (12 * metrics.density).roundToInt()
+        val statusBarH = resources.getIdentifier("status_bar_height", "dimen", "android")
+            .takeIf { it > 0 }?.let { resources.getDimensionPixelSize(it) } ?: (28 * metrics.density).roundToInt()
+        val topMargin = statusBarH + (8 * metrics.density).roundToInt()
+        val bottomMargin = (24 * metrics.density).roundToInt()
+        val estW = if (viewW > 0) viewW else (220 * metrics.density).roundToInt()
+        val estH = if (viewH > 0) viewH else (36 * metrics.density).roundToInt()
+        val usableW = (metrics.widthPixels - estW - marginX * 2).coerceAtLeast(0)
+        val usableH = (metrics.heightPixels - estH - topMargin - bottomMargin).coerceAtLeast(0)
+        val x = marginX + (usableW * anchorXPercent.coerceIn(0, 100) / 100f).roundToInt()
+        val y = topMargin + (usableH * anchorYPercent.coerceIn(0, 100) / 100f).roundToInt()
+        return x to y
+    }
+
+    private fun hudWindowFlags(touchLocked: Boolean): Int {
+        var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        if (touchLocked) {
+            flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
+        return flags
+    }
+
+    private fun attachHudWindow() {
+        val bridge = AppContainer.bridge
+        val cfg = bridge.overlay.config.value
+        val (initX, initY) = computePositionPx(cfg.anchorXPercent, cfg.anchorYPercent, 0, 0)
+        lastAppliedAnchor = cfg.anchorXPercent to cfg.anchorYPercent
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            overlayWindowType(),
+            hudWindowFlags(cfg.touchThroughLocked),
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = initX
+            y = initY
+        }
+        hudParams = params
+
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        var startRawX = 0f
+        var startRawY = 0f
+        var startWinX = 0
+        var startWinY = 0
+        var dragging = false
+
+        val host = object : FrameLayout(this) {
+            override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
+
+            override fun onTouchEvent(event: MotionEvent): Boolean {
+                val lp = hudParams ?: return false
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        startRawX = event.rawX
+                        startRawY = event.rawY
+                        startWinX = lp.x
+                        startWinY = lp.y
+                        dragging = false
+                        return true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = event.rawX - startRawX
+                        val dy = event.rawY - startRawY
+                        if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                            dragging = true
+                        }
+                        if (dragging) {
+                            val metrics = resources.displayMetrics
+                            val maxX = (metrics.widthPixels - width).coerceAtLeast(0)
+                            val maxY = (metrics.heightPixels - height).coerceAtLeast(0)
+                            lp.x = (startWinX + dx.roundToInt()).coerceIn(0, maxX)
+                            lp.y = (startWinY + dy.roundToInt()).coerceIn(0, maxY)
+                            runCatching { windowManager.updateViewLayout(this, lp) }
+                        }
+                        return true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        if (dragging) {
+                            persistDraggedPosition(lp.x, lp.y, width, height)
+                        } else {
+                            toggleDrawer()
+                        }
+                        dragging = false
+                        return true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        dragging = false
+                        return true
+                    }
+                }
+                return super.onTouchEvent(event)
+            }
+        }
+
+        val compose = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val themeConfig by bridge.theme.themeConfig.collectAsState()
+                val overlayConfig by bridge.overlay.config.collectAsState()
+                val runtime by bridge.overlay.runtimeState.collectAsState()
+                val timeSeed = TimePalette.chooseColor(TimePalette.currentPeriod()).hex
+                FlowstrapTheme(themeConfig = themeConfig, timeSeedHex = timeSeed) {
+                    OverlayHudPill(
+                        config = overlayConfig,
+                        runtime = runtime,
+                        clockText = clockState.value
+                    )
+                }
+            }
+        }
+
+        host.addView(compose)
+        attachLifecycle(host)
+        hudHost = host
+        runCatching { windowManager.addView(host, params) }
+    }
+
+    private fun persistDraggedPosition(pxX: Int, pxY: Int, viewW: Int, viewH: Int) {
+        val metrics = resources.displayMetrics
+        val marginX = (12 * metrics.density).roundToInt()
+        val statusBarH = resources.getIdentifier("status_bar_height", "dimen", "android")
+            .takeIf { it > 0 }?.let { resources.getDimensionPixelSize(it) } ?: (28 * metrics.density).roundToInt()
+        val topMargin = statusBarH + (8 * metrics.density).roundToInt()
+        val bottomMargin = (24 * metrics.density).roundToInt()
+        val usableW = (metrics.widthPixels - viewW - marginX * 2).coerceAtLeast(1)
+        val usableH = (metrics.heightPixels - viewH - topMargin - bottomMargin).coerceAtLeast(1)
+        val pctX = (((pxX - marginX).toFloat() / usableW) * 100f).roundToInt().coerceIn(0, 100)
+        val pctY = (((pxY - topMargin).toFloat() / usableH) * 100f).roundToInt().coerceIn(0, 100)
+        lastAppliedAnchor = pctX to pctY
+        scope.launch {
+            val cur = AppContainer.bridge.overlay.config.value
+            if (cur.anchorXPercent != pctX || cur.anchorYPercent != pctY) {
+                AppContainer.bridge.overlay.updateConfig(cur.copy(anchorXPercent = pctX, anchorYPercent = pctY))
+            }
+        }
+    }
+
+    private fun applyWindowConfig(cfg: OverlayConfig) {
+        val host = hudHost ?: return
+        val lp = hudParams ?: return
+        lp.flags = hudWindowFlags(cfg.touchThroughLocked)
+        val anchor = cfg.anchorXPercent to cfg.anchorYPercent
+        if (lastAppliedAnchor != anchor) {
+            val (nx, ny) = computePositionPx(cfg.anchorXPercent, cfg.anchorYPercent, host.width, host.height)
+            lp.x = nx
+            lp.y = ny
+            lastAppliedAnchor = anchor
+        }
+        runCatching { windowManager.updateViewLayout(host, lp) }
+    }
+
+    private fun attachIslandWindow() {
+        val bridge = AppContainer.bridge
+        val metrics = resources.displayMetrics
+        val statusBarH = resources.getIdentifier("status_bar_height", "dimen", "android")
+            .takeIf { it > 0 }?.let { resources.getDimensionPixelSize(it) } ?: (28 * metrics.density).roundToInt()
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            overlayWindowType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = statusBarH + (10 * metrics.density).roundToInt()
+        }
+
+        val view = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val themeConfig by bridge.theme.themeConfig.collectAsState()
+                val runtime by bridge.overlay.runtimeState.collectAsState()
+                val timeSeed = TimePalette.chooseColor(TimePalette.currentPeriod()).hex
+                FlowstrapTheme(themeConfig = themeConfig, timeSeedHex = timeSeed) {
+                    DynamicIslandBanner(notice = runtime.activeNotice)
+                }
+            }
+        }
+        attachLifecycle(view)
+        islandView = view
+        runCatching { windowManager.addView(view, params) }
+    }
+
+    private fun toggleDrawer() {
+        if (drawerView != null) {
+            detachDrawer()
+            return
+        }
+        refreshAudioState()
+        val bridge = AppContainer.bridge
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            overlayWindowType(),
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        )
+        val view = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val themeConfig by bridge.theme.themeConfig.collectAsState()
+                val target by bridge.robloxTarget.selectedTarget.collectAsState()
+                val engine by bridge.flags.engineConfig.collectAsState()
+                val profiles by bridge.flags.profiles.collectAsState()
+                val activeProfileId by bridge.flags.activeProfileId.collectAsState()
+                val overlayConfig by bridge.overlay.config.collectAsState()
+                val runtime by bridge.overlay.runtimeState.collectAsState()
+                val helperStatus by bridge.helper.status.collectAsState()
+                val activeCount = profiles.firstOrNull { it.id == activeProfileId }?.flags?.size ?: 0
+                val timeSeed = TimePalette.chooseColor(TimePalette.currentPeriod()).hex
+
+                FlowstrapTheme(themeConfig = themeConfig, timeSeedHex = timeSeed) {
+                    OverlayControlPanel(
+                        target = target,
+                        engine = engine,
+                        activeFlagsCount = activeCount,
+                        config = overlayConfig,
+                        runtime = runtime,
+                        volumePercent = volumePercentState.intValue,
+                        muted = mutedState.value,
+                        hasRoot = helperStatus.mode == PrivilegeMode.ROOT,
+                        onDismiss = { detachDrawer() },
+                        onVolumeChange = { pct -> setMediaVolumePercent(pct) },
+                        onToggleMute = { toggleMute() },
+                        onScreenshot = {
+                            detachDrawer()
+                            scope.launch {
+                                delay(220)
+                                val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
+                                val res = OverlayTelemetry.captureScreenshot(this@GameOverlayService, hasRoot)
+                                bridge.overlay.postNotice(
+                                    title = if (res.success) "截图已保存" else "无法截图",
+                                    subtitle = res.message,
+                                    badge = if (res.success) "PNG" else "提示",
+                                    isAlert = !res.success
+                                )
+                            }
+                        },
+                        onToggleTouchLock = {
+                            detachDrawer()
+                            scope.launch {
+                                val next = !overlayConfig.touchThroughLocked
+                                bridge.overlay.setTouchLocked(next)
+                                applyWindowConfig(bridge.overlay.config.value)
+                                updateNotification(next)
+                            }
+                        },
+                        onLaunchRoblox = {
+                            detachDrawer()
+                            scope.launch { bridge.robloxTarget.launchRoblox(null) }
+                        },
+                        onOpenFlowstrap = {
+                            detachDrawer()
+                            val open = Intent(this@GameOverlayService, MainActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            startActivity(open)
+                        },
+                        onUpdateConfig = { next ->
+                            scope.launch {
+                                bridge.overlay.updateConfig(next)
+                                applyWindowConfig(next)
+                            }
+                        },
+                        onStopOverlay = {
+                            detachDrawer()
+                            scope.launch { bridge.overlay.stopOverlay() }
+                            stopSelf()
+                        }
+                    )
+                }
+            }
+        }
+        attachLifecycle(view)
+        drawerView = view
+        runCatching { windowManager.addView(view, params) }
+    }
+
+    private fun detachDrawer() {
+        drawerView?.let { runCatching { windowManager.removeView(it) } }
+        drawerView = null
+    }
+
+    private fun refreshAudioState() {
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        volumePercentState.intValue = ((cur * 100f) / max).roundToInt().coerceIn(0, 100)
+        mutedState.value = cur == 0
+    }
+
+    private fun setMediaVolumePercent(percent: Int) {
+        val clamped = percent.coerceIn(0, 100)
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val target = ((clamped * max) / 100f).roundToInt().coerceIn(0, max)
+        runCatching { audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0) }
+        if (target > 0) preMuteVolume = target
+        volumePercentState.intValue = clamped
+        mutedState.value = target == 0
+    }
+
+    private fun toggleMute() {
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        if (cur > 0) {
+            preMuteVolume = cur
+            runCatching { audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0) }
+            volumePercentState.intValue = 0
+            mutedState.value = true
+        } else {
+            val restore = preMuteVolume.coerceIn(1, max)
+            runCatching { audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, restore, 0) }
+            volumePercentState.intValue = ((restore * 100f) / max).roundToInt()
+            mutedState.value = false
+        }
+    }
+
+    private fun startTelemetryLoops() {
+        val bridge = AppContainer.bridge
+        val overlay = overlayBridge() ?: return
+
+        // Fast 1s loop: FPS, Battery temp/level, Clock, Session timer
+        scope.launch {
+            while (isActive) {
+                clockState.value = currentClockLabel()
+                val cfg = bridge.overlay.config.value
+                val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
+                val target = bridge.robloxTarget.selectedTarget.value
+
+                val fpsSample = if (cfg.showFps || cfg.showPlayTime) {
+                    OverlayTelemetry.sampleFps(this@GameOverlayService, target, hasRoot)
+                } else {
+                    FpsSample(null, false, overlay.runtimeState.value.robloxRunning)
+                }
+                val battery = if (cfg.showBatteryTemp) {
+                    OverlayTelemetry.readBatteryStats(this@GameOverlayService)
+                } else {
+                    BatteryStats(null, null)
+                }
+
+                if (fpsSample.robloxRunning) {
+                    if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis()
+                } else if (!hasRoot) {
+                    if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis()
+                } else {
+                    sessionStartMs = 0L
+                }
+                val elapsedSec = if (sessionStartMs > 0L) (System.currentTimeMillis() - sessionStartMs) / 1000L else 0L
+
+                overlay.updateTelemetry(
+                    fps = fpsSample.value,
+                    fpsIsRealFrameRate = fpsSample.isRealGameFps,
+                    pingMs = overlay.runtimeState.value.pingMs,
+                    batteryTempC = battery.tempC,
+                    batteryPercent = battery.percent,
+                    sessionSeconds = elapsedSec,
+                    robloxRunning = fpsSample.robloxRunning
+                )
+                delay(1200L)
+            }
+        }
+
+        // Independent 2.5s loop: Live Roblox Ping RTT (never stalls FPS loop, never freezes)
+        scope.launch {
+            while (isActive) {
+                val cfg = bridge.overlay.config.value
+                if (cfg.showPing) {
+                    val ping = OverlayTelemetry.measureRobloxPingMs()
+                    val cur = overlay.runtimeState.value
+                    overlay.updateTelemetry(
+                        fps = cur.fps,
+                        fpsIsRealFrameRate = cur.fpsIsRealFrameRate,
+                        pingMs = ping,
+                        batteryTempC = cur.batteryTempC,
+                        batteryPercent = cur.batteryPercent,
+                        sessionSeconds = cur.sessionSeconds,
+                        robloxRunning = cur.robloxRunning
+                    )
+                }
+                delay(2600L)
+            }
+        }
+    }
+
+    private fun observeNoticeAutoDismiss() {
+        val overlay = overlayBridge() ?: return
+        scope.launch {
+            overlay.runtimeState.collect { st ->
+                val notice = st.activeNotice ?: return@collect
+                launch {
+                    delay(2600L)
+                    overlay.clearNotice(notice.id)
+                }
+            }
+        }
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val ch = NotificationChannel(
+                CHANNEL_ID,
+                "游戏悬浮叠加层",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "保持 Flowstrap 游戏内悬浮状态胶囊与快捷控制面板运行"
+                setShowBadge(false)
+            }
+            nm.createNotificationChannel(ch)
+        }
+    }
+
+    private fun buildNotification(touchLocked: Boolean): Notification {
+        val openPending = PendingIntent.getActivity(
+            this,
+            1,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val lockPending = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, GameOverlayService::class.java).setAction(ACTION_TOGGLE_LOCK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val stopPending = PendingIntent.getService(
+            this,
+            3,
+            Intent(this, GameOverlayService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Flowstrap 悬浮叠加层运行中")
+            .setContentText(if (touchLocked) "防误触穿透已开启 · 点此可解锁交互" else "轻触屏幕胶囊展开控制面板")
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(openPending)
+            .addAction(0, if (touchLocked) "解除穿透" else "防误触锁定", lockPending)
+            .addAction(0, "关闭叠加层", stopPending)
+            .build()
+    }
+
+    private fun startForegroundCompat() {
+        val notification = buildNotification(AppContainer.bridge.overlay.config.value.touchThroughLocked)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun updateNotification(touchLocked: Boolean) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(NOTIFICATION_ID, buildNotification(touchLocked))
+    }
+}

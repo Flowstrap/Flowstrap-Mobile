@@ -316,6 +316,27 @@ class RealLogicTest {
         val hueDiff = kotlin.math.abs(primaryHue - seedHue).let { kotlin.math.min(it, 360.0 - it) }
         assertTrue("SPEC_2025 Expressive primary hue ($primaryHue) should match chosen seed hue ($seedHue)", hueDiff < 20.0)
     }
+
+    @Test
+    fun overlayTelemetryParsesSurfaceFlingerLatencyAndSysfsFps() {
+        val base = 100_000_000_000L
+        val step120Hz = 8_333_333L
+        val sfOut = buildString {
+            appendLine(step120Hz.toString())
+            for (i in 0..60) {
+                val ts = base + i * step120Hz
+                appendLine("$ts\t$ts\t${ts + 1000}")
+            }
+        }
+        val fps = com.flowstrap.mobile.overlay.OverlayTelemetry.parseSurfaceFlingerLatencyFps(sfOut)
+        assertNotNull(fps)
+        assertTrue("Expected ~120 FPS, got $fps", fps!! in 118..122)
+
+        assertEquals(144, com.flowstrap.mobile.overlay.OverlayTelemetry.parseSysfsFps("fps: 143.9 duration:1000"))
+        assertEquals(60, com.flowstrap.mobile.overlay.OverlayTelemetry.parseSysfsFps("60"))
+        assertEquals("05:42", com.flowstrap.mobile.overlay.formatSessionDuration(342))
+        assertEquals("1:02:03", com.flowstrap.mobile.overlay.formatSessionDuration(3723))
+    }
 }
 
 

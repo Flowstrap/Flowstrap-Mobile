@@ -1,0 +1,716 @@
+package com.flowstrap.mobile.overlay
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BatteryStd
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeviceThermostat
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.NetworkPing
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.flowstrap.mobile.domain.model.EngineConfig
+import com.flowstrap.mobile.domain.model.OverlayConfig
+import com.flowstrap.mobile.domain.model.OverlayNotice
+import com.flowstrap.mobile.domain.model.OverlayRuntimeState
+import com.flowstrap.mobile.domain.model.RobloxTarget
+import com.flowstrap.mobile.ui.components.FlowstrapMark
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
+
+internal fun formatSessionDuration(seconds: Long): String {
+    val safe = seconds.coerceAtLeast(0L)
+    val h = safe / 3600L
+    val m = (safe % 3600L) / 60L
+    val s = safe % 60L
+    return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
+    else String.format(Locale.ROOT, "%02d:%02d", m, s)
+}
+
+internal fun currentClockLabel(): String =
+    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+
+/**
+ * Reusable M3E Status Capsule rendered both in the live floating overlay and in the in-app preview.
+ */
+@Composable
+fun OverlayHudPill(
+    config: OverlayConfig,
+    runtime: OverlayRuntimeState,
+    clockText: String,
+    modifier: Modifier = Modifier
+) {
+    val alpha = (config.opacityPercent.coerceIn(35, 100) / 100f)
+    val compact = config.compact
+    val padH = if (compact) 10.dp else 13.dp
+    val padV = if (compact) 5.dp else 7.dp
+    val gap = if (compact) 8.dp else 11.dp
+    val textSize = if (compact) 11.5.sp else 12.5.sp
+    val iconSize = if (compact) 13.dp else 15.dp
+
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = (alpha * 0.65f).coerceIn(0.2f, 0.7f))
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(999.dp),
+        color = surfaceColor,
+        border = BorderStroke(1.dp, borderColor),
+        shadowElevation = 6.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = padH, vertical = padV),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(gap)
+        ) {
+            // Signature Flowstrap brand anchor dot / mark
+            Box(
+                modifier = Modifier
+                    .size(if (compact) 16.dp else 20.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                FlowstrapMark(size = if (compact) 12.dp else 15.dp)
+            }
+
+            var hasMetric = false
+
+            if (config.showFps) {
+                hasMetric = true
+                val fpsLabel = when {
+                    runtime.fps != null && runtime.fpsIsRealFrameRate -> "${runtime.fps} FPS"
+                    runtime.fps != null -> "${runtime.fps} Hz"
+                    else -> "-- FPS"
+                }
+                val fpsTint = when {
+                    (runtime.fps ?: 0) >= 90 -> MaterialTheme.colorScheme.primary
+                    (runtime.fps ?: 0) in 1..44 -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
+                HudMetricSegment(
+                    icon = Icons.Rounded.Speed,
+                    text = fpsLabel,
+                    iconTint = fpsTint,
+                    textColor = MaterialTheme.colorScheme.onSurface,
+                    textSize = textSize,
+                    iconSize = iconSize
+                )
+            }
+
+            if (config.showPing) {
+                hasMetric = true
+                val pingLabel = runtime.pingMs?.let { "${it} ms" } ?: "-- ms"
+                val pingTint = when {
+                    (runtime.pingMs ?: 0) >= 180 -> MaterialTheme.colorScheme.error
+                    (runtime.pingMs ?: 0) in 1..75 -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.tertiary
+                }
+                HudMetricSegment(
+                    icon = Icons.Rounded.NetworkPing,
+                    text = pingLabel,
+                    iconTint = pingTint,
+                    textColor = MaterialTheme.colorScheme.onSurface,
+                    textSize = textSize,
+                    iconSize = iconSize
+                )
+            }
+
+            if (config.showBatteryTemp) {
+                hasMetric = true
+                val tempStr = runtime.batteryTempC?.let { String.format(Locale.ROOT, "%.1f°C", it) }
+                val pctStr = runtime.batteryPercent?.let { "$it%" }
+                val combined = listOfNotNull(tempStr, pctStr).joinToString(" · ").ifBlank { "--°C" }
+                val tempTint = if ((runtime.batteryTempC ?: 0f) >= 42f) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.secondary
+                }
+                HudMetricSegment(
+                    icon = Icons.Rounded.DeviceThermostat,
+                    text = combined,
+                    iconTint = tempTint,
+                    textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textSize = textSize,
+                    iconSize = iconSize
+                )
+            }
+
+            if (config.showPlayTime && runtime.sessionSeconds > 0L) {
+                hasMetric = true
+                HudMetricSegment(
+                    icon = Icons.Rounded.Timer,
+                    text = formatSessionDuration(runtime.sessionSeconds),
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textSize = textSize,
+                    iconSize = iconSize
+                )
+            }
+
+            if (config.showClock || !hasMetric) {
+                HudMetricSegment(
+                    icon = Icons.Rounded.Schedule,
+                    text = clockText,
+                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textSize = textSize,
+                    iconSize = iconSize
+                )
+            }
+
+            if (runtime.touchLocked) {
+                Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = "防误触已锁定",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(iconSize)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HudMetricSegment(
+    icon: ImageVector,
+    text: String,
+    iconTint: Color,
+    textColor: Color,
+    textSize: androidx.compose.ui.unit.TextUnit,
+    iconSize: androidx.compose.ui.unit.Dp
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.5.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(iconSize)
+        )
+        Text(
+            text = text,
+            color = textColor,
+            fontSize = textSize,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+/**
+ * M3E Expressive Dynamic Island toast notification (mirrors Desktop `island.html`).
+ */
+@Composable
+internal fun DynamicIslandBanner(
+    notice: OverlayNotice?,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = notice != null,
+        enter = slideInVertically(
+            initialOffsetY = { -it },
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+        ) + scaleIn(
+            initialScale = 0.82f,
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+        ) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { -it }) + scaleOut(targetScale = 0.86f) + fadeOut(),
+        modifier = modifier
+    ) {
+        val current = notice ?: return@AnimatedVisibility
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(
+                1.dp,
+                if (current.isAlert) MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            ),
+            shadowElevation = 10.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .widthIn(min = 220.dp, max = 380.dp)
+                    .padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (current.isAlert) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.primary
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    FlowstrapMark(size = 20.dp)
+                }
+                Column(modifier = Modifier.weight(1f, fill = false)) {
+                    Text(
+                        text = current.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (current.subtitle.isNotBlank()) {
+                        Text(
+                            text = current.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (current.badge.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (current.isAlert) MaterialTheme.colorScheme.errorContainer
+                        else MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = current.badge,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (current.isAlert) MaterialTheme.colorScheme.onErrorContainer
+                            else MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * In-Game Floating Control Panel (mirrors Desktop `overlay.html` drawer).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun OverlayControlPanel(
+    target: RobloxTarget,
+    engine: EngineConfig,
+    activeFlagsCount: Int,
+    config: OverlayConfig,
+    runtime: OverlayRuntimeState,
+    volumePercent: Int,
+    muted: Boolean,
+    hasRoot: Boolean,
+    onDismiss: () -> Unit,
+    onVolumeChange: (Int) -> Unit,
+    onToggleMute: () -> Unit,
+    onScreenshot: () -> Unit,
+    onToggleTouchLock: () -> Unit,
+    onLaunchRoblox: () -> Unit,
+    onOpenFlowstrap: () -> Unit,
+    onUpdateConfig: (OverlayConfig) -> Unit,
+    onStopOverlay: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.42f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier
+                .padding(20.dp)
+                .widthIn(min = 300.dp, max = 440.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                ),
+            shape = RoundedCornerShape(30.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+            shadowElevation = 16.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FlowstrapMark(size = 28.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Flowstrap 叠加层",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "${target.displayName} · ${if (engine.fpsCap == 0) "默认帧率" else "${engine.fpsCap} FPS"} · $activeFlagsCount 项 Flags",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.Close, contentDescription = "返回游戏")
+                    }
+                }
+
+                // Live Telemetry Card (Room / Session summary)
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (runtime.robloxRunning) "Roblox 正在运行" else "悬浮监控就绪",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (runtime.sessionSeconds > 0) "时长 ${formatSessionDuration(runtime.sessionSeconds)}" else currentClockLabel(),
+                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TelemetryTile(
+                                label = if (runtime.fpsIsRealFrameRate) "实时帧率" else "屏幕刷新",
+                                value = runtime.fps?.let { if (runtime.fpsIsRealFrameRate) "$it FPS" else "$it Hz" } ?: "--",
+                                icon = Icons.Rounded.Speed,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TelemetryTile(
+                                label = "网络延迟",
+                                value = runtime.pingMs?.let { "$it ms" } ?: "--",
+                                icon = Icons.Rounded.NetworkPing,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TelemetryTile(
+                                label = "温度 · 电量",
+                                value = buildString {
+                                    append(runtime.batteryTempC?.let { String.format(Locale.ROOT, "%.1f°", it) } ?: "--")
+                                    runtime.batteryPercent?.let { append(" $it%") }
+                                },
+                                icon = Icons.Rounded.BatteryStd,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                // Quick Actions (2x2 tiles like Desktop capture/room actions)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = onScreenshot,
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (hasRoot) "一键截图" else "截图 (Root)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    FilledTonalButton(
+                        onClick = onToggleTouchLock,
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            if (runtime.touchLocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (runtime.touchLocked) "解除穿透" else "防误触锁定", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = onLaunchRoblox,
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("切回 Roblox", maxLines = 1)
+                    }
+                    FilledTonalButton(
+                        onClick = onOpenFlowstrap,
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("打开启动器", maxLines = 1)
+                    }
+                }
+
+                // Game Volume Control
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("媒体音量", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = if (muted) "已静音" else "$volumePercent%",
+                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilledTonalIconButton(onClick = onToggleMute, modifier = Modifier.size(36.dp)) {
+                                Icon(
+                                    if (muted || volumePercent == 0) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                                    contentDescription = "静音切换",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Slider(
+                                value = volumePercent.toFloat().coerceIn(0f, 100f),
+                                onValueChange = { onVolumeChange(it.roundToInt()) },
+                                valueRange = 0f..100f,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                // HUD Quick Display Chips & Opacity
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("胶囊显示项与透明度", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = "${config.opacityPercent}%",
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Slider(
+                        value = config.opacityPercent.toFloat().coerceIn(35f, 100f),
+                        onValueChange = { onUpdateConfig(config.copy(opacityPercent = it.roundToInt())) },
+                        valueRange = 35f..100f,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilterChip(
+                            selected = config.showFps,
+                            onClick = { onUpdateConfig(config.copy(showFps = !config.showFps)) },
+                            label = { Text("帧率") }
+                        )
+                        FilterChip(
+                            selected = config.showPing,
+                            onClick = { onUpdateConfig(config.copy(showPing = !config.showPing)) },
+                            label = { Text("延迟") }
+                        )
+                        FilterChip(
+                            selected = config.showBatteryTemp,
+                            onClick = { onUpdateConfig(config.copy(showBatteryTemp = !config.showBatteryTemp)) },
+                            label = { Text("温度电量") }
+                        )
+                        FilterChip(
+                            selected = config.showPlayTime,
+                            onClick = { onUpdateConfig(config.copy(showPlayTime = !config.showPlayTime)) },
+                            label = { Text("时长") }
+                        )
+                        FilterChip(
+                            selected = config.showClock,
+                            onClick = { onUpdateConfig(config.copy(showClock = !config.showClock)) },
+                            label = { Text("时钟") }
+                        )
+                        FilterChip(
+                            selected = config.compact,
+                            onClick = { onUpdateConfig(config.copy(compact = !config.compact)) },
+                            label = { Text("紧凑") }
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                // Footer: stop overlay
+                OutlinedButton(
+                    onClick = onStopOverlay,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("关闭悬浮叠加层")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelemetryTile(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(13.dp)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

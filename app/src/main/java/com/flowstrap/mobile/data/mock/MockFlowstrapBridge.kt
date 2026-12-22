@@ -7,6 +7,7 @@ import com.flowstrap.mobile.domain.bridge.FlagRepository
 import com.flowstrap.mobile.domain.bridge.FlowstrapMobileBridge
 import com.flowstrap.mobile.domain.bridge.HelperBridge
 import com.flowstrap.mobile.domain.bridge.ModRepository
+import com.flowstrap.mobile.domain.bridge.OverlayBridge
 import com.flowstrap.mobile.domain.bridge.RobloxTargetBridge
 import com.flowstrap.mobile.domain.bridge.ThemePreferencesStore
 import com.flowstrap.mobile.domain.model.AppUpdateChannel
@@ -25,6 +26,9 @@ import com.flowstrap.mobile.domain.model.LaunchResult
 import com.flowstrap.mobile.domain.model.ModDownloadState
 import com.flowstrap.mobile.domain.model.ModPack
 import com.flowstrap.mobile.domain.model.OpResult
+import com.flowstrap.mobile.domain.model.OverlayConfig
+import com.flowstrap.mobile.domain.model.OverlayNotice
+import com.flowstrap.mobile.domain.model.OverlayRuntimeState
 import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.RecentExperience
 import com.flowstrap.mobile.domain.model.RobloxTarget
@@ -686,6 +690,58 @@ class MockFlowstrapBridge(
                 return OpResult(false, "备份文件格式不匹配（缺少 flowstrap-mobile 标识）")
             }
             return OpResult(true, "已成功导入配置备份")
+        }
+    }
+
+    private val _overlayConfig = MutableStateFlow(OverlayConfig(enabled = false))
+    private val _overlayRuntime = MutableStateFlow(
+        OverlayRuntimeState(
+            hasPermission = true,
+            running = false,
+            fps = 120,
+            fpsIsRealFrameRate = true,
+            pingMs = 38,
+            batteryTempC = 34.2f,
+            batteryPercent = 88
+        )
+    )
+
+    override val overlay: OverlayBridge = object : OverlayBridge {
+        override val config: StateFlow<OverlayConfig> = _overlayConfig.asStateFlow()
+        override val runtimeState: StateFlow<OverlayRuntimeState> = _overlayRuntime.asStateFlow()
+
+        override suspend fun updateConfig(config: OverlayConfig) {
+            _overlayConfig.value = config
+            _overlayRuntime.update { it.copy(touchLocked = config.touchThroughLocked) }
+        }
+
+        override fun refreshPermission(): Boolean = _overlayRuntime.value.hasPermission
+
+        override fun openOverlayPermissionSettings(): OpResult =
+            OpResult(true, "演示模式：悬浮窗权限已就绪")
+
+        override suspend fun startOverlay(): OpResult {
+            _overlayConfig.update { it.copy(enabled = true) }
+            _overlayRuntime.update { it.copy(running = true) }
+            return OpResult(true, "演示模式：游戏悬浮叠加层已开启")
+        }
+
+        override suspend fun stopOverlay(): OpResult {
+            _overlayConfig.update { it.copy(enabled = false) }
+            _overlayRuntime.update { it.copy(running = false) }
+            return OpResult(true, "演示模式：游戏悬浮叠加层已关闭")
+        }
+
+        override suspend fun setTouchLocked(locked: Boolean): OpResult {
+            _overlayConfig.update { it.copy(touchThroughLocked = locked) }
+            _overlayRuntime.update { it.copy(touchLocked = locked) }
+            return OpResult(true, if (locked) "已开启防误触穿透" else "已解除防误触穿透")
+        }
+
+        override fun postNotice(title: String, subtitle: String, badge: String, isAlert: Boolean) {
+            _overlayRuntime.update {
+                it.copy(activeNotice = OverlayNotice(System.currentTimeMillis(), title, subtitle, badge, isAlert))
+            }
         }
     }
 
