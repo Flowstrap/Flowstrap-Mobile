@@ -59,13 +59,14 @@ jobs:
           echo "version_code=${VERSION_CODE}" >> "${GITHUB_OUTPUT}"
 
       - name: Decode optional release keystore
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          echo "${KEYSTORE_B64}" | base64 -d > "${RUNNER_TEMP}/release.jks"
-          echo "FLOWSTRAP_KEYSTORE_PATH=${RUNNER_TEMP}/release.jks" >> "${GITHUB_ENV}"
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            echo "${KEYSTORE_B64}" | base64 -d > "${RUNNER_TEMP}/release.jks"
+            echo "FLOWSTRAP_KEYSTORE_PATH=${RUNNER_TEMP}/release.jks" >> "${GITHUB_ENV}"
+          fi
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
