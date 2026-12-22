@@ -1,5 +1,10 @@
 package com.flowstrap.mobile.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -32,6 +37,7 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -57,6 +63,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,6 +72,8 @@ import com.flowstrap.mobile.domain.model.CatalogMod
 import com.flowstrap.mobile.domain.model.CursorStyle
 import com.flowstrap.mobile.domain.model.FontOption
 import com.flowstrap.mobile.domain.model.FontScope
+import com.flowstrap.mobile.domain.model.ModDownloadStage
+import com.flowstrap.mobile.domain.model.ModDownloadState
 import com.flowstrap.mobile.domain.model.SoundPreset
 import com.flowstrap.mobile.ui.ActiveSheet
 import com.flowstrap.mobile.ui.FlowstrapUiState
@@ -174,7 +184,14 @@ fun ModsScreen(
             }
         }
 
-        // 2. Top Segmented Button
+        // 2. Active Mod / Preset Download Banner (always visible across tabs)
+        state.modDownload?.let { dl ->
+            item(key = "active_mod_download") {
+                ActiveModDownloadBanner(download = dl)
+            }
+        }
+
+        // 3. Top Segmented Button
         item(key = "mods_tabs") {
             val tabs = listOf("发现社区", "已安装与字体")
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -247,8 +264,11 @@ fun ModsScreen(
                 }
             } else {
                 items(filteredCatalog, key = { it.id }) { mod ->
+                    val activeForThis = state.modDownload?.takeIf { it.modId == mod.id }
                     CatalogModCard(
                         mod = mod,
+                        downloadState = activeForThis,
+                        anyDownloading = state.modDownload != null,
                         onDownload = { viewModel.downloadCatalogMod(mod.id) }
                     )
                 }
@@ -547,16 +567,114 @@ fun ModsScreen(
     }
 }
 
+private fun formatTransferBytes(downloaded: Long, total: Long): String {
+    fun fmt(bytes: Long): String = when {
+        bytes < 1024L -> "${bytes} B"
+        bytes < 1024L * 1024L -> String.format(Locale.US, "%.0f KB", bytes / 1024.0)
+        else -> String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
+    }
+    return when {
+        total > 0L -> "${fmt(downloaded)} / ${fmt(total)}"
+        downloaded > 0L -> fmt(downloaded)
+        else -> ""
+    }
+}
+
+@Composable
+private fun ActiveModDownloadBanner(download: ModDownloadState) {
+    val pct = download.progress?.let { (it.coerceIn(0f, 1f) * 100).toInt() }
+    val transferText = formatTransferBytes(download.downloadedBytes, download.totalBytes)
+    val detailText = buildString {
+        append(download.stage.label)
+        if (download.stage == ModDownloadStage.DOWNLOADING && transferText.isNotEmpty()) {
+            append(" · ")
+            append(transferText)
+        }
+    }
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.4.dp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Column {
+                        Text(
+                            text = download.modName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = detailText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        )
+                    }
+                }
+                StatusPill(
+                    text = pct?.let { "$it%" } ?: download.stage.label,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+            if (download.progress != null && download.stage == ModDownloadStage.DOWNLOADING) {
+                LinearProgressIndicator(
+                    progress = { download.progress.coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(999.dp)),
+                    strokeCap = StrokeCap.Round
+                )
+            } else {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(999.dp)),
+                    strokeCap = StrokeCap.Round
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CatalogModCard(
     mod: CatalogMod,
+    downloadState: ModDownloadState?,
+    anyDownloading: Boolean,
     onDownload: () -> Unit
 ) {
     val sizeLabel = String.format(Locale.US, "%.1f MB", mod.sizeMb)
+    val isDownloadingThis = downloadState != null
+    val pct = downloadState?.progress?.let { (it.coerceIn(0f, 1f) * 100).toInt() }
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (isDownloadingThis) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -588,9 +706,31 @@ private fun CatalogModCard(
                 }
 
                 when {
+                    isDownloadingThis -> {
+                        FilledTonalButton(
+                            onClick = {},
+                            enabled = false,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(15.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                when (downloadState!!.stage) {
+                                    ModDownloadStage.DOWNLOADING -> pct?.let { "$it%" } ?: "下载中"
+                                    ModDownloadStage.VERIFYING -> "校验中"
+                                    ModDownloadStage.EXTRACTING -> "安装中"
+                                }
+                            )
+                        }
+                    }
                     mod.hasUpdate -> {
                         Button(
                             onClick = onDownload,
+                            enabled = !anyDownloading,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             shape = RoundedCornerShape(14.dp)
                         ) {
@@ -622,6 +762,7 @@ private fun CatalogModCard(
                     else -> {
                         FilledTonalButton(
                             onClick = onDownload,
+                            enabled = !anyDownloading,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             shape = RoundedCornerShape(14.dp)
                         ) {
@@ -632,6 +773,59 @@ private fun CatalogModCard(
                             )
                             Spacer(Modifier.width(4.dp))
                             Text("下载")
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = isDownloadingThis,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                downloadState?.let { dl ->
+                    val transfer = formatTransferBytes(dl.downloadedBytes, dl.totalBytes)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (dl.stage == ModDownloadStage.DOWNLOADING && transfer.isNotEmpty()) {
+                                    "${dl.stage.label} · $transfer"
+                                } else {
+                                    "${dl.stage.label}…"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (pct != null && dl.stage == ModDownloadStage.DOWNLOADING) {
+                                Text(
+                                    text = "$pct%",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        if (dl.progress != null && dl.stage == ModDownloadStage.DOWNLOADING) {
+                            LinearProgressIndicator(
+                                progress = { dl.progress.coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(999.dp)),
+                                strokeCap = StrokeCap.Round
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(999.dp)),
+                                strokeCap = StrokeCap.Round
+                            )
                         }
                     }
                 }

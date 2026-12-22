@@ -14,7 +14,13 @@ internal class PresetAssets(private val context: Context) {
         FontOption.JETBRAINS_MONO to ("jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf" to "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda"),
         FontOption.NOTO_SANS_SC to ("notosanssc/NotoSansSC%5Bwght%5D.ttf" to "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da")
     )
-    private fun fetch(name: String, url: String, digest: String): File {
+    private fun fetch(
+        name: String,
+        url: String,
+        digest: String,
+        onBytes: ((downloaded: Long, total: Long) -> Unit)? = null,
+        onVerifying: (() -> Unit)? = null
+    ): File {
         val output = File(folder, name)
         if (output.isFile && output.sha256() == digest) return output
         val temp = File.createTempFile("preset", ".part", folder)
@@ -23,7 +29,11 @@ internal class PresetAssets(private val context: Context) {
                 url = url,
                 file = temp,
                 max = 32L shl 20,
-                verify = { check(it.sha256() == digest) { "预设文件 SHA-256 不匹配" } }
+                onBytes = onBytes,
+                verify = {
+                    onVerifying?.invoke()
+                    check(it.sha256() == digest) { "预设文件 SHA-256 不匹配" }
+                }
             )
             check(temp.renameTo(output)) { "无法保存预设" }
             return output
@@ -46,17 +56,36 @@ internal class PresetAssets(private val context: Context) {
             staged.delete()
         }
     }
-    fun font(option: FontOption): File? {
+    fun font(
+        option: FontOption,
+        onBytes: ((downloaded: Long, total: Long) -> Unit)? = null,
+        onVerifying: (() -> Unit)? = null
+    ): File? {
         if (option == FontOption.DEFAULT) return null
         if (option == FontOption.LOCAL_CUSTOM) return customFont.also { require(it.isFile) { "请先导入本地字体" } }
         val (path, hash) = fonts.getValue(option)
-        return fetch("${option.id}.ttf", "https://raw.githubusercontent.com/google/fonts/$fontsCommit/ofl/$path", hash)
+        return fetch(
+            name = "${option.id}.ttf",
+            url = "https://raw.githubusercontent.com/google/fonts/$fontsCommit/ofl/$path",
+            digest = hash,
+            onBytes = onBytes,
+            onVerifying = onVerifying
+        )
     }
-    fun sound(preset: SoundPreset): File? = when (preset) {
+    fun sound(
+        preset: SoundPreset,
+        onBytes: ((downloaded: Long, total: Long) -> Unit)? = null,
+        onVerifying: (() -> Unit)? = null
+    ): File? = when (preset) {
         SoundPreset.DEFAULT -> null
         SoundPreset.CLASSIC_OOF -> {
-            val file = fetch("classic.zip", "${Marketplace.RAW}/8a9d9f3d0818bf515219db48f1f140ed97cba5d8/mods/old-death-sound.zip",
-                "c27172b7a540fe10471d35b7af7fa9d14d5064919d2284e169bd1409fb80d4b1")
+            val file = fetch(
+                name = "classic.zip",
+                url = "${Marketplace.RAW}/8a9d9f3d0818bf515219db48f1f140ed97cba5d8/mods/old-death-sound.zip",
+                digest = "c27172b7a540fe10471d35b7af7fa9d14d5064919d2284e169bd1409fb80d4b1",
+                onBytes = onBytes,
+                onVerifying = onVerifying
+            )
             File(folder, "classic.ogg").also { output ->
                 ZipFile(file).use { zip ->
                     zip.getInputStream(zip.getEntry("content/sounds/ouch.ogg")).use { input -> output.outputStream().use { input.copyLimited(it, 1048576) } }

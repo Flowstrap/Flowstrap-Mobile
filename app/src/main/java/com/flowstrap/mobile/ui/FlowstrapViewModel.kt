@@ -29,6 +29,7 @@ import com.flowstrap.mobile.domain.model.InstalledAppInfo
 import com.flowstrap.mobile.domain.model.LaunchLogEntry
 import com.flowstrap.mobile.domain.model.LightingTechnology
 import com.flowstrap.mobile.domain.model.MainDestination
+import com.flowstrap.mobile.domain.model.ModDownloadState
 import com.flowstrap.mobile.domain.model.ModPack
 import com.flowstrap.mobile.domain.model.MonetPaletteStyle
 import com.flowstrap.mobile.domain.model.MsaaLevel
@@ -81,6 +82,7 @@ data class FlowstrapUiState(
     val fontConfig: GameFontConfig = GameFontConfig(),
     val soundPreset: SoundPreset = SoundPreset.DEFAULT,
     val cursorStyle: CursorStyle = CursorStyle.DEFAULT,
+    val modDownload: ModDownloadState? = null,
     val themeConfig: ThemeConfig = ThemeConfig(),
     val currentTimePeriod: TimePeriod = TimePalette.currentPeriod(),
     val currentTimeSeed: TimeSeedColor = TimePalette.chooseColor(TimePalette.currentPeriod()),
@@ -147,6 +149,7 @@ class FlowstrapViewModel(
             fontConfig = bridge.mods.fontConfig.value,
             soundPreset = bridge.mods.soundPreset.value,
             cursorStyle = bridge.mods.cursorStyle.value,
+            modDownload = bridge.mods.downloadState.value,
             themeConfig = bridge.theme.themeConfig.value,
             updateState = bridge.updates.updateState.value,
             hasDemoControls = bridge.demoControls != null
@@ -240,6 +243,11 @@ class FlowstrapViewModel(
         viewModelScope.launch {
             bridge.mods.cursorStyle.collect { style ->
                 _uiState.update { it.copy(cursorStyle = style) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.mods.downloadState.collect { dl ->
+                _uiState.update { it.copy(modDownload = dl) }
             }
         }
         viewModelScope.launch {
@@ -570,6 +578,10 @@ class FlowstrapViewModel(
     // --- Mods & Fonts ---
 
     fun downloadCatalogMod(modId: String) {
+        if (_uiState.value.modDownload != null) {
+            postSnackbar("正在下载 ${_uiState.value.modDownload?.modName ?: "资源"}，请稍候")
+            return
+        }
         task {
             val res = bridge.mods.downloadCatalogMod(modId)
             postSnackbar(res.message)

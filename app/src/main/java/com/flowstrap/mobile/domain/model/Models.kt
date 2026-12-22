@@ -201,6 +201,21 @@ data class CatalogMod(
     val hasUpdate: Boolean = false
 )
 
+enum class ModDownloadStage(val label: String) {
+    DOWNLOADING("正在下载"),
+    VERIFYING("正在校验"),
+    EXTRACTING("正在解压安装")
+}
+
+data class ModDownloadState(
+    val modId: String,
+    val modName: String,
+    val stage: ModDownloadStage = ModDownloadStage.DOWNLOADING,
+    val progress: Float? = null,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L
+)
+
 enum class SoundPreset(val label: String) {
     DEFAULT("游戏默认"),
     CLASSIC_OOF("经典 Oof 音效"),

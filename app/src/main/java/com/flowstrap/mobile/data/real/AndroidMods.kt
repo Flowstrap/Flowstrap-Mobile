@@ -20,7 +20,9 @@ internal class AndroidMods(
     private val catalogLock = Mutex()
     private val installed = MutableStateFlow<List<ModPack>>(emptyList())
     private val community = MutableStateFlow<List<CommunityPack>>(emptyList())
+    private val activeDownload = MutableStateFlow<ModDownloadState?>(null)
     private val enabled = prefs.observe { it.enabledMods }
+    override val downloadState = activeDownload.asStateFlow()
     override val localMods = combine(installed, enabled) { mods, ids -> mods.map { it.copy(enabled = it.id in ids) } }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
     override val catalogMods = combine(community, installed) { all, mods ->
@@ -77,15 +79,56 @@ internal class AndroidMods(
         val pack = community.value.singleOrNull { it.item.id == modId } ?: error("请刷新社区清单")
         val item = pack.item
         val temp = File.createTempFile("community", ".part", context.cacheDir)
+        activeDownload.value = ModDownloadState(
+            modId = item.id,
+            modName = item.name,
+            stage = ModDownloadStage.DOWNLOADING,
+            progress = 0f,
+            downloadedBytes = 0L,
+            totalBytes = pack.length
+        )
         try {
             GitHub.download(
                 url = pack.url,
                 file = temp,
                 max = ModArchive.MAX_INPUT,
-                verify = { Marketplace.verifyBlob(it, pack.blob, pack.length) }
+                expectedSize = pack.length,
+                onBytes = { downloaded, total ->
+                    val effectiveTotal = if (total > 0) total else pack.length
+                    activeDownload.value = ModDownloadState(
+                        modId = item.id,
+                        modName = item.name,
+                        stage = ModDownloadStage.DOWNLOADING,
+                        progress = if (effectiveTotal > 0) (downloaded.toFloat() / effectiveTotal).coerceIn(0f, 1f) else null,
+                        downloadedBytes = downloaded,
+                        totalBytes = effectiveTotal
+                    )
+                },
+                verify = {
+                    activeDownload.value = ModDownloadState(
+                        modId = item.id,
+                        modName = item.name,
+                        stage = ModDownloadStage.VERIFYING,
+                        progress = null,
+                        downloadedBytes = pack.length,
+                        totalBytes = pack.length
+                    )
+                    Marketplace.verifyBlob(it, pack.blob, pack.length)
+                }
+            )
+            activeDownload.value = ModDownloadState(
+                modId = item.id,
+                modName = item.name,
+                stage = ModDownloadStage.EXTRACTING,
+                progress = null,
+                downloadedBytes = pack.length,
+                totalBytes = pack.length
             )
             install(ModPack(item.id, item.name, item.author, item.version, item.category, item.sizeMb, false, item.summary), temp, pack.url.substringAfterLast('.'))
-        } finally { temp.delete() }
+        } finally {
+            temp.delete()
+            activeDownload.value = null
+        }
     }
     override suspend fun importLocalArchive(displayName: String) = modify {
         docs.withFile(displayName, ModArchive.MAX_INPUT) { name, src ->
@@ -116,12 +159,60 @@ internal class AndroidMods(
         "已导入 $name"
     }
     override suspend fun updateFontConfig(config: GameFontConfig) = modify {
-        presets.font(config.selectedFont)
+        try {
+            presets.font(
+                option = config.selectedFont,
+                onBytes = { downloaded, total ->
+                    activeDownload.value = ModDownloadState(
+                        modId = "preset_font_${config.selectedFont.id}",
+                        modName = "字体 · ${config.selectedFont.label}",
+                        stage = ModDownloadStage.DOWNLOADING,
+                        progress = if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else null,
+                        downloadedBytes = downloaded,
+                        totalBytes = total.coerceAtLeast(0L)
+                    )
+                },
+                onVerifying = {
+                    activeDownload.value = ModDownloadState(
+                        modId = "preset_font_${config.selectedFont.id}",
+                        modName = "字体 · ${config.selectedFont.label}",
+                        stage = ModDownloadStage.VERIFYING,
+                        progress = null
+                    )
+                }
+            )
+        } finally {
+            activeDownload.value = null
+        }
         prefs.update { it.copy(font = config) }
         "已保存字体：${config.selectedFont.label}"
     }
     override suspend fun updateSoundPreset(preset: SoundPreset) = modify {
-        presets.sound(preset)
+        try {
+            presets.sound(
+                preset = preset,
+                onBytes = { downloaded, total ->
+                    activeDownload.value = ModDownloadState(
+                        modId = "preset_sound_${preset.name}",
+                        modName = "音效 · ${preset.label}",
+                        stage = ModDownloadStage.DOWNLOADING,
+                        progress = if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else null,
+                        downloadedBytes = downloaded,
+                        totalBytes = total.coerceAtLeast(0L)
+                    )
+                },
+                onVerifying = {
+                    activeDownload.value = ModDownloadState(
+                        modId = "preset_sound_${preset.name}",
+                        modName = "音效 · ${preset.label}",
+                        stage = ModDownloadStage.VERIFYING,
+                        progress = null
+                    )
+                }
+            )
+        } finally {
+            activeDownload.value = null
+        }
         prefs.update { it.copy(sound = preset) }
         "已选择${preset.label}"
     }

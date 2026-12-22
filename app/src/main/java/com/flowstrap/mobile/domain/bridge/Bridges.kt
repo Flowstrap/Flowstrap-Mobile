@@ -11,6 +11,7 @@ import com.flowstrap.mobile.domain.model.HelperStatus
 import com.flowstrap.mobile.domain.model.InstalledAppInfo
 import com.flowstrap.mobile.domain.model.LaunchLogEntry
 import com.flowstrap.mobile.domain.model.LaunchResult
+import com.flowstrap.mobile.domain.model.ModDownloadState
 import com.flowstrap.mobile.domain.model.ModPack
 import com.flowstrap.mobile.domain.model.OpResult
 import com.flowstrap.mobile.domain.model.PrivilegeMode
@@ -94,6 +95,7 @@ interface ModRepository {
     val fontConfig: StateFlow<GameFontConfig>
     val soundPreset: StateFlow<SoundPreset>
     val cursorStyle: StateFlow<CursorStyle>
+    val downloadState: StateFlow<ModDownloadState?>
 
     suspend fun refreshCatalog(): OpResult = OpResult(false, "社区目录不可用")
     suspend fun importFont(document: String): OpResult = OpResult(false, "无法导入字体")

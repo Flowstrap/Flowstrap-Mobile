@@ -22,6 +22,7 @@ import com.flowstrap.mobile.domain.model.HelperStatus
 import com.flowstrap.mobile.domain.model.InstalledAppInfo
 import com.flowstrap.mobile.domain.model.LaunchLogEntry
 import com.flowstrap.mobile.domain.model.LaunchResult
+import com.flowstrap.mobile.domain.model.ModDownloadState
 import com.flowstrap.mobile.domain.model.ModPack
 import com.flowstrap.mobile.domain.model.OpResult
 import com.flowstrap.mobile.domain.model.PrivilegeMode
@@ -501,11 +502,13 @@ class MockFlowstrapBridge(
     }
 
     override val mods: ModRepository = object : ModRepository {
+        private val _downloadState = MutableStateFlow<ModDownloadState?>(null)
         override val catalogMods: StateFlow<List<CatalogMod>> = _catalogMods.asStateFlow()
         override val localMods: StateFlow<List<ModPack>> = _localMods.asStateFlow()
         override val fontConfig: StateFlow<GameFontConfig> = _fontConfig.asStateFlow()
         override val soundPreset: StateFlow<SoundPreset> = _soundPreset.asStateFlow()
         override val cursorStyle: StateFlow<CursorStyle> = _cursorStyle.asStateFlow()
+        override val downloadState: StateFlow<ModDownloadState?> = _downloadState.asStateFlow()
 
         override suspend fun downloadCatalogMod(modId: String): OpResult {
             val item = _catalogMods.value.firstOrNull { it.id == modId }

@@ -147,11 +147,16 @@ internal object GitHub {
         url: String,
         file: File,
         max: Long,
+        expectedSize: Long = -1L,
         verify: (File) -> Unit = {},
+        onBytes: ((downloaded: Long, total: Long) -> Unit)? = null,
         progress: (Float) -> Unit = {}
     ) = withFallback(url) { candidate, isMirror ->
+        val fallbackTotal = if (expectedSize > 0) expectedSize else -1L
         progress(0f)
+        onBytes?.invoke(0L, fallbackTotal)
         fetchSingle(candidate, max, isMirror) { input, size ->
+            val effectiveTotal = if (size > 0) size else fallbackTotal
             file.outputStream().buffered().use { out ->
                 val buffer = ByteArray(65536)
                 var total = 0L
@@ -161,9 +166,13 @@ internal object GitHub {
                     total += n
                     require(total <= max) { "下载超过大小限制" }
                     out.write(buffer, 0, n)
-                    if (size > 0) progress(total.toFloat() / size)
+                    if (effectiveTotal > 0) {
+                        progress((total.toFloat() / effectiveTotal).coerceIn(0f, 1f))
+                    }
+                    onBytes?.invoke(total, effectiveTotal)
                 }
                 check(total > 0 && (size < 0 || total == size)) { "文件下载不完整" }
+                onBytes?.invoke(total, if (effectiveTotal > 0) effectiveTotal else total)
             }
         }
         verify(file)
