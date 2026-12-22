@@ -3,12 +3,14 @@ package com.flowstrap.mobile.overlay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -160,8 +162,8 @@ fun OverlayHudPill(
                 )
             }
         }
-        if (config.showPing) {
-            val pingLabel = runtime.pingMs?.let { "$it ms" } ?: "-- ms"
+        if (config.showPing && (runtime.inGameServer || runtime.pingMs != null)) {
+            val pingLabel = runtime.pingMs?.let { "$it ms" } ?: "测速中"
             val pingTint = when {
                 (runtime.pingMs ?: 0) >= 180 -> MaterialTheme.colorScheme.error
                 (runtime.pingMs ?: 0) in 1..75 -> MaterialTheme.colorScheme.primary
@@ -294,23 +296,32 @@ private fun HudMetricSegment(
 
 /**
  * M3E Expressive Dynamic Island toast notification (mirrors Desktop `island.html`).
- * Solid dark Monet surface with zero shadowElevation so WindowManager never clips a rectangle.
+ * Drops straight down from top-center and retracts straight up; never slides from the side.
  */
 @Composable
 internal fun DynamicIslandBanner(
     notice: OverlayNotice?,
+    visible: Boolean,
     modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(
-        visible = notice != null,
+        visible = visible && notice != null,
         enter = slideInVertically(
-            initialOffsetY = { -it },
-            animationSpec = spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMediumLow)
+            initialOffsetY = { -it - 48 },
+            animationSpec = spring(dampingRatio = 0.74f, stiffness = Spring.StiffnessMediumLow)
         ) + scaleIn(
-            initialScale = 0.84f,
-            animationSpec = spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMediumLow)
-        ) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { -it }) + scaleOut(targetScale = 0.88f) + fadeOut(),
+            initialScale = 0.86f,
+            transformOrigin = TransformOrigin(0.5f, 0f),
+            animationSpec = spring(dampingRatio = 0.74f, stiffness = Spring.StiffnessMediumLow)
+        ) + fadeIn(tween(150)),
+        exit = slideOutVertically(
+            targetOffsetY = { -it - 48 },
+            animationSpec = tween(220)
+        ) + scaleOut(
+            targetScale = 0.88f,
+            transformOrigin = TransformOrigin(0.5f, 0f),
+            animationSpec = tween(220)
+        ) + fadeOut(tween(170)),
         modifier = modifier
     ) {
         val current = notice ?: return@AnimatedVisibility
@@ -481,10 +492,19 @@ internal fun OverlayControlPanel(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (runtime.robloxRunning) "Roblox 正在运行" else "悬浮监控就绪",
+                                text = when {
+                                    runtime.inGameServer && !runtime.serverEndpoint.isNullOrBlank() ->
+                                        "已连接服务器 · ${runtime.serverEndpoint}"
+                                    runtime.inGameServer -> "已加入体验服务器"
+                                    runtime.robloxRunning -> "Roblox 大厅（等待加入体验）"
+                                    else -> "悬浮监控就绪"
+                                },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = if (runtime.sessionSeconds > 0) "时长 ${formatSessionDuration(runtime.sessionSeconds)}" else currentClockLabel(),
@@ -503,8 +523,12 @@ internal fun OverlayControlPanel(
                                 modifier = Modifier.weight(1f)
                             )
                             TelemetryTile(
-                                label = "网络延迟",
-                                value = runtime.pingMs?.let { "$it ms" } ?: "--",
+                                label = if (runtime.inGameServer) "游戏延迟" else "网络延迟",
+                                value = when {
+                                    runtime.pingMs != null -> "${runtime.pingMs} ms"
+                                    runtime.inGameServer -> "测速中"
+                                    else -> "待加入"
+                                },
                                 icon = Icons.Rounded.NetworkPing,
                                 modifier = Modifier.weight(1f)
                             )

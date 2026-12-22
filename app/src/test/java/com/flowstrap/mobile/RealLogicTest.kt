@@ -342,6 +342,26 @@ class RealLogicTest {
         )
         assertEquals("05:42", com.flowstrap.mobile.overlay.formatSessionDuration(342))
         assertEquals("1:02:03", com.flowstrap.mobile.overlay.formatSessionDuration(3723))
+
+        val nowMs = java.time.Instant.parse("2026-12-22T18:08:00Z").toEpochMilli()
+        val joinedLog = """
+            2026-12-22T18:07:55.982Z,5.98,abc,6,Info [DFLog::NetworkClient] Transport selection: DatacenterId=26184
+            2026-12-22T18:07:55.982Z,5.98,abc,7 [FLog::Network] UDMUX Address = 128.116.2.33, Port = 55964 | RCC Server Address = 10.37.2.72, Port = 55964
+            2026-12-22T18:07:56.785Z,6.78,abc,6,Info [DFLog::NetworkClient] Connection accepted from 128.116.2.33|55964
+            2026-12-22T18:07:58.000Z,8.00,abc,6 [DFLog::NetworkClient] Network Ping: 64.4 ms
+        """.trimIndent()
+        val joined = com.flowstrap.mobile.overlay.OverlayTelemetry.parseRobloxPlayerLog(joinedLog, nowMs)
+        assertTrue(joined.inGame)
+        assertEquals("128.116.2.33", joined.serverIp)
+        assertEquals("26184", joined.datacenterId)
+        assertEquals(64, joined.logPingMs)
+        assertEquals("128.116.2.3", com.flowstrap.mobile.overlay.OverlayTelemetry.robloxPopEdgeIp("128.116.2.33"))
+        assertEquals(null, com.flowstrap.mobile.overlay.OverlayTelemetry.robloxPopEdgeIp("10.0.0.1"))
+
+        val leftLog = joinedLog + "\n2026-12-22T18:08:40.073Z,50.07,abc,6,Info [DFLog::NetworkClient] Client:Disconnect"
+        val left = com.flowstrap.mobile.overlay.OverlayTelemetry.parseRobloxPlayerLog(leftLog, nowMs)
+        assertFalse(left.inGame)
+        assertEquals(null, left.serverIp)
     }
 }
 

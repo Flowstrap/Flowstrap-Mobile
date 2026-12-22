@@ -369,7 +369,7 @@ data class OverlayConfig(
     val showIslandNotices: Boolean = true,
     val compact: Boolean = false,
     val opacityPercent: Int = 92,
-    val anchorXPercent: Int = 100,
+    val anchorXPercent: Int = 50,
     val anchorYPercent: Int = 0,
     val touchThroughLocked: Boolean = false
 )
@@ -389,6 +389,8 @@ data class OverlayRuntimeState(
     val fps: Int? = null,
     val fpsIsRealFrameRate: Boolean = false,
     val pingMs: Int? = null,
+    val inGameServer: Boolean = false,
+    val serverEndpoint: String? = null,
     val batteryTempC: Float? = null,
     val batteryPercent: Int? = null,
     val sessionSeconds: Long = 0L,

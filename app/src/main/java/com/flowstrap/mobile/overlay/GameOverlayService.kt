@@ -19,12 +19,19 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -57,7 +64,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Foreground Service hosting the floating M3E Game HUD Pill, on-demand Dynamic Island notices,
+ * Foreground Service hosting the floating M3E Game HUD Pill, pure top-down Dynamic Island notices,
  * and expandable Game Control Panel over Roblox.
  */
 class GameOverlayService : Service() {
@@ -107,9 +114,16 @@ class GameOverlayService : Service() {
 
     private var hudHost: FrameLayout? = null
     private var hudParams: WindowManager.LayoutParams? = null
+    private var isDraggingHud = false
+    private var lastMeasuredW = 0
+    private var lastMeasuredH = 0
+
     private var islandView: ComposeView? = null
     private var islandDismissJob: Job? = null
+    private val islandNoticeState = mutableStateOf<OverlayNotice?>(null)
+    private val islandVisibleState = mutableStateOf(false)
     private var lastNoticeId: Long = -1L
+
     private var drawerView: ComposeView? = null
 
     private val clockState = mutableStateOf(currentClockLabel())
@@ -117,9 +131,13 @@ class GameOverlayService : Service() {
     private val mutedState = mutableStateOf(false)
     private var preMuteVolume: Int = 5
     private var lastAppliedAnchor: Pair<Int, Int>? = null
-    private var hasMeasuredHud = false
     private var wasRobloxForeground = false
-    private var sessionStartMs: Long = 0L
+    private var matchSessionStartMs: Long = 0L
+
+    @Volatile private var activeGameServerIp: String? = null
+    @Volatile private var activeGameServerLabel: String? = null
+    @Volatile private var freshLogPingMs: Int? = null
+    @Volatile private var freshLogPingAtMs: Long = 0L
 
     private fun overlayBridge(): AndroidOverlay? = AppContainer.bridge.overlay as? AndroidOverlay
 
@@ -215,9 +233,15 @@ class GameOverlayService : Service() {
         val bottomMargin = (20 * metrics.density).roundToInt()
         val estW = if (viewW > 0) viewW else (190 * metrics.density).roundToInt()
         val estH = if (viewH > 0) viewH else (30 * metrics.density).roundToInt()
-        val usableW = (metrics.widthPixels - estW - marginX * 2).coerceAtLeast(0)
+
+        val x = when {
+            anchorXPercent == 50 -> ((metrics.widthPixels - estW) / 2).coerceAtLeast(0)
+            else -> {
+                val usableW = (metrics.widthPixels - estW - marginX * 2).coerceAtLeast(0)
+                marginX + (usableW * anchorXPercent.coerceIn(0, 100) / 100f).roundToInt()
+            }
+        }
         val usableH = (metrics.heightPixels - estH - topMargin - bottomMargin).coerceAtLeast(0)
-        val x = marginX + (usableW * anchorXPercent.coerceIn(0, 100) / 100f).roundToInt()
         val y = topMargin + (usableH * anchorYPercent.coerceIn(0, 100) / 100f).roundToInt()
         return x to y
     }
@@ -236,7 +260,7 @@ class GameOverlayService : Service() {
         val cfg = bridge.overlay.config.value
         val rt = bridge.overlay.runtimeState.value
         val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
-        // Never overlap top-center Dynamic Island when an island notice is actively shown.
+        // Yield cleanly to Dynamic Island whenever the HUD pill is positioned in the top-center zone.
         val islandCollision = islandView != null && cfg.anchorYPercent <= 25 && cfg.anchorXPercent in 20..80
         if (islandCollision) return false
         if (drawerView != null) return true
@@ -254,12 +278,25 @@ class GameOverlayService : Service() {
         }
     }
 
+    private fun alignHudToCurrentAnchor(view: View) {
+        if (isDraggingHud || view.width <= 0 || view.height <= 0) return
+        val lp = hudParams ?: return
+        val cfg = AppContainer.bridge.overlay.config.value
+        val (nx, ny) = computePositionPx(cfg.anchorXPercent, cfg.anchorYPercent, view.width, view.height)
+        if (lp.x != nx || lp.y != ny) {
+            lp.x = nx
+            lp.y = ny
+            runCatching { windowManager.updateViewLayout(view, lp) }
+        }
+    }
+
     private fun attachHudWindow() {
         val bridge = AppContainer.bridge
         val cfg = bridge.overlay.config.value
         val (initX, initY) = computePositionPx(cfg.anchorXPercent, cfg.anchorYPercent, 0, 0)
         lastAppliedAnchor = cfg.anchorXPercent to cfg.anchorYPercent
-        hasMeasuredHud = false
+        lastMeasuredW = 0
+        lastMeasuredH = 0
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -271,6 +308,7 @@ class GameOverlayService : Service() {
             gravity = Gravity.TOP or Gravity.START
             x = initX
             y = initY
+            windowAnimations = 0
         }
         hudParams = params
 
@@ -279,7 +317,6 @@ class GameOverlayService : Service() {
         var startRawY = 0f
         var startWinX = 0
         var startWinY = 0
-        var dragging = false
 
         val host = object : FrameLayout(this) {
             override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
@@ -292,16 +329,16 @@ class GameOverlayService : Service() {
                         startRawY = event.rawY
                         startWinX = lp.x
                         startWinY = lp.y
-                        dragging = false
+                        isDraggingHud = false
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
                         val dx = event.rawX - startRawX
                         val dy = event.rawY - startRawY
-                        if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
-                            dragging = true
+                        if (!isDraggingHud && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                            isDraggingHud = true
                         }
-                        if (dragging) {
+                        if (isDraggingHud) {
                             val metrics = resources.displayMetrics
                             val maxX = (metrics.widthPixels - width).coerceAtLeast(0)
                             val maxY = (metrics.heightPixels - height).coerceAtLeast(0)
@@ -312,16 +349,17 @@ class GameOverlayService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
-                        if (dragging) {
+                        val wasDragging = isDraggingHud
+                        isDraggingHud = false
+                        if (wasDragging) {
                             persistDraggedPosition(lp.x, lp.y, width, height)
                         } else {
                             toggleDrawer()
                         }
-                        dragging = false
                         return true
                     }
                     MotionEvent.ACTION_CANCEL -> {
-                        dragging = false
+                        isDraggingHud = false
                         return true
                     }
                 }
@@ -329,17 +367,12 @@ class GameOverlayService : Service() {
             }
         }
 
-        // Re-align precisely once actual Compose pill width/height is measured.
+        // Continuously keep pixel-perfect centering/anchoring whenever metric text changes pill width!
         host.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-            if (v.width > 0 && v.height > 0 && !hasMeasuredHud) {
-                hasMeasuredHud = true
-                val cur = bridge.overlay.config.value
-                val (nx, ny) = computePositionPx(cur.anchorXPercent, cur.anchorYPercent, v.width, v.height)
-                hudParams?.let { lp ->
-                    lp.x = nx
-                    lp.y = ny
-                    runCatching { windowManager.updateViewLayout(v, lp) }
-                }
+            if (v.width > 0 && v.height > 0 && (v.width != lastMeasuredW || v.height != lastMeasuredH)) {
+                lastMeasuredW = v.width
+                lastMeasuredH = v.height
+                alignHudToCurrentAnchor(v)
             }
         }
 
@@ -361,7 +394,6 @@ class GameOverlayService : Service() {
         }
 
         host.addView(compose)
-        // Start hidden when `onlyShowInRoblox` is enabled until Roblox foreground is confirmed.
         val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
         if (cfg.onlyShowInRoblox && hasRoot) {
             host.visibility = View.GONE
@@ -378,7 +410,9 @@ class GameOverlayService : Service() {
         val bottomMargin = (20 * metrics.density).roundToInt()
         val usableW = (metrics.widthPixels - viewW - marginX * 2).coerceAtLeast(1)
         val usableH = (metrics.heightPixels - viewH - topMargin - bottomMargin).coerceAtLeast(1)
-        val pctX = (((pxX - marginX).toFloat() / usableW) * 100f).roundToInt().coerceIn(0, 100)
+        val rawPctX = (((pxX - marginX).toFloat() / usableW) * 100f).roundToInt().coerceIn(0, 100)
+        // Gently snap to exact horizontal center (50%) when released within +-4% of center.
+        val pctX = if (abs(rawPctX - 50) <= 4) 50 else rawPctX
         val pctY = (((pxY - topMargin).toFloat() / usableH) * 100f).roundToInt().coerceIn(0, 100)
         lastAppliedAnchor = pctX to pctY
         scope.launch {
@@ -394,7 +428,7 @@ class GameOverlayService : Service() {
         val lp = hudParams ?: return
         lp.flags = hudWindowFlags(cfg.touchThroughLocked)
         val anchor = cfg.anchorXPercent to cfg.anchorYPercent
-        if (lastAppliedAnchor != anchor) {
+        if (lastAppliedAnchor != anchor || (host.width > 0 && host.height > 0)) {
             val (nx, ny) = computePositionPx(cfg.anchorXPercent, cfg.anchorYPercent, host.width, host.height)
             lp.x = nx
             lp.y = ny
@@ -405,35 +439,52 @@ class GameOverlayService : Service() {
     }
 
     /**
-     * Mounts Dynamic Island on demand and completely removes its WindowManager view on exit,
-     * preventing frozen/ghost windows or shadow artifacts.
+     * Mounts a full-width, zero-system-animation top strip so Dynamic Island ALWAYS drops
+     * straight down from top-center and retracts straight up (never sliding from the left edge).
      */
     private fun showIslandWindow(notice: OverlayNotice) {
         islandDismissJob?.cancel()
         val bridge = AppContainer.bridge
+        islandNoticeState.value = notice
         if (islandView == null) {
+            islandVisibleState.value = false
             val metrics = resources.displayMetrics
+            val stripHeightPx = statusBarHeightPx() + (92 * metrics.density).roundToInt()
+            val topInsetPx = statusBarHeightPx() + (6 * metrics.density).roundToInt()
             val params = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                stripHeightPx,
                 overlayWindowType(),
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                y = statusBarHeightPx() + (8 * metrics.density).roundToInt()
+                x = 0
+                y = 0
+                windowAnimations = 0
             }
 
             val view = ComposeView(this).apply {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
                 setContent {
                     val themeConfig by bridge.theme.themeConfig.collectAsState()
-                    val runtime by bridge.overlay.runtimeState.collectAsState()
                     val timeSeed = TimePalette.chooseColor(TimePalette.currentPeriod()).hex
+                    val topPadDp = with(LocalDensity.current) { topInsetPx.toDp() }
                     FlowstrapHudDarkTheme(themeConfig = themeConfig, timeSeedHex = timeSeed) {
-                        DynamicIslandBanner(notice = runtime.activeNotice)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = topPadDp),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            DynamicIslandBanner(
+                                notice = islandNoticeState.value,
+                                visible = islandVisibleState.value
+                            )
+                        }
                     }
                 }
             }
@@ -445,9 +496,13 @@ class GameOverlayService : Service() {
 
         val id = notice.id
         islandDismissJob = scope.launch {
-            delay(2400L)
+            // Let frame 0 compose invisible so the top-down spring drop always plays cleanly!
+            delay(16L)
+            islandVisibleState.value = true
+            delay(2350L)
+            islandVisibleState.value = false
+            delay(260L)
             overlayBridge()?.clearNotice(id)
-            delay(360L)
             if (AppContainer.bridge.overlay.runtimeState.value.activeNotice == null) {
                 detachIslandWindow()
                 updateHudVisibility()
@@ -456,6 +511,8 @@ class GameOverlayService : Service() {
     }
 
     private fun detachIslandWindow() {
+        islandVisibleState.value = false
+        islandNoticeState.value = null
         islandView?.let { runCatching { windowManager.removeView(it) } }
         islandView = null
     }
@@ -486,7 +543,9 @@ class GameOverlayService : Service() {
             overlayWindowType(),
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
-        )
+        ).apply {
+            windowAnimations = 0
+        }
         val view = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
@@ -611,7 +670,7 @@ class GameOverlayService : Service() {
         val bridge = AppContainer.bridge
         val overlay = overlayBridge() ?: return
 
-        // Fast 900ms loop: Foreground check, FPS, Battery, Clock, Session timer
+        // Fast 900ms loop: Foreground check, FPS, live Roblox Player log (active server IP + log ping), Battery, Clock
         scope.launch {
             while (isActive) {
                 clockState.value = currentClockLabel()
@@ -619,34 +678,64 @@ class GameOverlayService : Service() {
                 val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
                 val target = bridge.robloxTarget.selectedTarget.value
 
-                val fpsSample = OverlayTelemetry.sampleFps(this@GameOverlayService, target, hasRoot)
+                val sample = OverlayTelemetry.sampleFps(this@GameOverlayService, target, hasRoot)
                 val battery = if (cfg.showBatteryTemp || drawerView != null) {
                     OverlayTelemetry.readBatteryStats(this@GameOverlayService)
                 } else {
                     BatteryStats(overlay.runtimeState.value.batteryTempC, overlay.runtimeState.value.batteryPercent)
                 }
 
-                if (fpsSample.robloxRunning) {
-                    if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis()
-                } else if (!hasRoot) {
-                    if (sessionStartMs == 0L) sessionStartMs = System.currentTimeMillis()
-                } else {
-                    sessionStartMs = 0L
-                }
-                val elapsedSec = if (sessionStartMs > 0L) (System.currentTimeMillis() - sessionStartMs) / 1000L else 0L
+                val logSnap = sample.gameLog
+                val prevServerIp = activeGameServerIp
+                activeGameServerIp = if (logSnap.inGame) logSnap.serverIp else null
+                activeGameServerLabel = if (logSnap.inGame && logSnap.serverIp != null) {
+                    buildString {
+                        append(logSnap.serverIp)
+                        logSnap.datacenterId?.let { append(" (DC $it)") }
+                    }
+                } else null
 
-                val enteredRoblox = fpsSample.robloxForeground && !wasRobloxForeground
-                wasRobloxForeground = fpsSample.robloxForeground
+                if (logSnap.logPingMs != null) {
+                    freshLogPingMs = logSnap.logPingMs
+                    freshLogPingAtMs = System.currentTimeMillis()
+                } else if (!logSnap.inGame) {
+                    freshLogPingMs = null
+                    freshLogPingAtMs = 0L
+                }
+
+                // Track active match duration when in a game server (or app session if non-root)
+                if (logSnap.inGame) {
+                    if (matchSessionStartMs == 0L || prevServerIp != activeGameServerIp) {
+                        matchSessionStartMs = System.currentTimeMillis()
+                    }
+                } else if (!hasRoot && sample.robloxRunning) {
+                    if (matchSessionStartMs == 0L) matchSessionStartMs = System.currentTimeMillis()
+                } else {
+                    matchSessionStartMs = 0L
+                }
+                val elapsedSec = if (matchSessionStartMs > 0L) (System.currentTimeMillis() - matchSessionStartMs) / 1000L else 0L
+
+                val enteredRoblox = sample.robloxForeground && !wasRobloxForeground
+                wasRobloxForeground = sample.robloxForeground
+
+                val currentPing = when {
+                    freshLogPingMs != null && (System.currentTimeMillis() - freshLogPingAtMs) <= 6_000L -> freshLogPingMs
+                    !hasRoot -> overlay.runtimeState.value.pingMs
+                    logSnap.inGame && prevServerIp == activeGameServerIp -> overlay.runtimeState.value.pingMs
+                    else -> null
+                }
 
                 overlay.updateTelemetry(
-                    fps = fpsSample.value,
-                    fpsIsRealFrameRate = fpsSample.isRealGameFps,
-                    pingMs = overlay.runtimeState.value.pingMs,
+                    fps = sample.value,
+                    fpsIsRealFrameRate = sample.isRealGameFps,
+                    pingMs = currentPing,
+                    inGameServer = logSnap.inGame,
+                    serverEndpoint = activeGameServerLabel,
                     batteryTempC = battery.tempC,
                     batteryPercent = battery.percent,
                     sessionSeconds = elapsedSec,
-                    robloxRunning = fpsSample.robloxRunning,
-                    robloxForeground = fpsSample.robloxForeground
+                    robloxRunning = sample.robloxRunning,
+                    robloxForeground = sample.robloxForeground
                 )
                 updateHudVisibility()
 
@@ -661,27 +750,40 @@ class GameOverlayService : Service() {
             }
         }
 
-        // Independent 2.5s loop: Live Roblox Ping RTT (only polls when HUD is visible)
+        // Independent 2s loop: Real end-to-end RTT to the live in-game Roblox UDMUX server PoP (Desktop latency.rs port)
         scope.launch {
             while (isActive) {
                 val cfg = bridge.overlay.config.value
                 val rt = overlay.runtimeState.value
+                val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
                 val visible = !cfg.onlyShowInRoblox || rt.robloxForeground || drawerView != null
                 if (cfg.showPing && visible) {
-                    val ping = OverlayTelemetry.measureRobloxPingMs()
-                    val cur = overlay.runtimeState.value
-                    overlay.updateTelemetry(
-                        fps = cur.fps,
-                        fpsIsRealFrameRate = cur.fpsIsRealFrameRate,
-                        pingMs = ping,
-                        batteryTempC = cur.batteryTempC,
-                        batteryPercent = cur.batteryPercent,
-                        sessionSeconds = cur.sessionSeconds,
-                        robloxRunning = cur.robloxRunning,
-                        robloxForeground = cur.robloxForeground
-                    )
+                    val hasFreshLogPing = freshLogPingMs != null && (System.currentTimeMillis() - freshLogPingAtMs) <= 5_500L
+                    if (!hasFreshLogPing) {
+                        val ip = activeGameServerIp
+                        val measured = when {
+                            ip != null -> OverlayTelemetry.measureInGameServerPingMs(ip, hasRoot)
+                            !hasRoot -> OverlayTelemetry.measureFallbackRobloxTlsPingMs()
+                            else -> null
+                        }
+                        val cur = overlay.runtimeState.value
+                        if (ip == activeGameServerIp) {
+                            overlay.updateTelemetry(
+                                fps = cur.fps,
+                                fpsIsRealFrameRate = cur.fpsIsRealFrameRate,
+                                pingMs = measured,
+                                inGameServer = cur.inGameServer,
+                                serverEndpoint = cur.serverEndpoint,
+                                batteryTempC = cur.batteryTempC,
+                                batteryPercent = cur.batteryPercent,
+                                sessionSeconds = cur.sessionSeconds,
+                                robloxRunning = cur.robloxRunning,
+                                robloxForeground = cur.robloxForeground
+                            )
+                        }
+                    }
                 }
-                delay(2600L)
+                delay(2000L)
             }
         }
     }
