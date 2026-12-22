@@ -113,11 +113,19 @@ class RealLogicTest {
             byteSize = 64,
             cap = 1,
             user = 0,
-            root = true
+            root = true,
+            fpsCap = 144
         )
         assertTrue(rootScript.contains(TMP_FLAGS))
         assertTrue(rootScript.contains("chcon u:object_r:shell_data_file:s0"))
         assertTrue(rootScript.contains("setprop debug.graphics.game_default_frame_rate.disabled true"))
+        assertTrue(rootScript.contains("setprop persist.graphics.game_default_frame_rate.enabled false"))
+        assertTrue(rootScript.contains("cmd game mode performance 'com.roblox.client'"))
+        assertTrue(rootScript.contains("cmd game set --mode performance --fps 144 'com.roblox.client'"))
+        assertTrue(rootScript.contains("files/exe/ClientSettings"))
+        assertTrue(rootScript.contains("GlobalBasicSettings_13.xml"))
+        assertTrue(rootScript.contains("FramerateCap"))
+        assertTrue(rootScript.contains("am force-stop 'com.roblox.client'"))
         assertTrue(rootScript.contains("/data/data/com.roblox.client"))
         assertFalse(rootScript.contains("目标目录不存在或不安全"))
 
@@ -126,10 +134,18 @@ class RealLogicTest {
             byteSize = 32,
             cap = 0,
             user = 0,
-            root = false
+            root = false,
+            fpsCap = 0
         )
         assertTrue(shellScript.contains("setprop debug.graphics.game_default_frame_rate.disabled false"))
+        assertTrue(shellScript.contains("setprop persist.graphics.game_default_frame_rate.enabled true"))
+        assertTrue(shellScript.contains("files/exe/ClientSettings"))
         assertTrue(shellScript.contains("/storage/emulated/0/Android/data/com.roblox.client.vnggames"))
+
+        assertEquals(
+            120,
+            com.flowstrap.mobile.data.real.extractTargetFps("""{"DFIntTaskSchedulerTargetFps":"120"}""".toByteArray())
+        )
 
         assertThrows(IllegalArgumentException::class.java) {
             buildWriteSettingsScript("com.evil.app", 32, 0, 0, true)

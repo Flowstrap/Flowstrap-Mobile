@@ -149,18 +149,26 @@ internal class AndroidHelper(
         "已断开助手，未更改系统的长期授权"
     }
 
-    suspend fun sync(target: RobloxTarget, json: ByteArray, cap: Int) = lock.withLock {
+    suspend fun sync(target: RobloxTarget, json: ByteArray, cap: Int, fpsCap: Int = 0): String = lock.withLock {
         val pkg = target.packageName
         context.packageManager.getApplicationInfo(pkg, 0)
         val user = Process.myUid() / 100000
-        val output = when (state.value.mode) {
-            PrivilegeMode.ROOT -> writeSettings(pkg, json, cap, user, root = true)
+        val rawOutput = when (state.value.mode) {
+            PrivilegeMode.ROOT -> writeSettings(pkg, json, cap, user, root = true, fpsCap = fpsCap)
             PrivilegeMode.SHIZUKU -> checkNotNull(service) { "Shizuku 已断开" }.sync(pkg, json, cap, user)
             PrivilegeMode.ADB_HELPER -> AdbSettingsService.sync(pkg, json, cap)
             PrivilegeMode.NONE -> error("权限助手已断开")
         }
-        state.update { it.copy(lastSyncedPath = TMP_FLAGS) }
-        val targetInfo = if (output != TMP_FLAGS) "$TMP_FLAGS 和 $output" else TMP_FLAGS
-        journal.log("已回读校验 $targetInfo" + if (cap >= 0) " · 限帧解锁=${cap == 1}" else "")
+        val outputPath = rawOutput.substringBefore('|')
+        val fpsStatus = rawOutput.substringAfter('|', "")
+        state.update { it.copy(lastSyncedPath = outputPath.ifBlank { TMP_FLAGS }) }
+        val targetInfo = if (outputPath != TMP_FLAGS && outputPath.isNotBlank()) "$TMP_FLAGS 和 $outputPath" else TMP_FLAGS
+        val fpsNote = when {
+            fpsStatus.startsWith("xml:") && fpsStatus != "xml:missing" -> " · FramerateCap=${fpsStatus.removePrefix("xml:")}"
+            fpsStatus == "xml:missing" -> " · 未找到 GlobalBasicSettings_13.xml（请先进入一次游戏）"
+            else -> ""
+        }
+        journal.log("已回读校验 $targetInfo$fpsNote" + if (cap >= 0) " · 限帧解锁=${cap == 1}" else "")
+        fpsStatus
     }
 }

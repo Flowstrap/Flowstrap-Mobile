@@ -35,17 +35,27 @@ internal class AndroidFlags(
                 try { stream.write(bytes); file.finishWrite(stream) }
                 catch (e: Exception) { file.failWrite(stream); throw e }
                 if (!helper.status.value.mode.canSyncFlags) return@withLock "已保存到本机，连接助手后可同步$hint"
-                val unlock = engineConfig.unlockAndroid60HzCap
+                val unlock = engineConfig.unlockAndroid60HzCap || engineConfig.fpsCap > 60
                 val cap = when {
                     unlock -> 1
                     syncPrefs.getBoolean("unlocked", false) -> 0
                     else -> -1 // Do not change an unrelated, pre-existing system setting on a plain Flags save.
                 }
-                try {
-                    helper.sync(target, bytes, cap)
-                    syncPrefs.edit().putBoolean("unlocked", unlock).apply()
+                val fpsStatus = try {
+                    helper.sync(target, bytes, cap, fpsCap = engineConfig.fpsCap).also {
+                        syncPrefs.edit().putBoolean("unlocked", unlock).apply()
+                    }
                 } catch (e: Exception) { error("已保存到本机，同步失败：${e.message ?: target.displayName}") }
-                "已同步至${target.shortName}与系统临时目录$hint"
+                val fpsHint = when {
+                    fpsStatus.startsWith("xml:") && fpsStatus != "xml:missing" ->
+                        " · 已写入 FramerateCap=${fpsStatus.removePrefix("xml:")}"
+                    fpsStatus == "xml:missing" && engineConfig.fpsCap > 0 ->
+                        " · 请先打开一次 Roblox 进入大厅，再保存即可写入 FramerateCap"
+                    fpsStatus == "shell" && engineConfig.fpsCap > 0 ->
+                        " · 已解锁系统高刷；修改 Roblox 内置 FramerateCap 需 Root"
+                    else -> ""
+                }
+                "已同步至${target.shortName}$fpsHint$hint"
             }
         }
         journal.log(result.message, if (result.success) "INFO" else "ERROR")

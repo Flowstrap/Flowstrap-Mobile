@@ -164,7 +164,12 @@ fun EngineScreen(
                         value = engine.fpsCap.toFloat().coerceIn(0f, 240f),
                         onValueChange = { raw ->
                             val next = raw.roundToInt().coerceIn(0, 240)
-                            viewModel.updateEngine { it.copy(fpsCap = next) }
+                            viewModel.updateEngine {
+                                it.copy(
+                                    fpsCap = next,
+                                    unlockAndroid60HzCap = if (next > 60) true else it.unlockAndroid60HzCap
+                                )
+                            }
                         },
                         valueRange = 0f..240f,
                         steps = 23,
@@ -179,7 +184,12 @@ fun EngineScreen(
                             FilterChip(
                                 selected = engine.fpsCap == fpsValue,
                                 onClick = {
-                                    viewModel.updateEngine { it.copy(fpsCap = fpsValue) }
+                                    viewModel.updateEngine {
+                                        it.copy(
+                                            fpsCap = fpsValue,
+                                            unlockAndroid60HzCap = if (fpsValue > 60) true else it.unlockAndroid60HzCap
+                                        )
+                                    }
                                 },
                                 label = { Text(label) }
                             )
@@ -214,7 +224,7 @@ fun EngineScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "设置 debug.graphics.game_default_frame_rate.disabled（需 Shizuku / ADB 助手或 Root）",
+                                text = "同步写入 GlobalBasicSettings_13.xml (FramerateCap)、关闭 Android 15 默认游戏 60Hz 限帧并切至性能模式",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
