@@ -300,8 +300,10 @@ class FlowstrapViewModel(
     fun openSheet(sheet: ActiveSheet) {
         if (sheet == ActiveSheet.JSON_EDITOR) {
             task {
-                val draft = _uiState.value.activeFlags
-                val json = withContext(Dispatchers.Default) { ClientSettings.merge(EngineConfig(), draft).toString() }
+                val state = _uiState.value
+                val json = withContext(Dispatchers.Default) {
+                    ClientSettings.merge(state.engineDraft, state.activeFlags).toString()
+                }
                 _uiState.update { it.copy(activeSheet = sheet, jsonEditorDraft = json) }
             }
         } else {
@@ -463,17 +465,36 @@ class FlowstrapViewModel(
                 disableShadows = false
             )
         }
-        _uiState.update { it.copy(engineDraft = next) }
+        _uiState.update { state ->
+            val updatedProfiles = state.profilesDraft.map { profile ->
+                if (profile.id != state.activeProfileId) profile
+                else profile.copy(flags = ClientSettings.syncEngineToFlags(next, profile.flags))
+            }
+            state.copy(engineDraft = next, profilesDraft = updatedProfiles)
+        }
     }
 
     fun updateEngine(transform: (EngineConfig) -> EngineConfig) {
-        _uiState.update { it.copy(engineDraft = transform(it.engineDraft)) }
+        _uiState.update { state ->
+            val next = transform(state.engineDraft)
+            val updatedProfiles = state.profilesDraft.map { profile ->
+                if (profile.id != state.activeProfileId) profile
+                else profile.copy(flags = ClientSettings.syncEngineToFlags(next, profile.flags))
+            }
+            state.copy(engineDraft = next, profilesDraft = updatedProfiles)
+        }
     }
 
     // --- FastFlags ---
 
     fun selectFlagProfile(profileId: String) {
-        _uiState.update { it.copy(activeProfileId = profileId) }
+        _uiState.update { state ->
+            val nextFlags = state.profilesDraft.firstOrNull { it.id == profileId }?.flags.orEmpty()
+            state.copy(
+                activeProfileId = profileId,
+                engineDraft = ClientSettings.deriveEngineFromFlags(state.engineDraft, nextFlags)
+            )
+        }
     }
 
     fun upsertFlag(key: String, value: String, category: FlagCategory = FlagCategory.CUSTOM): Boolean {
@@ -488,6 +509,7 @@ class FlowstrapViewModel(
         catch (e: IllegalArgumentException) { postSnackbar(e.message ?: "无效的 Flag"); return false }
 
         _uiState.update { state ->
+            var activeNextFlags: List<FastFlagEntry> = state.activeFlags
             val updatedProfiles = state.profilesDraft.map { profile ->
                 if (profile.id != state.activeProfileId) profile
                 else {
@@ -500,30 +522,43 @@ class FlowstrapViewModel(
                         }
                     } else {
                         listOf(
-                            FastFlagEntry(
-                                key = trimmedKey,
-                                value = trimmedValue,
-                                category = category,
-                                allowlisted = allowlisted,
-                                note = if (allowlisted) "官方 Allowlist 允许项" else "自定义项，部分版本可能忽略"
+                            ClientSettings.validate(
+                                FastFlagEntry(
+                                    key = trimmedKey,
+                                    value = trimmedValue,
+                                    category = category,
+                                    allowlisted = allowlisted
+                                )
                             )
                         ) + profile.flags
                     }
+                    activeNextFlags = nextFlags
                     profile.copy(flags = nextFlags)
                 }
             }
-            state.copy(profilesDraft = updatedProfiles)
+            state.copy(
+                profilesDraft = updatedProfiles,
+                engineDraft = ClientSettings.deriveEngineFromFlags(state.engineDraft, activeNextFlags)
+            )
         }
         return true
     }
 
     fun removeFlag(key: String) {
         _uiState.update { state ->
+            var activeNextFlags: List<FastFlagEntry> = state.activeFlags
             val updatedProfiles = state.profilesDraft.map { profile ->
                 if (profile.id != state.activeProfileId) profile
-                else profile.copy(flags = profile.flags.filterNot { it.key.equals(key, true) })
+                else {
+                    val nextFlags = profile.flags.filterNot { it.key.equals(key, true) }
+                    activeNextFlags = nextFlags
+                    profile.copy(flags = nextFlags)
+                }
             }
-            state.copy(profilesDraft = updatedProfiles)
+            state.copy(
+                profilesDraft = updatedProfiles,
+                engineDraft = ClientSettings.deriveEngineFromFlags(state.engineDraft, activeNextFlags)
+            )
         }
     }
 
@@ -541,7 +576,10 @@ class FlowstrapViewModel(
             val updated = state.profilesDraft.map { profile ->
                 if (profile.id == state.activeProfileId) profile.copy(flags = emptyList()) else profile
             }
-            state.copy(profilesDraft = updated)
+            state.copy(
+                profilesDraft = updated,
+                engineDraft = ClientSettings.deriveEngineFromFlags(state.engineDraft, emptyList())
+            )
         }
     }
 
@@ -552,18 +590,40 @@ class FlowstrapViewModel(
     private suspend fun replaceDraft(json: String) {
         val flags = withContext(Dispatchers.Default) { ClientSettings.parse(json) }
         _uiState.update { state ->
-            state.copy(activeSheet = ActiveSheet.NONE, profilesDraft = state.profilesDraft.map {
-                if (it.id == state.activeProfileId) it.copy(flags = flags) else it
-            })
+            state.copy(
+                activeSheet = ActiveSheet.NONE,
+                profilesDraft = state.profilesDraft.map {
+                    if (it.id == state.activeProfileId) it.copy(flags = flags) else it
+                },
+                engineDraft = ClientSettings.deriveEngineFromFlags(state.engineDraft, flags)
+            )
         }
         postSnackbar("已导入草稿 ${flags.size} 项，${flags.count { !it.allowlisted }} 项可能被忽略。保存后生效")
     }
 
     fun applyJsonEditorDraft() = task { replaceDraft(_uiState.value.jsonEditorDraft) }
 
-    private suspend fun save(state: FlowstrapUiState): OpResult = bridge.flags.saveEngineAndFlags(
-        state.engineDraft, state.profilesDraft, state.activeProfileId
-    )
+    private suspend fun save(state: FlowstrapUiState): OpResult {
+        val result = bridge.flags.saveEngineAndFlags(
+            state.engineDraft, state.profilesDraft, state.activeProfileId
+        )
+        if (result.success) {
+            val savedEngine = bridge.flags.engineConfig.value
+            val savedProfiles = bridge.flags.profiles.value
+            val savedActiveId = bridge.flags.activeProfileId.value
+            _uiState.update { current ->
+                current.copy(
+                    savedEngine = savedEngine,
+                    engineDraft = if (current.engineDraft == state.engineDraft) savedEngine else current.engineDraft,
+                    savedProfiles = savedProfiles,
+                    profilesDraft = if (current.profilesDraft == state.profilesDraft) savedProfiles else current.profilesDraft,
+                    savedActiveProfileId = savedActiveId,
+                    activeProfileId = if (current.activeProfileId == state.activeProfileId) savedActiveId else current.activeProfileId
+                )
+            }
+        }
+        return result
+    }
     fun saveAllChanges() = task { postSnackbar(save(_uiState.value).message) }
 
     fun resetUnsavedChanges() {

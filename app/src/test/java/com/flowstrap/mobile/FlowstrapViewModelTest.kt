@@ -61,6 +61,18 @@ class FlowstrapViewModelTest {
         assertTrue(engine.simplifyGrass)
         assertTrue(engine.greySky)
         assertTrue(engine.disableShadows)
+
+        // Engine changes immediately populate corresponding FastFlags in the active profile
+        val flagMap = vm.uiState.value.activeFlags.associate { it.key to it.value }
+        assertEquals("120", flagMap["DFIntTaskSchedulerTargetFps"])
+        assertEquals("false", flagMap["FFlagEnableAndroidVsync"])
+        assertEquals("true", flagMap["FFlagDebugGraphicsPreferVulkan"])
+        assertEquals("true", flagMap["FFlagDebugSkyGray"])
+        assertEquals("1", flagMap["FIntDebugForceMSAASamples"])
+
+        // Removing a flag from FastFlags immediately reflects back on Engine toggles
+        vm.removeFlag("FFlagDebugSkyGray")
+        assertFalse(vm.uiState.value.engineDraft.greySky)
     }
 
     @Test
@@ -100,9 +112,10 @@ class FlowstrapViewModelTest {
         assertFalse(vm.uiState.value.hasUnsavedChanges)
         assertEquals(vm.uiState.value.savedEngine, vm.uiState.value.engineDraft)
 
-        // Mutate and save
+        // Mutate and save (including adding a new allowlisted flag)
         vm.applyEnginePreset(EnginePreset.BATTERY)
         vm.upsertFlag("DFIntTaskSchedulerTargetFps", "90", FlagCategory.RENDER)
+        vm.upsertFlag("FFlagDebugSkyGray", "true", FlagCategory.RENDER)
         assertTrue(vm.uiState.value.hasUnsavedChanges)
 
         vm.saveAllChanges()
@@ -113,6 +126,10 @@ class FlowstrapViewModelTest {
         assertEquals(
             "90",
             vm.uiState.value.activeFlags.firstOrNull { it.key == "DFIntTaskSchedulerTargetFps" }?.value
+        )
+        assertEquals(
+            "Allowlist 允许项",
+            vm.uiState.value.activeFlags.firstOrNull { it.key == "FFlagDebugSkyGray" }?.note
         )
     }
 

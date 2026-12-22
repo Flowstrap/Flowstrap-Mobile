@@ -127,6 +127,132 @@ object ClientSettings {
         }
     }
 
+    private val engineManagedKeys = setOf(
+        "DFIntTaskSchedulerTargetFps",
+        "FFlagEnableAndroidVsync",
+        "FFlagTaskSchedulerLimitTargetFpsTo2402",
+        "FFlagDebugGraphicsPreferVulkan",
+        "FFlagDebugGraphicsPreferOpenGL",
+        "DFFlagDebugRenderForceTechnologyVoxel",
+        "DFFlagDebugRenderForceTechnologyShadowMap",
+        "DFFlagDebugRenderForceTechnologyFuture",
+        "DFFlagTextureQualityOverrideEnabled",
+        "DFIntTextureQualityOverride",
+        "FIntDebugForceMSAASamples",
+        "FIntFRMMaxGrassDistance",
+        "FIntFRMMinGrassDistance",
+        "FFlagDebugSkyGray",
+        "DFFlagDebugPauseVoxelizer",
+        "FIntRenderShadowmapBias"
+    ).map { it.lowercase() }.toSet()
+
+    /**
+     * Synchronizes engine toggles/presets into explicit [FastFlagEntry] rows inside the active profile,
+     * preserving all unrelated user flags so Engine and Flags stay 100% transparent and consistent.
+     */
+    fun syncEngineToFlags(engine: EngineConfig, existing: List<FastFlagEntry>): List<FastFlagEntry> {
+        val managed = mutableListOf<FastFlagEntry>()
+        fun add(key: String, value: String) {
+            managed += validate(FastFlagEntry(key, value, FlagCategory.RENDER, allowed(key)))
+        }
+        if (engine.fpsCap > 0) {
+            add("DFIntTaskSchedulerTargetFps", engine.fpsCap.toString())
+            if (engine.fpsCap > 60) add("FFlagEnableAndroidVsync", "false")
+            if (engine.fpsCap > 240) add("FFlagTaskSchedulerLimitTargetFpsTo2402", "false")
+        }
+        when (engine.graphicsApi) {
+            GraphicsApi.VULKAN -> add("FFlagDebugGraphicsPreferVulkan", "true")
+            GraphicsApi.OPENGL_ES -> add("FFlagDebugGraphicsPreferOpenGL", "true")
+            GraphicsApi.AUTO -> Unit
+        }
+        when (engine.lightingTechnology) {
+            LightingTechnology.VOXEL -> add("DFFlagDebugRenderForceTechnologyVoxel", "true")
+            LightingTechnology.SHADOW_MAP -> add("DFFlagDebugRenderForceTechnologyShadowMap", "true")
+            LightingTechnology.FUTURE -> add("DFFlagDebugRenderForceTechnologyFuture", "true")
+            LightingTechnology.DEFAULT -> Unit
+        }
+        if (engine.textureQuality != TextureQuality.DEFAULT) {
+            add("DFFlagTextureQualityOverrideEnabled", "true")
+            add(
+                "DFIntTextureQualityOverride",
+                when (engine.textureQuality) {
+                    TextureQuality.HIGH -> "3"
+                    TextureQuality.MEDIUM -> "2"
+                    else -> "0"
+                }
+            )
+        }
+        if (engine.msaa != MsaaLevel.AUTO) {
+            add("FIntDebugForceMSAASamples", engine.msaa.value.toString())
+        }
+        if (engine.simplifyGrass) {
+            add("FIntFRMMaxGrassDistance", "0")
+            add("FIntFRMMinGrassDistance", "0")
+        }
+        if (engine.greySky) {
+            add("FFlagDebugSkyGray", "true")
+        }
+        if (engine.disableShadows) {
+            add("DFFlagDebugPauseVoxelizer", "true")
+            add("FIntRenderShadowmapBias", "-1")
+        }
+        val preserved = existing.filterNot { it.key.lowercase() in engineManagedKeys }
+        return managed + preserved
+    }
+
+    /**
+     * Reflects edits/removals made in the FastFlags list back into [EngineConfig] controls.
+     */
+    fun deriveEngineFromFlags(current: EngineConfig, flags: List<FastFlagEntry>): EngineConfig {
+        val map = flags.associateBy { it.key.lowercase() }
+        fun boolVal(key: String): Boolean = map[key.lowercase()]?.value?.equals("true", ignoreCase = true) == true
+        fun intVal(key: String): Int? = map[key.lowercase()]?.value?.trim()?.toIntOrNull()
+
+        val fps = intVal("DFIntTaskSchedulerTargetFps")?.coerceIn(0, 360) ?: 0
+        val graphicsApi = when {
+            boolVal("FFlagDebugGraphicsPreferVulkan") -> GraphicsApi.VULKAN
+            boolVal("FFlagDebugGraphicsPreferOpenGL") -> GraphicsApi.OPENGL_ES
+            else -> GraphicsApi.AUTO
+        }
+        val lighting = when {
+            boolVal("DFFlagDebugRenderForceTechnologyVoxel") -> LightingTechnology.VOXEL
+            boolVal("DFFlagDebugRenderForceTechnologyShadowMap") -> LightingTechnology.SHADOW_MAP
+            boolVal("DFFlagDebugRenderForceTechnologyFuture") -> LightingTechnology.FUTURE
+            else -> LightingTechnology.DEFAULT
+        }
+        val texture = if (boolVal("DFFlagTextureQualityOverrideEnabled")) {
+            when (intVal("DFIntTextureQualityOverride")) {
+                3 -> TextureQuality.HIGH
+                2 -> TextureQuality.MEDIUM
+                0, 1 -> TextureQuality.LOW
+                else -> TextureQuality.LOW
+            }
+        } else {
+            TextureQuality.DEFAULT
+        }
+        val msaa = when (intVal("FIntDebugForceMSAASamples")) {
+            1 -> MsaaLevel.OFF
+            2 -> MsaaLevel.X2
+            4 -> MsaaLevel.X4
+            else -> MsaaLevel.AUTO
+        }
+        val simplifyGrass = intVal("FIntFRMMinGrassDistance") == 0 || intVal("FIntFRMMaxGrassDistance") == 0
+        val greySky = boolVal("FFlagDebugSkyGray")
+        val disableShadows = boolVal("DFFlagDebugPauseVoxelizer") || intVal("FIntRenderShadowmapBias") == -1
+
+        return current.copy(
+            fpsCap = fps,
+            unlockAndroid60HzCap = if (fps > 60) true else current.unlockAndroid60HzCap,
+            graphicsApi = graphicsApi,
+            lightingTechnology = lighting,
+            textureQuality = texture,
+            msaa = msaa,
+            simplifyGrass = simplifyGrass,
+            greySky = greySky,
+            disableShadows = disableShadows
+        )
+    }
+
     fun merge(engine: EngineConfig, flags: List<FastFlagEntry>): JsonObject = buildJsonObject {
         require(engine.fpsCap in 0..360) { "帧率必须在 0–360 之间" }
         if (engine.fpsCap > 0) {
