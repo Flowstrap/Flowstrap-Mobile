@@ -19,12 +19,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PlayCircleOutline
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -44,11 +43,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.flowstrap.mobile.domain.model.OverlayConfig
 import com.flowstrap.mobile.domain.model.OverlayRuntimeState
+import com.flowstrap.mobile.domain.model.ThemeConfig
+import com.flowstrap.mobile.overlay.FlowstrapHudDarkTheme
 import com.flowstrap.mobile.overlay.OverlayHudPill
 import com.flowstrap.mobile.overlay.currentClockLabel
 import kotlin.math.roundToInt
@@ -132,6 +134,7 @@ fun OverlayQuickHomeCard(
                     StatusPill(
                         text = when {
                             runtime.running && runtime.touchLocked -> "穿透锁定"
+                            runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "等待 Roblox"
                             runtime.running -> "运行中"
                             !runtime.hasPermission -> "需悬浮权限"
                             else -> "已就绪"
@@ -142,9 +145,11 @@ fun OverlayQuickHomeCard(
                 }
                 Text(
                     text = when {
+                        runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground ->
+                            "已待命，切入 Roblox 时自动弹出状态胶囊与灵动岛"
                         runtime.running -> "轻触悬浮胶囊可展开音量、截图与防误触面板"
-                        !runtime.hasPermission -> "开启后将在游戏画面上方显示实时 FPS、Ping 与快捷控制"
-                        else -> "实时 FPS · Ping · 温度 · 灵动岛通知 · 快捷控制面板"
+                        !runtime.hasPermission -> "授予悬浮窗权限后，仅在 Roblox 游戏画面上显示 FPS 与快捷控制"
+                        else -> "仅在 Roblox 前台显示 · FPS · Ping · 灵动岛 · 快捷面板"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -152,10 +157,20 @@ fun OverlayQuickHomeCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Switch(
-                checked = runtime.running,
-                onCheckedChange = { onToggleOverlay() }
-            )
+            if (!runtime.hasPermission) {
+                FilledTonalButton(
+                    onClick = onToggleOverlay,
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text("去授权")
+                }
+            } else {
+                Switch(
+                    checked = runtime.running,
+                    onCheckedChange = { onToggleOverlay() }
+                )
+            }
         }
     }
 }
@@ -166,6 +181,8 @@ fun OverlayQuickHomeCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OverlaySettingsStudio(
+    themeConfig: ThemeConfig,
+    timeSeedHex: String,
     config: OverlayConfig,
     runtime: OverlayRuntimeState,
     onToggleOverlay: () -> Unit,
@@ -182,10 +199,11 @@ fun OverlaySettingsStudio(
         fps = runtime.fps ?: 120,
         fpsIsRealFrameRate = runtime.fps == null || runtime.fpsIsRealFrameRate,
         pingMs = runtime.pingMs ?: 36,
-        batteryTempC = runtime.batteryTempC ?: 34.5f,
+        batteryTempC = runtime.batteryTempC ?: 34.0f,
         batteryPercent = runtime.batteryPercent ?: 88,
         sessionSeconds = if (runtime.sessionSeconds > 0L) runtime.sessionSeconds else 342L,
-        robloxRunning = true
+        robloxRunning = true,
+        robloxForeground = true
     )
 
     val previewAlignment = when {
@@ -209,7 +227,6 @@ fun OverlaySettingsStudio(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top bar: status + toggle / permission button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -230,6 +247,7 @@ fun OverlaySettingsStudio(
                         )
                         StatusPill(
                             text = when {
+                                runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "等待 Roblox"
                                 runtime.running -> "运行中"
                                 runtime.hasPermission -> "已授权"
                                 else -> "未授权"
@@ -248,7 +266,7 @@ fun OverlaySettingsStudio(
                     }
                     Text(
                         text = if (runtime.hasPermission) {
-                            "状态胶囊支持拖动定位，轻触展开游戏内快捷控制面板"
+                            "采用深色莫奈高对比胶囊，默认仅在 Roblox 前台自动显示"
                         } else {
                             "需先在系统设置中授予「显示在其他应用上层」权限"
                         },
@@ -273,28 +291,30 @@ fun OverlaySettingsStudio(
                 }
             }
 
-            // Live M3E Monet Preview Canvas (mirrors desktop overlay preview)
+            // WYSIWYG Dark-Monet HUD Preview over miniature game canvas
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(118.dp)
+                    .height(112.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
+                                Color(0xFF1E293B),
+                                Color(0xFF334155)
                             )
                         )
                     )
                     .padding(12.dp),
                 contentAlignment = previewAlignment
             ) {
-                OverlayHudPill(
-                    config = config,
-                    runtime = previewRuntime,
-                    clockText = currentClockLabel()
-                )
+                FlowstrapHudDarkTheme(themeConfig = themeConfig, timeSeedHex = timeSeedHex) {
+                    OverlayHudPill(
+                        config = config,
+                        runtime = previewRuntime,
+                        clockText = currentClockLabel()
+                    )
+                }
             }
 
             // Display metrics chips
@@ -316,12 +336,12 @@ fun OverlaySettingsStudio(
                     FilterChip(
                         selected = config.showPing,
                         onClick = { onUpdateConfig { it.copy(showPing = !it.showPing) } },
-                        label = { Text("网络延迟 Ping") }
+                        label = { Text("延迟 Ping") }
                     )
                     FilterChip(
                         selected = config.showBatteryTemp,
                         onClick = { onUpdateConfig { it.copy(showBatteryTemp = !it.showBatteryTemp) } },
-                        label = { Text("温度与电量") }
+                        label = { Text("设备温度") }
                     )
                     FilterChip(
                         selected = config.showPlayTime,
@@ -375,15 +395,15 @@ fun OverlaySettingsStudio(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "${config.opacityPercent}%",
+                        text = "${config.opacityPercent.coerceIn(55, 100)}%",
                         style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
                 Slider(
-                    value = config.opacityPercent.toFloat().coerceIn(35f, 100f),
+                    value = config.opacityPercent.toFloat().coerceIn(55f, 100f),
                     onValueChange = { v -> onUpdateConfig { it.copy(opacityPercent = v.roundToInt()) } },
-                    valueRange = 35f..100f,
+                    valueRange = 55f..100f,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -459,6 +479,14 @@ fun OverlaySettingsStudio(
 
             // Behavior switches
             OverlaySwitchRow(
+                icon = Icons.Rounded.Visibility,
+                title = "仅在 Roblox 前台显示",
+                subtitle = "切出游戏或回到桌面/启动器时自动隐藏胶囊（Root 模式生效）",
+                checked = config.onlyShowInRoblox,
+                onCheckedChange = { checked -> onUpdateConfig { it.copy(onlyShowInRoblox = checked) } }
+            )
+
+            OverlaySwitchRow(
                 icon = Icons.Rounded.PlayCircleOutline,
                 title = "启动 Roblox 时自动开启叠加层",
                 subtitle = "从 Flowstrap 启动体验时自动唤出悬浮胶囊",
@@ -492,7 +520,7 @@ fun OverlaySettingsStudio(
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "就绪、截图保存、锁定切换时从顶部弹出 M3E 灵动岛",
+                        text = "切入 Roblox、截图保存、锁定切换时弹出 M3E 灵动岛",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

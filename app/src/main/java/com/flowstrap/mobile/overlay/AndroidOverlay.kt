@@ -53,7 +53,7 @@ internal class AndroidOverlay(
 
     override suspend fun updateConfig(config: OverlayConfig) {
         val clamped = config.copy(
-            opacityPercent = config.opacityPercent.coerceIn(35, 100),
+            opacityPercent = config.opacityPercent.coerceIn(55, 100),
             anchorXPercent = config.anchorXPercent.coerceIn(0, 100),
             anchorYPercent = config.anchorYPercent.coerceIn(0, 100)
         )
@@ -130,7 +130,8 @@ internal class AndroidOverlay(
         batteryTempC: Float?,
         batteryPercent: Int?,
         sessionSeconds: Long,
-        robloxRunning: Boolean
+        robloxRunning: Boolean,
+        robloxForeground: Boolean
     ) {
         runtime.update {
             it.copy(
@@ -140,7 +141,8 @@ internal class AndroidOverlay(
                 batteryTempC = batteryTempC,
                 batteryPercent = batteryPercent,
                 sessionSeconds = sessionSeconds,
-                robloxRunning = robloxRunning
+                robloxRunning = robloxRunning,
+                robloxForeground = robloxForeground
             )
         }
     }

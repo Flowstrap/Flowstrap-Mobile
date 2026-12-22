@@ -360,15 +360,16 @@ data class OpResult(
 data class OverlayConfig(
     val enabled: Boolean = false,
     val autoStartWithRoblox: Boolean = true,
+    val onlyShowInRoblox: Boolean = true,
     val showFps: Boolean = true,
     val showPing: Boolean = true,
-    val showBatteryTemp: Boolean = true,
-    val showPlayTime: Boolean = true,
+    val showBatteryTemp: Boolean = false,
+    val showPlayTime: Boolean = false,
     val showClock: Boolean = true,
     val showIslandNotices: Boolean = true,
     val compact: Boolean = false,
-    val opacityPercent: Int = 88,
-    val anchorXPercent: Int = 50,
+    val opacityPercent: Int = 92,
+    val anchorXPercent: Int = 100,
     val anchorYPercent: Int = 0,
     val touchThroughLocked: Boolean = false
 )
@@ -392,6 +393,7 @@ data class OverlayRuntimeState(
     val batteryPercent: Int? = null,
     val sessionSeconds: Long = 0L,
     val robloxRunning: Boolean = false,
+    val robloxForeground: Boolean = false,
     val activeNotice: OverlayNotice? = null
 )
 

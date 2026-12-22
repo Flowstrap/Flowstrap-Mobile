@@ -24,7 +24,8 @@ import kotlin.math.roundToInt
 internal data class FpsSample(
     val value: Int?,
     val isRealGameFps: Boolean,
-    val robloxRunning: Boolean
+    val robloxRunning: Boolean,
+    val robloxForeground: Boolean
 )
 
 internal data class BatteryStats(
@@ -39,8 +40,20 @@ internal object OverlayTelemetry {
     )
 
     /**
+     * Unwraps Android 16/17 `RequestedLayerState{<layerName> parentId=...}` lines to raw layer names.
+     */
+    internal fun extractSurfaceFlingerLayerName(rawLine: String): String {
+        val trimmed = rawLine.trim()
+        if (trimmed.startsWith("RequestedLayerState{")) {
+            val inner = trimmed.removePrefix("RequestedLayerState{").removeSuffix("}")
+            val idx = inner.indexOf(" parentId=")
+            return if (idx > 0) inner.substring(0, idx).trim() else inner.trim()
+        }
+        return trimmed
+    }
+
+    /**
      * Parses `dumpsys SurfaceFlinger --latency <layer>` output into presented FPS.
-     * Pure function for deterministic unit testing.
      */
     internal fun parseSurfaceFlingerLatencyFps(output: String): Int? {
         val lines = output.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
@@ -97,8 +110,11 @@ internal object OverlayTelemetry {
                 val script = """
                     pid=`pidof '$pkg' 2>/dev/null || true`
                     echo "PID:${'$'}pid"
+                    fg=`dumpsys activity activities 2>/dev/null | grep -E 'topResumedActivity|mResumedActivity' | head -n 1 || true`
+                    echo "FG:${'$'}fg"
                     if [ -n "${'$'}pid" ]; then
-                        layer=`dumpsys SurfaceFlinger --list 2>/dev/null | grep -E "SurfaceView\[$pkg/" | tail -n 1 || true`
+                        raw_layer=`dumpsys SurfaceFlinger --list 2>/dev/null | grep -E "SurfaceView\[$pkg/|$pkg/$pkg\.ActivityNativeMain" | tail -n 1 || true`
+                        layer=`printf '%s\n' "${'$'}raw_layer" | sed 's/^RequestedLayerState{//; s/ parentId=.*//; s/}$//'`
                         if [ -n "${'$'}layer" ]; then
                             echo "SF_START"
                             dumpsys SurfaceFlinger --latency "${'$'}layer" 2>/dev/null || true
@@ -119,21 +135,27 @@ internal object OverlayTelemetry {
                         ?.removePrefix("PID:")
                         ?.trim()
                         ?.isNotEmpty() == true
+                    val fgLine = out.lineSequence()
+                        .firstOrNull { it.startsWith("FG:") }
+                        ?.removePrefix("FG:")
+                        .orEmpty()
+                    val foreground = fgLine.contains(RobloxTarget.GLOBAL.packageName) ||
+                        fgLine.contains(RobloxTarget.VNG.packageName)
                     val sfBlock = out.substringAfter("SF_START\n", "")
                         .substringBefore("\nSF_END", "")
                     val sfFps = if (sfBlock.isNotBlank()) parseSurfaceFlingerLatencyFps(sfBlock) else null
                     if (sfFps != null) {
-                        return@withContext FpsSample(sfFps, isRealGameFps = true, robloxRunning = running)
+                        return@withContext FpsSample(sfFps, isRealGameFps = true, robloxRunning = running, robloxForeground = foreground)
                     }
                     val sysfsLine = out.lineSequence().firstOrNull { it.startsWith("SYSFS:") }?.removePrefix("SYSFS:")
                     val sysfsFps = sysfsLine?.let(::parseSysfsFps)
                     if (sysfsFps != null) {
-                        return@withContext FpsSample(sysfsFps, isRealGameFps = false, robloxRunning = running)
+                        return@withContext FpsSample(sysfsFps, isRealGameFps = false, robloxRunning = running, robloxForeground = foreground)
                     }
-                    return@withContext FpsSample(readDisplayRefreshRate(context), isRealGameFps = false, robloxRunning = running)
+                    return@withContext FpsSample(readDisplayRefreshRate(context), isRealGameFps = false, robloxRunning = running, robloxForeground = foreground)
                 }
             }
-            FpsSample(readDisplayRefreshRate(context), isRealGameFps = false, robloxRunning = false)
+            FpsSample(readDisplayRefreshRate(context), isRealGameFps = false, robloxRunning = false, robloxForeground = true)
         }
 
     suspend fun measureRobloxPingMs(): Int? = withContext(Dispatchers.IO) {

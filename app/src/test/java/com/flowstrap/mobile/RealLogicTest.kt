@@ -334,6 +334,12 @@ class RealLogicTest {
 
         assertEquals(144, com.flowstrap.mobile.overlay.OverlayTelemetry.parseSysfsFps("fps: 143.9 duration:1000"))
         assertEquals(60, com.flowstrap.mobile.overlay.OverlayTelemetry.parseSysfsFps("60"))
+        assertEquals(
+            "3e4bf2e com.roblox.client/com.roblox.client.ActivityNativeMain#36764",
+            com.flowstrap.mobile.overlay.OverlayTelemetry.extractSurfaceFlingerLayerName(
+                "RequestedLayerState{3e4bf2e com.roblox.client/com.roblox.client.ActivityNativeMain#36764 parentId=36761}"
+            )
+        )
         assertEquals("05:42", com.flowstrap.mobile.overlay.formatSessionDuration(342))
         assertEquals("1:02:03", com.flowstrap.mobile.overlay.formatSessionDuration(3723))
     }

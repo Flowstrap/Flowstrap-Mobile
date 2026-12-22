@@ -484,6 +484,8 @@ fun EngineScreen(
 
         item(key = "overlay_studio") {
             OverlaySettingsStudio(
+                themeConfig = state.themeConfig,
+                timeSeedHex = state.currentTimeSeed.hex,
                 config = state.overlayConfig,
                 runtime = state.overlayRuntime,
                 onToggleOverlay = { viewModel.toggleOverlay() },

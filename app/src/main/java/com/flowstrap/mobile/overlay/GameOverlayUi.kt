@@ -33,6 +33,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BatteryStd
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Close
@@ -40,14 +43,11 @@ import androidx.compose.material.icons.rounded.DeviceThermostat
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.NetworkPing
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -64,7 +64,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -72,12 +71,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.flowstrap.mobile.domain.model.DarkModePreference
 import com.flowstrap.mobile.domain.model.EngineConfig
 import com.flowstrap.mobile.domain.model.OverlayConfig
 import com.flowstrap.mobile.domain.model.OverlayNotice
 import com.flowstrap.mobile.domain.model.OverlayRuntimeState
 import com.flowstrap.mobile.domain.model.RobloxTarget
+import com.flowstrap.mobile.domain.model.ThemeConfig
 import com.flowstrap.mobile.ui.components.FlowstrapMark
+import com.flowstrap.mobile.ui.theme.FlowstrapTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -96,7 +98,25 @@ internal fun currentClockLabel(): String =
     SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
 
 /**
- * Reusable M3E Status Capsule rendered both in the live floating overlay and in the in-app preview.
+ * Forces a crisp dark Monet palette for the floating HUD & Dynamic Island (matching Desktop's
+ * high-contrast dark pill & iOS Dynamic Island) while preserving the user's exact Monet seed/style.
+ */
+@Composable
+fun FlowstrapHudDarkTheme(
+    themeConfig: ThemeConfig,
+    timeSeedHex: String,
+    content: @Composable () -> Unit
+) {
+    FlowstrapTheme(
+        themeConfig = themeConfig.copy(darkMode = DarkModePreference.DARK),
+        timeSeedHex = timeSeedHex,
+        content = content
+    )
+}
+
+/**
+ * Sleek Desktop-grade M3E Status Capsule.
+ * Zero shadowElevation avoids Android WindowManager rectangular shadow clipping.
  */
 @Composable
 fun OverlayHudPill(
@@ -105,54 +125,31 @@ fun OverlayHudPill(
     clockText: String,
     modifier: Modifier = Modifier
 ) {
-    val alpha = (config.opacityPercent.coerceIn(35, 100) / 100f)
+    val alpha = (config.opacityPercent.coerceIn(55, 100) / 100f)
     val compact = config.compact
-    val padH = if (compact) 10.dp else 13.dp
-    val padV = if (compact) 5.dp else 7.dp
-    val gap = if (compact) 8.dp else 11.dp
-    val textSize = if (compact) 11.5.sp else 12.5.sp
-    val iconSize = if (compact) 13.dp else 15.dp
+    val padH = if (compact) 8.dp else 11.dp
+    val padV = if (compact) 4.dp else 5.5.dp
+    val gap = if (compact) 6.dp else 8.dp
+    val textSize = if (compact) 10.5.sp else 11.5.sp
+    val iconSize = if (compact) 11.5.dp else 13.dp
 
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
-    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = (alpha * 0.65f).coerceIn(0.2f, 0.7f))
+    val borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
 
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(999.dp),
-        color = surfaceColor,
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = 6.dp
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = padH, vertical = padV),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(gap)
-        ) {
-            // Signature Flowstrap brand anchor dot / mark
-            Box(
-                modifier = Modifier
-                    .size(if (compact) 16.dp else 20.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                FlowstrapMark(size = if (compact) 12.dp else 15.dp)
+    val segments = buildList<@Composable () -> Unit> {
+        if (config.showFps) {
+            val fpsLabel = when {
+                runtime.fps != null && runtime.fpsIsRealFrameRate -> "${runtime.fps} FPS"
+                runtime.fps != null -> "${runtime.fps} Hz"
+                else -> "-- FPS"
             }
-
-            var hasMetric = false
-
-            if (config.showFps) {
-                hasMetric = true
-                val fpsLabel = when {
-                    runtime.fps != null && runtime.fpsIsRealFrameRate -> "${runtime.fps} FPS"
-                    runtime.fps != null -> "${runtime.fps} Hz"
-                    else -> "-- FPS"
-                }
-                val fpsTint = when {
-                    (runtime.fps ?: 0) >= 90 -> MaterialTheme.colorScheme.primary
-                    (runtime.fps ?: 0) in 1..44 -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.onSurface
-                }
+            val fpsTint = when {
+                (runtime.fps ?: 0) >= 90 -> MaterialTheme.colorScheme.primary
+                (runtime.fps ?: 0) in 1..44 -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.onSurface
+            }
+            add {
                 HudMetricSegment(
                     icon = Icons.Rounded.Speed,
                     text = fpsLabel,
@@ -162,15 +159,15 @@ fun OverlayHudPill(
                     iconSize = iconSize
                 )
             }
-
-            if (config.showPing) {
-                hasMetric = true
-                val pingLabel = runtime.pingMs?.let { "${it} ms" } ?: "-- ms"
-                val pingTint = when {
-                    (runtime.pingMs ?: 0) >= 180 -> MaterialTheme.colorScheme.error
-                    (runtime.pingMs ?: 0) in 1..75 -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.tertiary
-                }
+        }
+        if (config.showPing) {
+            val pingLabel = runtime.pingMs?.let { "$it ms" } ?: "-- ms"
+            val pingTint = when {
+                (runtime.pingMs ?: 0) >= 180 -> MaterialTheme.colorScheme.error
+                (runtime.pingMs ?: 0) in 1..75 -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.tertiary
+            }
+            add {
                 HudMetricSegment(
                     icon = Icons.Rounded.NetworkPing,
                     text = pingLabel,
@@ -180,29 +177,27 @@ fun OverlayHudPill(
                     iconSize = iconSize
                 )
             }
-
-            if (config.showBatteryTemp) {
-                hasMetric = true
-                val tempStr = runtime.batteryTempC?.let { String.format(Locale.ROOT, "%.1f°C", it) }
-                val pctStr = runtime.batteryPercent?.let { "$it%" }
-                val combined = listOfNotNull(tempStr, pctStr).joinToString(" · ").ifBlank { "--°C" }
-                val tempTint = if ((runtime.batteryTempC ?: 0f) >= 42f) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.secondary
-                }
+        }
+        if (config.showBatteryTemp) {
+            val tempStr = runtime.batteryTempC?.let { String.format(Locale.ROOT, "%.0f°C", it) } ?: "--°C"
+            val tempTint = if ((runtime.batteryTempC ?: 0f) >= 42f) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.secondary
+            }
+            add {
                 HudMetricSegment(
                     icon = Icons.Rounded.DeviceThermostat,
-                    text = combined,
+                    text = tempStr,
                     iconTint = tempTint,
                     textColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     textSize = textSize,
                     iconSize = iconSize
                 )
             }
-
-            if (config.showPlayTime && runtime.sessionSeconds > 0L) {
-                hasMetric = true
+        }
+        if (config.showPlayTime && runtime.sessionSeconds > 0L) {
+            add {
                 HudMetricSegment(
                     icon = Icons.Rounded.Timer,
                     text = formatSessionDuration(runtime.sessionSeconds),
@@ -212,8 +207,9 @@ fun OverlayHudPill(
                     iconSize = iconSize
                 )
             }
-
-            if (config.showClock || !hasMetric) {
+        }
+        if (config.showClock || isEmpty()) {
+            add {
                 HudMetricSegment(
                     icon = Icons.Rounded.Schedule,
                     text = clockText,
@@ -223,14 +219,43 @@ fun OverlayHudPill(
                     iconSize = iconSize
                 )
             }
+        }
+    }
 
-            if (runtime.touchLocked) {
-                Icon(
-                    imageVector = Icons.Rounded.Lock,
-                    contentDescription = "防误触已锁定",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(iconSize)
-                )
+    Box(modifier = modifier.padding(1.dp)) {
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = surfaceColor,
+            border = BorderStroke(1.dp, borderColor),
+            shadowElevation = 0.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = padH, vertical = padV),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(gap)
+            ) {
+                FlowstrapMark(size = if (compact) 13.dp else 15.dp)
+
+                segments.forEachIndexed { index, segment ->
+                    if (index > 0) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(if (compact) 9.dp else 10.dp)
+                                .background(dividerColor)
+                        )
+                    }
+                    segment()
+                }
+
+                if (runtime.touchLocked) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = "防误触已锁定",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(iconSize)
+                    )
+                }
             }
         }
     }
@@ -247,7 +272,7 @@ private fun HudMetricSegment(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.5.dp)
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Icon(
             imageVector = icon,
@@ -269,6 +294,7 @@ private fun HudMetricSegment(
 
 /**
  * M3E Expressive Dynamic Island toast notification (mirrors Desktop `island.html`).
+ * Solid dark Monet surface with zero shadowElevation so WindowManager never clips a rectangle.
  */
 @Composable
 internal fun DynamicIslandBanner(
@@ -279,77 +305,79 @@ internal fun DynamicIslandBanner(
         visible = notice != null,
         enter = slideInVertically(
             initialOffsetY = { -it },
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+            animationSpec = spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMediumLow)
         ) + scaleIn(
-            initialScale = 0.82f,
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+            initialScale = 0.84f,
+            animationSpec = spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMediumLow)
         ) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { -it }) + scaleOut(targetScale = 0.86f) + fadeOut(),
+        exit = slideOutVertically(targetOffsetY = { -it }) + scaleOut(targetScale = 0.88f) + fadeOut(),
         modifier = modifier
     ) {
         val current = notice ?: return@AnimatedVisibility
-        Surface(
-            shape = RoundedCornerShape(999.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(
-                1.dp,
-                if (current.isAlert) MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
-                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            ),
-            shadowElevation = 10.dp
-        ) {
-            Row(
-                modifier = Modifier
-                    .widthIn(min = 220.dp, max = 380.dp)
-                    .padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Box(modifier = Modifier.padding(2.dp)) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.98f),
+                border = BorderStroke(
+                    1.dp,
+                    if (current.isAlert) MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
+                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                ),
+                shadowElevation = 0.dp
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (current.isAlert) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.primary
-                        ),
-                    contentAlignment = Alignment.Center
+                        .widthIn(min = 200.dp, max = 340.dp)
+                        .padding(start = 7.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    FlowstrapMark(size = 20.dp)
-                }
-                Column(modifier = Modifier.weight(1f, fill = false)) {
-                    Text(
-                        text = current.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (current.subtitle.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (current.isAlert) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.primary
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FlowstrapMark(size = 17.dp)
+                    }
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
                         Text(
-                            text = current.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = current.title,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (current.subtitle.isNotBlank()) {
+                            Text(
+                                text = current.subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
-                }
-                if (current.badge.isNotBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (current.isAlert) MaterialTheme.colorScheme.errorContainer
-                        else MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Text(
-                            text = current.badge,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (current.isAlert) MaterialTheme.colorScheme.onErrorContainer
-                            else MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+                    if (current.badge.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (current.isAlert) MaterialTheme.colorScheme.errorContainer
+                            else MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = current.badge,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (current.isAlert) MaterialTheme.colorScheme.onErrorContainer
+                                else MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -384,7 +412,7 @@ internal fun OverlayControlPanel(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.42f))
+            .background(Color.Black.copy(alpha = 0.45f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -401,10 +429,10 @@ internal fun OverlayControlPanel(
                     indication = null,
                     onClick = {}
                 ),
-            shape = RoundedCornerShape(30.dp),
+            shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-            shadowElevation = 16.dp
+            shadowElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
@@ -412,13 +440,12 @@ internal fun OverlayControlPanel(
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    FlowstrapMark(size = 28.dp)
+                    FlowstrapMark(size = 26.dp)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Flowstrap 叠加层",
@@ -438,9 +465,9 @@ internal fun OverlayControlPanel(
                     }
                 }
 
-                // Live Telemetry Card (Room / Session summary)
+                // Live Telemetry Card
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -494,14 +521,14 @@ internal fun OverlayControlPanel(
                     }
                 }
 
-                // Quick Actions (2x2 tiles like Desktop capture/room actions)
+                // Quick Actions
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilledTonalButton(
                         onClick = onScreenshot,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -511,7 +538,7 @@ internal fun OverlayControlPanel(
                     }
                     FilledTonalButton(
                         onClick = onToggleTouchLock,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -531,7 +558,7 @@ internal fun OverlayControlPanel(
                 ) {
                     FilledTonalButton(
                         onClick = onLaunchRoblox,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -541,19 +568,19 @@ internal fun OverlayControlPanel(
                     }
                     FilledTonalButton(
                         onClick = onOpenFlowstrap,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("打开启动器", maxLines = 1)
                     }
                 }
 
-                // Game Volume Control
+                // Media Volume Control
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -579,7 +606,7 @@ internal fun OverlayControlPanel(
                         ) {
                             FilledTonalIconButton(onClick = onToggleMute, modifier = Modifier.size(36.dp)) {
                                 Icon(
-                                    if (muted || volumePercent == 0) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                                    if (muted || volumePercent == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                                     contentDescription = "静音切换",
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -594,7 +621,7 @@ internal fun OverlayControlPanel(
                     }
                 }
 
-                // HUD Quick Display Chips & Opacity
+                // Quick HUD toggles & opacity
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -603,15 +630,15 @@ internal fun OverlayControlPanel(
                     ) {
                         Text("胶囊显示项与透明度", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                         Text(
-                            text = "${config.opacityPercent}%",
+                            text = "${config.opacityPercent.coerceIn(55, 100)}%",
                             style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Slider(
-                        value = config.opacityPercent.toFloat().coerceIn(35f, 100f),
+                        value = config.opacityPercent.toFloat().coerceIn(55f, 100f),
                         onValueChange = { onUpdateConfig(config.copy(opacityPercent = it.roundToInt())) },
-                        valueRange = 35f..100f,
+                        valueRange = 55f..100f,
                         modifier = Modifier.fillMaxWidth()
                     )
                     FlowRow(
@@ -631,7 +658,7 @@ internal fun OverlayControlPanel(
                         FilterChip(
                             selected = config.showBatteryTemp,
                             onClick = { onUpdateConfig(config.copy(showBatteryTemp = !config.showBatteryTemp)) },
-                            label = { Text("温度电量") }
+                            label = { Text("温度") }
                         )
                         FilterChip(
                             selected = config.showPlayTime,
@@ -653,10 +680,9 @@ internal fun OverlayControlPanel(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-                // Footer: stop overlay
                 OutlinedButton(
                     onClick = onStopOverlay,
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -677,7 +703,7 @@ private fun TelemetryTile(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
     ) {
