@@ -128,12 +128,12 @@ def launch(x, y, w, p=1, fill=TEAL, fg=WHITE, down=0):
                 ms("keyboard_arrow_down", -1, 0, 19, fg, 180 * down)
 
 
-def slider(x, y, w, h, v, fill, track, amp=0, phase=0, stops=False):
+def slider(x, y, w, h, v, fill, track, amp=0, phase=0, stops=False, join=0):
     # The two tracks meet either side of the vertical touch thumb, not underneath it.
     x0 = x - w / 2
     x1 = x + w / 2
     tx = x0 + w * v
-    gap = h * 0.62
+    gap = h * 0.62 * (1 - join)
     if amp > 0:
         p = g.sk.Path()
         n = 110
@@ -162,11 +162,13 @@ def slider(x, y, w, h, v, fill, track, amp=0, phase=0, stops=False):
         track,
         [h * 0.17, h / 2, h / 2, h * 0.17],
     )
-    box(tx, y, h * 0.3, h * 2.45, fill, h * 0.15)
+    # The FPS thumb becomes the control point on the next shot's graph.
+    tw = mix(h * 0.3, 58, join)
+    box(tx, y, tw, mix(h * 2.45, 58, join), fill, tw / 2)
     for i in range(25 if stops else 1):
         xx = mix(x0 + h * 0.52, x1 - h * 0.52, i / 24 if stops else 1)
         if abs(xx - tx) > gap:
-            dot(xx, y, h * 0.108, track if xx < tx else fill)
+            dot(xx, y, h * 0.108 * (1 - join), track if xx < tx else fill)
 
 
 def group(x, y, w, h, labels, weights, pri, fg, low, ink):
@@ -223,9 +225,20 @@ def roles(hour, dark):
     )
 
 
-def navbar(page, pal):
+def mix_roles(before, after, p):
+    if p <= 0:
+        return before
+    if p >= 1:
+        return after
+    return tuple(tone(a, b, p) for a, b in zip(before[:-1], after[:-1])) + (
+        [tone(a, b, p) for a, b in zip(before[-1], after[-1])],
+    )
+
+
+def navbar(page, pal, indicator):
     surface, low, high, pri, fg, ink, muted, tiles = pal
     box(206, 816, 412, 100, low)
+    box(41.2 + 82.4 * indicator, 791, 59, 32, tiles[1], 16)
     for i, (name, ic) in enumerate(
         zip(
             ("概览", "引擎", "Flags", "Mods", "外观"),
@@ -233,8 +246,6 @@ def navbar(page, pal):
         )
     ):
         x = 41.2 + 82.4 * i
-        if i == page:
-            box(x, 791, 59, 32, tiles[1], 16)
         ms(ic, x, 791, 20, ink if page == i else muted)
         text(name, x, 820, 12, ink, 720 if page == i else 540)
     box(206, 855, 119, 4.5, ink, 2.3, 0.79)
@@ -418,26 +429,75 @@ def mods(pal, v):
     dock(pal)
 
 
-def phone(x, y, width, hour=3, page=0, angle=0, dark=None, v=1, press=0, touch=None):
+def page_content(page, pal, hour, v, press):
+    if page == 0:
+        home(pal, press)
+    elif page == 1:
+        presets(pal, v)
+    elif page == 2:
+        flags(pal, v)
+    elif page == 3:
+        mods(pal, v)
+    elif page == 4:
+        appearance(pal, hour)
+
+
+def phone(
+    x,
+    y,
+    width,
+    hour=3,
+    page=0,
+    angle=0,
+    dark=None,
+    v=1,
+    press=0,
+    touch=None,
+    previous=None,
+    progress=1,
+):
+    """Keep a single physical shell, status bar and moving navigation indicator.
+
+    previous is (hour, page, dark). A colour change without a page change
+    reuses the same content; a navigation tap swaps only the clipped body.
+    """
     if dark is None:
         dark = hour in (0, 5)
     pal = roles(hour, dark)
+    old_hour, old_page, old_dark = previous or (hour, page, dark)
+    if previous and progress < 1:
+        pal = mix_roles(roles(old_hour, old_dark), pal, progress)
+    nav = page if progress >= 0.5 else old_page
+    clock = hour if progress >= 0.5 or old_page == page else old_hour
+    rim = tone("182132", "363448", mix(old_dark, dark, progress))
     with tr(x, y, width / 434, angle):
-        box(0, 0, 434, 888, "182132" if not dark else "363448", 65)
+        box(0, 0, 434, 888, rim, 65)
         with tr(-206, -433):
             with rmask(206, 433, 412, 866, 55):
                 box(206, 433, 414, 868, pal[0])
-                topbar(page, pal, f"{PERIOD[hour]['start'] + 1:02d}:08", dark)
-                if page == 0:
-                    home(pal, press)
-                elif page == 1:
-                    presets(pal, v)
-                elif page == 2:
-                    flags(pal, v)
-                elif page == 3:
-                    mods(pal, v)
-                elif page == 4:
-                    appearance(pal, hour)
-                navbar(page, pal)
+                topbar(
+                    nav,
+                    pal,
+                    f"{PERIOD[clock]['start'] + 1:02d}:08",
+                    dark if progress >= 0.5 else old_dark,
+                )
+                if old_page != page and progress < 1:
+                    # Short shared-axis fade-through: text never scrolls over the chrome.
+                    with g.clip(0, 102, 412, 664):
+                        if progress < 0.55:
+                            with (
+                                tr(0, -36 * progress),
+                                g.fade(1 - g.ss(progress, 0.08, 0.55)),
+                            ):
+                                page_content(old_page, pal, old_hour, 1, 0)
+                        if progress > 0.39:
+                            with (
+                                tr(0, 42 * (1 - progress)),
+                                g.fade(g.ss(progress, 0.39, 0.92)),
+                            ):
+                                page_content(page, pal, hour, v, press)
+                else:
+                    page_content(page, pal, hour, v, press)
+                navbar(nav, pal, mix(old_page, page, progress))
                 if touch is not None:
                     pulse(*touch, pal[3])

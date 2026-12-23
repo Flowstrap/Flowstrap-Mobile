@@ -1,10 +1,11 @@
 """Stream BGRA frames into one high-profile AVC file. No source picture is mapped."""
 
 import argparse
-from pathlib import Path
 import re
 import subprocess
 import time
+from pathlib import Path
+
 import av
 import cv2
 from film import FPS, FRAMES
@@ -16,18 +17,23 @@ SOURCE = BUILD / "BV1VsJAzaENW.mp4"
 MOVES = (
     (0.73, 1.36),
     (2.48, 3.14),
-    (6.49, 6.81),
-    (8.51, 8.66),
+    (4.15, 4.44),
+    (6.36, 6.81),
+    (8.42, 8.66),
     (10.24, 11.2),
     (12.32, 12.84),
+    (12.88, 13.16),
     (14.47, 14.85),
     (15.02, 15.49),
-    (16.12, 16.31),
+    (16.02, 16.38),
     (22.43, 23.09),
     (23.34, 23.82),
+    (24.32, 24.73),
     (26.08, 26.53),
     (27.35, 27.94),
-    (28.56, 29.05),
+    (28.26, 28.89),
+    (32.01, 32.15),
+    (32.46, 32.77),
     (33.59, 33.8),
     (34.2, 34.46),
     (34.91, 35.16),
