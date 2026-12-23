@@ -40,11 +40,13 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BatteryStd
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeviceThermostat
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.NetworkPing
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
@@ -79,6 +81,7 @@ import com.flowstrap.mobile.domain.model.EngineConfig
 import com.flowstrap.mobile.domain.model.OverlayConfig
 import com.flowstrap.mobile.domain.model.OverlayNotice
 import com.flowstrap.mobile.domain.model.OverlayRuntimeState
+import com.flowstrap.mobile.domain.model.RobloxFriendRequest
 import com.flowstrap.mobile.domain.model.RobloxTarget
 import com.flowstrap.mobile.domain.model.ThemeConfig
 import com.flowstrap.mobile.ui.components.FlowstrapMark
@@ -126,6 +129,7 @@ fun OverlayHudPill(
     config: OverlayConfig,
     runtime: OverlayRuntimeState,
     clockText: String,
+    pendingFriendCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val alpha = (config.opacityPercent.coerceIn(55, 100) / 100f)
@@ -249,6 +253,23 @@ fun OverlayHudPill(
                         )
                     }
                     segment()
+                }
+
+                if (pendingFriendCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(if (compact) 9.dp else 10.dp)
+                            .background(dividerColor)
+                    )
+                    HudMetricSegment(
+                        icon = Icons.Rounded.PersonAdd,
+                        text = "$pendingFriendCount",
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        textColor = MaterialTheme.colorScheme.primary,
+                        textSize = textSize,
+                        iconSize = iconSize
+                    )
                 }
 
                 if (runtime.touchLocked) {
@@ -411,6 +432,9 @@ internal fun OverlayControlPanel(
     volumePercent: Int,
     muted: Boolean,
     hasRoot: Boolean,
+    pendingFriendRequests: List<RobloxFriendRequest> = emptyList(),
+    onAcceptFriend: (Long) -> Unit = {},
+    onDeclineFriend: (Long) -> Unit = {},
     onDismiss: () -> Unit,
     onVolumeChange: (Int) -> Unit,
     onToggleMute: () -> Unit,
@@ -543,6 +567,92 @@ internal fun OverlayControlPanel(
                                 icon = Icons.Rounded.BatteryStd,
                                 modifier = Modifier.weight(1f)
                             )
+                        }
+                    }
+                }
+
+                // Pending Friend Requests (in-game one-tap Accept / Decline)
+                if (pendingFriendRequests.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PersonAdd,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "待处理好友请求 (${pendingFriendRequests.size})",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            pendingFriendRequests.take(3).forEach { req ->
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = req.displayName,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "@${req.username}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        FilledTonalIconButton(
+                                            onClick = { onAcceptFriend(req.userId) },
+                                            modifier = Modifier.size(34.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = "同意好友请求",
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onDeclineFriend(req.userId) },
+                                            modifier = Modifier.size(34.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "拒绝好友请求",
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

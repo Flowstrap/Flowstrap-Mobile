@@ -157,4 +157,115 @@ internal object HyperOsIsland {
 
         builder.addExtras(extras)
     }
+
+    internal const val ACTION_KEY_FRIEND_ACCEPT = "miui.focus.action_friend_accept"
+    internal const val ACTION_KEY_FRIEND_DECLINE = "miui.focus.action_friend_decline"
+
+    internal fun buildFriendRequestFocusParamJson(
+        displayName: String,
+        username: String,
+        autoAccepted: Boolean,
+        highlightHex: String = "#00AEC9"
+    ): String {
+        val title = if (autoAccepted) "已自动同意好友" else "新的好友请求"
+        val shortChip = if (autoAccepted) "已同意" else "好友请求"
+        val content = if (autoAccepted) {
+            "$displayName (@$username) 已加入你的好友列表"
+        } else {
+            "$displayName (@$username) 请求添加你为好友"
+        }
+        return buildJsonObject {
+            putJsonObject("param_v2") {
+                put("protocol", 1)
+                put("business", "flowstrap_friend_request")
+                put("enableFloat", true)
+                put("hideDeco", true)
+                put("isShowNotification", true)
+                put("islandFirstFloat", true)
+                put("reopen", true)
+                put("updatable", false)
+                putJsonObject("baseInfo") {
+                    put("type", 2)
+                    put("title", title)
+                    put("content", content)
+                    put("colorTitle", highlightHex)
+                }
+                if (!autoAccepted) {
+                    putJsonObject("hintInfo") {
+                        put("type", 1)
+                        put("title", "同意")
+                        putJsonObject("actionInfo") {
+                            put("action", ACTION_KEY_FRIEND_ACCEPT)
+                        }
+                    }
+                }
+                putJsonObject("param_island") {
+                    put("islandProperty", 1)
+                    put("highlightColor", highlightHex)
+                    put("islandTimeout", 6)
+                    putJsonObject("bigIslandArea") {
+                        putJsonObject("imageTextInfoLeft") {
+                            put("type", 1)
+                            putJsonObject("picInfo") {
+                                put("type", 1)
+                                put("pic", PIC_KEY_APP)
+                            }
+                        }
+                        putJsonObject("imageTextInfoRight") {
+                            put("type", 2)
+                            putJsonObject("textInfo") {
+                                put("title", shortChip)
+                                put("showHighlightColor", true)
+                            }
+                        }
+                    }
+                    putJsonObject("smallIslandArea") {
+                        putJsonObject("imageTextInfoLeft") {
+                            put("type", 1)
+                            putJsonObject("picInfo") {
+                                put("type", 1)
+                                put("pic", PIC_KEY_APP)
+                            }
+                        }
+                    }
+                }
+            }
+        }.toString()
+    }
+
+    fun applyFriendRequestToNotification(
+        context: Context,
+        builder: Notification.Builder,
+        displayName: String,
+        username: String,
+        autoAccepted: Boolean,
+        acceptIntent: PendingIntent?,
+        declineIntent: PendingIntent?,
+        highlightHex: String = "#00AEC9"
+    ) {
+        val extras = Bundle()
+        val appIcon = Icon.createWithResource(context, R.mipmap.ic_launcher)
+
+        extras.putString(
+            EXTRA_FOCUS_PARAM,
+            buildFriendRequestFocusParamJson(displayName, username, autoAccepted, highlightHex)
+        )
+        extras.putBundle(EXTRA_FOCUS_PICS, Bundle().apply {
+            putParcelable(PIC_KEY_APP, appIcon)
+        })
+        if (!autoAccepted && acceptIntent != null && declineIntent != null) {
+            val actions = Bundle().apply {
+                putParcelable(
+                    ACTION_KEY_FRIEND_ACCEPT,
+                    Notification.Action.Builder(appIcon, "同意", acceptIntent).build()
+                )
+                putParcelable(
+                    ACTION_KEY_FRIEND_DECLINE,
+                    Notification.Action.Builder(appIcon, "拒绝", declineIntent).build()
+                )
+            }
+            extras.putBundle(EXTRA_FOCUS_ACTIONS, actions)
+        }
+        builder.addExtras(extras)
+    }
 }

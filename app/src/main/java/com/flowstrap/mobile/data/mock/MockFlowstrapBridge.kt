@@ -5,6 +5,7 @@ import com.flowstrap.mobile.domain.bridge.ConfigBackupBridge
 import com.flowstrap.mobile.domain.bridge.DemoSimulationControls
 import com.flowstrap.mobile.domain.bridge.FlagRepository
 import com.flowstrap.mobile.domain.bridge.FlowstrapMobileBridge
+import com.flowstrap.mobile.domain.bridge.FriendMonitorBridge
 import com.flowstrap.mobile.domain.bridge.HelperBridge
 import com.flowstrap.mobile.domain.bridge.ModRepository
 import com.flowstrap.mobile.domain.bridge.OverlayBridge
@@ -18,6 +19,8 @@ import com.flowstrap.mobile.domain.model.EngineConfig
 import com.flowstrap.mobile.domain.model.FastFlagEntry
 import com.flowstrap.mobile.domain.model.FlagCategory
 import com.flowstrap.mobile.domain.model.FlagProfile
+import com.flowstrap.mobile.domain.model.FriendMonitorConfig
+import com.flowstrap.mobile.domain.model.FriendMonitorState
 import com.flowstrap.mobile.domain.model.GameFontConfig
 import com.flowstrap.mobile.domain.model.HelperStatus
 import com.flowstrap.mobile.domain.model.InstalledAppInfo
@@ -31,6 +34,7 @@ import com.flowstrap.mobile.domain.model.OverlayNotice
 import com.flowstrap.mobile.domain.model.OverlayRuntimeState
 import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.RecentExperience
+import com.flowstrap.mobile.domain.model.RobloxFriendRequest
 import com.flowstrap.mobile.domain.model.RobloxTarget
 import com.flowstrap.mobile.domain.model.SoundPreset
 import com.flowstrap.mobile.domain.model.ThemeConfig
@@ -742,6 +746,64 @@ class MockFlowstrapBridge(
             _overlayRuntime.update {
                 it.copy(activeNotice = OverlayNotice(System.currentTimeMillis(), title, subtitle, badge, isAlert))
             }
+        }
+    }
+
+    private val _friendMonitorConfig = MutableStateFlow(FriendMonitorConfig())
+    private val _friendMonitorState = MutableStateFlow(
+        FriendMonitorState(
+            active = false,
+            accountUserId = 10001L,
+            accountName = "FlowstrapDemo",
+            accountDisplayName = "Flowstrap",
+            pendingRequests = listOf(
+                RobloxFriendRequest(
+                    userId = 204801L,
+                    username = "PixelRunner",
+                    displayName = "Pixel",
+                    sentAt = "2026-12-23T12:00:00Z",
+                    originSource = "InGame"
+                )
+            ),
+            lastCheckedLabel = "刚刚"
+        )
+    )
+
+    override val friendMonitor: FriendMonitorBridge = object : FriendMonitorBridge {
+        override val config: StateFlow<FriendMonitorConfig> = _friendMonitorConfig.asStateFlow()
+        override val state: StateFlow<FriendMonitorState> = _friendMonitorState.asStateFlow()
+
+        override suspend fun updateConfig(config: FriendMonitorConfig): OpResult {
+            if (config.enabled && _helperStatus.value.mode != PrivilegeMode.ROOT) {
+                return OpResult(false, "好友通知监测仅支持 Root 模式（实测 Shizuku 无权读取 Roblox 私有会话数据）")
+            }
+            _friendMonitorConfig.value = config
+            _friendMonitorState.update { it.copy(active = config.enabled, lastError = null) }
+            return OpResult(true, if (config.enabled) "已开启好友通知监测（${config.mode.label}）" else "已关闭好友通知监测")
+        }
+
+        override suspend fun refreshNow(): OpResult {
+            if (_helperStatus.value.mode != PrivilegeMode.ROOT) {
+                return OpResult(false, "需要 Root 权限才能读取 Roblox 会话并检测好友请求")
+            }
+            _friendMonitorState.update { it.copy(lastCheckedLabel = nowStamp(), lastError = null) }
+            return OpResult(true, "演示模式：已刷新好友请求列表")
+        }
+
+        override suspend fun acceptRequest(userId: Long): OpResult {
+            val target = _friendMonitorState.value.pendingRequests.firstOrNull { it.userId == userId }
+            _friendMonitorState.update { st ->
+                st.copy(pendingRequests = st.pendingRequests.filterNot { it.userId == userId })
+            }
+            return OpResult(true, "已同意 ${target?.displayName ?: "#$userId"} 的好友请求")
+        }
+
+        override suspend fun declineRequest(userId: Long): OpResult {
+            val target = _friendMonitorState.value.pendingRequests.firstOrNull { it.userId == userId }
+            _friendMonitorState.update { st ->
+                st.copy(pendingRequests = st.pendingRequests.filterNot { it.userId == userId })
+            }
+            return OpResult(true, "已拒绝 ${target?.displayName ?: "#$userId"} 的好友请求")
         }
     }
 

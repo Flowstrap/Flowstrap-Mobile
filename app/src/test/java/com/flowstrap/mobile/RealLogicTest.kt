@@ -388,6 +388,119 @@ class RealLogicTest {
         assertFalse(left.inGame)
         assertEquals(null, left.serverIp)
     }
+
+    @Test
+    fun friendMonitorParsesRobloxApiEnforcesAllowlistAndHandlesCsrfRetry() {
+        // 1. Strict HTTPS host allowlist
+        val okUsers = com.flowstrap.mobile.data.real.RobloxFriendsApi.validateUrl(
+            "https://users.roblox.com/v1/users/authenticated"
+        )
+        assertEquals("users.roblox.com", okUsers.host)
+        val okFriends = com.flowstrap.mobile.data.real.RobloxFriendsApi.validateUrl(
+            "https://friends.roblox.com/v1/my/friends/requests?sortOrder=Desc&limit=25"
+        )
+        assertEquals("friends.roblox.com", okFriends.host)
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.RobloxFriendsApi.validateUrl("http://friends.roblox.com/v1/my/friends/requests")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.RobloxFriendsApi.validateUrl("https://evil.roblox.com.attacker.net/v1/users")
+        }
+
+        // 2. Parse authenticated user & incoming friend requests
+        val authed = com.flowstrap.mobile.data.real.RobloxFriendsApi.parseAuthenticatedUser(
+            """{"id":12345678,"name":"Yatmt","displayName":"Yatmt Display"}"""
+        )
+        assertEquals(12345678L, authed.id)
+        assertEquals("Yatmt", authed.name)
+        assertEquals("Yatmt Display", authed.displayName)
+
+        val requests = com.flowstrap.mobile.data.real.RobloxFriendsApi.parseFriendRequests(
+            """
+            {
+              "data": [
+                {
+                  "id": 998877,
+                  "name": "PlayerOne",
+                  "displayName": "Player One",
+                  "friendRequest": {
+                    "sentAt": "2026-12-24T05:10:00Z",
+                    "senderId": 998877,
+                    "originSourceType": "InGame"
+                  }
+                }
+              ]
+            }
+            """.trimIndent()
+        )
+        assertEquals(1, requests.size)
+        assertEquals(998877L, requests.first().userId)
+        assertEquals("PlayerOne", requests.first().username)
+        assertEquals("Player One", requests.first().displayName)
+        assertEquals("InGame", requests.first().originSource)
+
+        // 3. CSRF 403 retry logic
+        var capturedToken: String? = null
+        var attempts = 0
+        val outcome = com.flowstrap.mobile.data.real.RobloxFriendsApi.executeWithCsrfRetry(
+            initialToken = null,
+            onTokenUpdated = { capturedToken = it }
+        ) { token ->
+            attempts++
+            if (token == null) {
+                com.flowstrap.mobile.data.real.RobloxFriendsApi.HttpOutcome(403, "", "csrf_abc_123")
+            } else {
+                assertEquals("csrf_abc_123", token)
+                com.flowstrap.mobile.data.real.RobloxFriendsApi.HttpOutcome(200, "{}", null)
+            }
+        }
+        assertEquals(2, attempts)
+        assertEquals(200, outcome.code)
+        assertEquals("csrf_abc_123", capturedToken)
+
+        // 4. Root WebView Cookies extraction script security checks
+        val script = com.flowstrap.mobile.data.real.RootRobloxSessionExtractor.buildExtractCookiesScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            userId = 0,
+            tempDirPath = "/data/user/0/com.flowstrap.mobile/cache/fs-session-test",
+            appUid = 10323
+        )
+        assertTrue(script.contains("/data/user/0/com.roblox.client/app_webview/Default"))
+        assertTrue(script.contains("Cookies-wal"))
+        assertTrue(script.contains("chmod 600"))
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.RootRobloxSessionExtractor.buildExtractCookiesScript(
+                pkg = "com.evil.client",
+                userId = 0,
+                tempDirPath = "/data/user/0/com.flowstrap.mobile/cache/x",
+                appUid = 10323
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.RootRobloxSessionExtractor.buildExtractCookiesScript(
+                pkg = RobloxTarget.GLOBAL.packageName,
+                userId = 0,
+                tempDirPath = "/sdcard/unsafe",
+                appUid = 10323
+            )
+        }
+
+        // 5. HyperOS Super Island friend request payload
+        val manualIsland = com.flowstrap.mobile.overlay.HyperOsIsland.buildFriendRequestFocusParamJson(
+            displayName = "Alice",
+            username = "alice_rblx",
+            autoAccepted = false
+        )
+        assertTrue(manualIsland.contains("新的好友请求"))
+        assertTrue(manualIsland.contains("miui.focus.action_friend_accept"))
+        val autoIsland = com.flowstrap.mobile.overlay.HyperOsIsland.buildFriendRequestFocusParamJson(
+            displayName = "Alice",
+            username = "alice_rblx",
+            autoAccepted = true
+        )
+        assertTrue(autoIsland.contains("已自动同意好友"))
+        assertFalse(autoIsland.contains("miui.focus.action_friend_accept"))
+    }
 }
 
 

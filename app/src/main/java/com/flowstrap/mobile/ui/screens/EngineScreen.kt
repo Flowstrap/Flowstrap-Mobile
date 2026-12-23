@@ -55,6 +55,7 @@ import com.flowstrap.mobile.ui.FlowstrapViewModel
 import com.flowstrap.mobile.ui.components.ExpressiveListGroup
 import com.flowstrap.mobile.ui.components.ExpressiveListItem
 import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
+import com.flowstrap.mobile.ui.components.FriendMonitorStudioCard
 import com.flowstrap.mobile.ui.components.OverlaySettingsStudio
 import com.flowstrap.mobile.ui.components.PrivilegeBanner
 import com.flowstrap.mobile.ui.components.StatusPill
@@ -493,6 +494,27 @@ fun EngineScreen(
                 onUpdateConfig = { viewModel.updateOverlayConfig(it) },
                 onToggleTouchLock = { viewModel.toggleOverlayTouchLock() },
                 onPreviewNotice = { viewModel.previewOverlayNotice() }
+            )
+        }
+
+        // 6. Real-time Friend Request Monitor (Root-only)
+        item(key = "friend_monitor_header") {
+            ExpressiveSectionHeader(
+                title = "好友通知监测",
+                subtitle = "实时捕获游戏账号收到的好友请求，支持自动同意或手动处理（仅 Root）"
+            )
+        }
+
+        item(key = "friend_monitor_studio") {
+            FriendMonitorStudioCard(
+                privilegeMode = state.helperStatus.mode,
+                config = state.friendMonitorConfig,
+                state = state.friendMonitorState,
+                onOpenHelperSetup = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
+                onUpdateConfig = { viewModel.updateFriendMonitorConfig(it) },
+                onRefreshNow = { viewModel.refreshFriendRequestsNow() },
+                onAcceptRequest = { viewModel.acceptFriendRequest(it) },
+                onDeclineRequest = { viewModel.declineFriendRequest(it) }
             )
         }
     }

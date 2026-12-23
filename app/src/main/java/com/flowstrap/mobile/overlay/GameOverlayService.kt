@@ -427,12 +427,14 @@ class GameOverlayService : Service() {
                 val themeConfig by bridge.theme.themeConfig.collectAsState()
                 val overlayConfig by bridge.overlay.config.collectAsState()
                 val runtime by bridge.overlay.runtimeState.collectAsState()
+                val friendState by bridge.friendMonitor.state.collectAsState()
                 val timeSeed = TimePalette.chooseColor(TimePalette.currentPeriod()).hex
                 FlowstrapHudDarkTheme(themeConfig = themeConfig, timeSeedHex = timeSeed) {
                     OverlayHudPill(
                         config = overlayConfig,
                         runtime = runtime,
-                        clockText = clockState.value
+                        clockText = clockState.value,
+                        pendingFriendCount = if (friendState.active) friendState.pendingRequests.size else 0
                     )
                 }
             }
@@ -612,6 +614,7 @@ class GameOverlayService : Service() {
                 val overlayConfig by bridge.overlay.config.collectAsState()
                 val runtime by bridge.overlay.runtimeState.collectAsState()
                 val helperStatus by bridge.helper.status.collectAsState()
+                val friendState by bridge.friendMonitor.state.collectAsState()
                 val activeCount = profiles.firstOrNull { it.id == activeProfileId }?.flags?.size ?: 0
                 val timeSeed = TimePalette.chooseColor(TimePalette.currentPeriod()).hex
 
@@ -625,6 +628,29 @@ class GameOverlayService : Service() {
                         volumePercent = volumePercentState.intValue,
                         muted = mutedState.value,
                         hasRoot = helperStatus.mode == PrivilegeMode.ROOT,
+                        pendingFriendRequests = if (friendState.active) friendState.pendingRequests else emptyList(),
+                        onAcceptFriend = { uid ->
+                            scope.launch {
+                                val res = bridge.friendMonitor.acceptRequest(uid)
+                                bridge.overlay.postNotice(
+                                    title = if (res.success) "已同意好友请求" else "操作失败",
+                                    subtitle = res.message,
+                                    badge = if (res.success) "已同意" else "错误",
+                                    isAlert = !res.success
+                                )
+                            }
+                        },
+                        onDeclineFriend = { uid ->
+                            scope.launch {
+                                val res = bridge.friendMonitor.declineRequest(uid)
+                                bridge.overlay.postNotice(
+                                    title = if (res.success) "已拒绝好友请求" else "操作失败",
+                                    subtitle = res.message,
+                                    badge = if (res.success) "已拒绝" else "错误",
+                                    isAlert = !res.success
+                                )
+                            }
+                        },
                         onDismiss = { detachDrawer() },
                         onVolumeChange = { pct -> setMediaVolumePercent(pct) },
                         onToggleMute = { toggleMute() },

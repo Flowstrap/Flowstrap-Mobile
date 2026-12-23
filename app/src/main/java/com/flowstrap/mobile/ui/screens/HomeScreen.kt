@@ -72,6 +72,7 @@ import com.flowstrap.mobile.ui.components.EmptyStateCard
 import com.flowstrap.mobile.ui.components.ExpressiveListGroup
 import com.flowstrap.mobile.ui.components.ExpressiveListItem
 import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
+import com.flowstrap.mobile.ui.components.FriendMonitorHomeCard
 import com.flowstrap.mobile.ui.components.KpiShapeKind
 import com.flowstrap.mobile.ui.components.MonetReleaseBanner
 import com.flowstrap.mobile.ui.components.OverlayQuickHomeCard
@@ -225,6 +226,20 @@ fun HomeScreen(
                 onUnlockTouchLock = { viewModel.toggleOverlayTouchLock() },
                 onOpenSettings = { viewModel.navigateTo(MainDestination.ENGINE) }
             )
+        }
+
+        // 3.6 Friend Request Monitor Quick Card (shown when active or pending requests exist)
+        if (state.friendMonitorConfig.enabled || state.friendMonitorState.pendingRequests.isNotEmpty()) {
+            item(key = "friend_monitor_quick") {
+                FriendMonitorHomeCard(
+                    config = state.friendMonitorConfig,
+                    state = state.friendMonitorState,
+                    onAcceptRequest = { viewModel.acceptFriendRequest(it) },
+                    onDeclineRequest = { viewModel.declineFriendRequest(it) },
+                    onRefreshNow = { viewModel.refreshFriendRequestsNow() },
+                    onOpenSettings = { viewModel.navigateTo(MainDestination.ENGINE) }
+                )
+            }
         }
 
         // 4. Quick Join Experience Card

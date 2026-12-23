@@ -18,6 +18,7 @@ class RealFlowstrapBridge(context: Context) : FlowstrapMobileBridge {
     override val flags: FlagRepository = AndroidFlags(app, prefs, privileges, journal)
     override val mods: ModRepository = AndroidMods(app, prefs, files, privileges, journal, scope)
     override val overlay: OverlayBridge = overlayImpl
+    override val friendMonitor: FriendMonitorBridge = AndroidFriendMonitor(app, prefs, privileges, overlayImpl, journal, scope)
     override val updates: AppUpdateBridge = AndroidUpdates(app, prefs, scope)
     override val theme: ThemePreferencesStore = prefs
     override val backup: ConfigBackupBridge = prefs

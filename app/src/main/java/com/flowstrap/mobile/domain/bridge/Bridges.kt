@@ -6,6 +6,8 @@ import com.flowstrap.mobile.domain.model.CatalogMod
 import com.flowstrap.mobile.domain.model.CursorStyle
 import com.flowstrap.mobile.domain.model.EngineConfig
 import com.flowstrap.mobile.domain.model.FlagProfile
+import com.flowstrap.mobile.domain.model.FriendMonitorConfig
+import com.flowstrap.mobile.domain.model.FriendMonitorState
 import com.flowstrap.mobile.domain.model.GameFontConfig
 import com.flowstrap.mobile.domain.model.HelperStatus
 import com.flowstrap.mobile.domain.model.InstalledAppInfo
@@ -169,6 +171,19 @@ interface OverlayBridge {
 }
 
 /**
+ * Monitors incoming Roblox friend requests for the locally logged-in game account (Root-only).
+ */
+interface FriendMonitorBridge {
+    val config: StateFlow<FriendMonitorConfig>
+    val state: StateFlow<FriendMonitorState>
+
+    suspend fun updateConfig(config: FriendMonitorConfig): OpResult
+    suspend fun refreshNow(): OpResult
+    suspend fun acceptRequest(userId: Long): OpResult
+    suspend fun declineRequest(userId: Long): OpResult
+}
+
+/**
  * Single aggregated contract injected into [com.flowstrap.mobile.ui.FlowstrapViewModel].
  * To wire real Android / Shizuku / Root / Rust JNI logic, implement this interface and swap it
  * in [com.flowstrap.mobile.di.AppContainer].
@@ -180,6 +195,7 @@ interface FlowstrapMobileBridge {
     val flags: FlagRepository
     val mods: ModRepository
     val overlay: OverlayBridge
+    val friendMonitor: FriendMonitorBridge
     val theme: ThemePreferencesStore
     val updates: AppUpdateBridge
     val backup: ConfigBackupBridge

@@ -133,9 +133,13 @@ fun FlowstrapApp(
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { }
-    LaunchedEffect(state.overlayRuntime.running, state.overlayConfig.touchThroughLocked) {
+    LaunchedEffect(
+        state.overlayRuntime.running,
+        state.overlayConfig.touchThroughLocked,
+        state.friendMonitorConfig.enabled
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            (state.overlayRuntime.running || state.overlayConfig.touchThroughLocked) &&
+            (state.overlayRuntime.running || state.overlayConfig.touchThroughLocked || state.friendMonitorConfig.enabled) &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)

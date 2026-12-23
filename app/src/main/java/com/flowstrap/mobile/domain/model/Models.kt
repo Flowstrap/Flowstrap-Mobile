@@ -399,6 +399,39 @@ data class OverlayRuntimeState(
     val activeNotice: OverlayNotice? = null
 )
 
+enum class FriendRequestMode(val label: String) {
+    MANUAL("手动同意"),
+    AUTO_ACCEPT("自动同意")
+}
+
+@Serializable
+data class FriendMonitorConfig(
+    val enabled: Boolean = false,
+    val mode: FriendRequestMode = FriendRequestMode.MANUAL,
+    val pollIntervalSeconds: Int = 15,
+    val notifyInOverlay: Boolean = true
+)
+
+data class RobloxFriendRequest(
+    val userId: Long,
+    val username: String,
+    val displayName: String,
+    val sentAt: String = "",
+    val originSource: String = ""
+)
+
+data class FriendMonitorState(
+    val active: Boolean = false,
+    val checking: Boolean = false,
+    val accountUserId: Long? = null,
+    val accountName: String? = null,
+    val accountDisplayName: String? = null,
+    val pendingRequests: List<RobloxFriendRequest> = emptyList(),
+    val autoAcceptedCount: Int = 0,
+    val lastError: String? = null,
+    val lastCheckedLabel: String? = null
+)
+
 enum class MainDestination(val label: String) {
     HOME("概览"),
     ENGINE("引擎"),

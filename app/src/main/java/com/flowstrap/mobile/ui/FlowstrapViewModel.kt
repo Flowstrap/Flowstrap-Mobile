@@ -22,6 +22,8 @@ import com.flowstrap.mobile.domain.model.FlagCategory
 import com.flowstrap.mobile.domain.model.FlagProfile
 import com.flowstrap.mobile.domain.model.FontOption
 import com.flowstrap.mobile.domain.model.FontScope
+import com.flowstrap.mobile.domain.model.FriendMonitorConfig
+import com.flowstrap.mobile.domain.model.FriendMonitorState
 import com.flowstrap.mobile.domain.model.GameFontConfig
 import com.flowstrap.mobile.domain.model.GraphicsApi
 import com.flowstrap.mobile.domain.model.HelperStatus
@@ -87,6 +89,8 @@ data class FlowstrapUiState(
     val modDownload: ModDownloadState? = null,
     val overlayConfig: OverlayConfig = OverlayConfig(),
     val overlayRuntime: OverlayRuntimeState = OverlayRuntimeState(),
+    val friendMonitorConfig: FriendMonitorConfig = FriendMonitorConfig(),
+    val friendMonitorState: FriendMonitorState = FriendMonitorState(),
     val themeConfig: ThemeConfig = ThemeConfig(),
     val currentTimePeriod: TimePeriod = TimePalette.currentPeriod(),
     val currentTimeSeed: TimeSeedColor = TimePalette.chooseColor(TimePalette.currentPeriod()),
@@ -157,6 +161,8 @@ class FlowstrapViewModel(
             modDownload = bridge.mods.downloadState.value,
             overlayConfig = bridge.overlay.config.value,
             overlayRuntime = bridge.overlay.runtimeState.value,
+            friendMonitorConfig = bridge.friendMonitor.config.value,
+            friendMonitorState = bridge.friendMonitor.state.value,
             themeConfig = bridge.theme.themeConfig.value,
             updateState = bridge.updates.updateState.value,
             hasDemoControls = bridge.demoControls != null
@@ -265,6 +271,16 @@ class FlowstrapViewModel(
         viewModelScope.launch {
             bridge.overlay.runtimeState.collect { rt ->
                 _uiState.update { it.copy(overlayRuntime = rt) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.friendMonitor.config.collect { cfg ->
+                _uiState.update { it.copy(friendMonitorConfig = cfg) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.friendMonitor.state.collect { st ->
+                _uiState.update { it.copy(friendMonitorState = st) }
             }
         }
         viewModelScope.launch {
@@ -873,6 +889,40 @@ class FlowstrapViewModel(
             subtitle = "FPS · Ping · 截图保存通知将在此呈现",
             badge = "M3E"
         )
+    }
+
+    // --- Friend Request Monitor (Root-only) ---
+
+    fun updateFriendMonitorConfig(transform: (FriendMonitorConfig) -> FriendMonitorConfig) {
+        val current = _uiState.value.friendMonitorConfig
+        val next = transform(current)
+        viewModelScope.launch {
+            val res = bridge.friendMonitor.updateConfig(next)
+            if (!res.success || next.enabled != current.enabled || next.mode != current.mode) {
+                postSnackbar(res.message)
+            }
+        }
+    }
+
+    fun refreshFriendRequestsNow() {
+        viewModelScope.launch {
+            val res = bridge.friendMonitor.refreshNow()
+            postSnackbar(res.message)
+        }
+    }
+
+    fun acceptFriendRequest(userId: Long) {
+        viewModelScope.launch {
+            val res = bridge.friendMonitor.acceptRequest(userId)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun declineFriendRequest(userId: Long) {
+        viewModelScope.launch {
+            val res = bridge.friendMonitor.declineRequest(userId)
+            postSnackbar(res.message)
+        }
     }
 
     // --- Demo Controls ---
