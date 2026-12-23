@@ -18,6 +18,10 @@ captures/
 # Rust / JNI (for logic agent)
 rust/target/
 
+# Promo / motion video sources (local only)
+/motion/
+/promo/
+
 # OS
 .DS_Store
 Thumbs.db

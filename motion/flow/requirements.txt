@@ -1,7 +1,0 @@
-# Tested with Python 3.12 / ffmpeg on Windows.
-skia-python==144.1
-numpy==2.5.5
-fonttools==4.69.1
-pillow==13.0.0
-av==19.1.0
-opencv-python-headless==5.1.0.95
