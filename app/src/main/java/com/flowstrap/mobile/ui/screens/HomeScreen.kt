@@ -255,12 +255,12 @@ fun HomeScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "快速直连体验",
+                            text = "快速直连",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "粘贴 Place ID 或 roblox.com/games/... 链接直接加入",
+                            text = "输入 Place ID 或 Roblox 链接",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -363,7 +363,6 @@ fun HomeScreen(
         item(key = "recent_header") {
             ExpressiveSectionHeader(
                 title = "最近游玩",
-                subtitle = "点击即可直接启动，星标可置顶到快捷栏",
                 trailing = {
                     if (state.recentExperiences.any { !it.pinned }) {
                         TextButton(onClick = { viewModel.clearRecentExperiences() }) {
@@ -378,8 +377,8 @@ fun HomeScreen(
             if (state.recentExperiences.isEmpty()) {
                 EmptyStateCard(
                     icon = Icons.Rounded.History,
-                    title = "暂无最近游玩记录",
-                    subtitle = "在上方输入 Place ID 或直接启动 Roblox 后，你的体验记录会展示在这里。"
+                    title = "暂无游玩记录",
+                    subtitle = "直连或启动体验后会显示在这里"
                 )
             } else {
                 ExpressiveListGroup(
@@ -527,7 +526,7 @@ private fun HeroLaunchCard(
                 )
                 if (state.hasUnsavedChanges) {
                     Text(
-                        text = "有未保存的引擎或 Flags 更改，点击启动时将自动同步",
+                        text = "有未保存更改，启动时自动同步",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )

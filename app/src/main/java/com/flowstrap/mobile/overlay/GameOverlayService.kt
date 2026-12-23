@@ -699,8 +699,8 @@ class GameOverlayService : Service() {
                             updateHudVisibility()
                             updateNotification(overlayConfig.touchThroughLocked)
                             bridge.overlay.postNotice(
-                                title = "已暂时隐藏叠加层",
-                                subtitle = "下滑通知栏或超级岛点击「显示叠加层」即可恢复",
+                                title = "已暂时隐藏",
+                                subtitle = "在通知栏或超级岛点「显示叠加层」恢复",
                                 badge = "隐藏"
                             )
                         },
@@ -834,8 +834,8 @@ class GameOverlayService : Service() {
 
                 if (enteredRoblox && cfg.showIslandNotices) {
                     overlay.postNotice(
-                        title = "Flowstrap 叠加层已就绪",
-                        subtitle = "轻触胶囊打开控制面板 · 拖动调整位置",
+                        title = "叠加层已就绪",
+                        subtitle = "轻触展开面板 · 拖动调整位置",
                         badge = target.shortName
                     )
                 }
@@ -936,14 +936,14 @@ class GameOverlayService : Service() {
         }
         val primaryIntent = if (hudPausedHidden) hidePending else lockPending
         val titleText = when {
-            hudPausedHidden -> "Flowstrap 叠加层已暂时隐藏"
-            touchLocked -> "Flowstrap 叠加层已锁定防误触"
-            else -> "Flowstrap 悬浮叠加层已启用"
+            hudPausedHidden -> "叠加层已隐藏"
+            touchLocked -> "叠加层已锁定"
+            else -> "悬浮叠加层运行中"
         }
         val bodyText = when {
-            hudPausedHidden -> "点此「显示叠加层」立即恢复悬浮胶囊"
-            touchLocked -> "点此「解除穿透」恢复悬浮胶囊触控"
-            else -> "进入 Roblox 时自动显示状态胶囊"
+            hudPausedHidden -> "点「显示叠加层」恢复"
+            touchLocked -> "点「解除穿透」恢复触控"
+            else -> "进入 Roblox 自动显示"
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -1012,8 +1012,8 @@ class GameOverlayService : Service() {
         }
         val notif = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Flowstrap 叠加层已关闭")
-            .setContentText("点击此通知或快捷开关磁贴即可重新开启，无需切回应用（左滑可清除）")
+            .setContentTitle("叠加层已关闭")
+            .setContentText("点击可重新开启，左滑清除")
             .setOngoing(false)
             .setAutoCancel(true)
             .setSilent(true)

@@ -49,20 +49,16 @@ internal class AndroidFlags(
                 val fpsStatus = syncResult.substringBefore('|')
                 val oemHint = syncResult.substringAfter('|', "")
                 val fpsHint = when {
-                    fpsStatus == "unreadable" ->
-                        " · 警告：SELinux 限制了普通应用读取 $TMP_FLAGS，请检查 Root/Shizuku 权限"
+                    fpsStatus == "unreadable" -> " · 临时配置不可读，请检查权限"
                     fpsStatus.startsWith("xml:") && fpsStatus != "xml:missing" && fpsStatus != "xml:failed" ->
-                        " · 已写入 FramerateCap=${fpsStatus.removePrefix("xml:")} 并重启目标进程"
-                    fpsStatus == "xml:failed" ->
-                        " · 已写入 ClientAppSettings，但 FramerateCap XML 校验失败"
-                    fpsStatus == "xml:missing" && engineConfig.fpsCap > 0 ->
-                        " · 已写入 FastFlags 与 VSync 解锁（打开一次 Roblox 后将同步 FramerateCap）"
-                    fpsStatus == "shell" && engineConfig.fpsCap > 0 ->
-                        " · 已写入 FastFlags 并解锁系统高刷"
-                    else -> " · 已重启目标进程以确保生效"
+                        " · FramerateCap=${fpsStatus.removePrefix("xml:")}"
+                    fpsStatus == "xml:failed" -> " · FramerateCap 写入失败"
+                    fpsStatus == "xml:missing" && engineConfig.fpsCap > 0 -> " · 首次启动 Roblox 后将同步帧率"
+                    fpsStatus == "shell" && engineConfig.fpsCap > 0 -> " · 已解锁系统高刷"
+                    else -> ""
                 }
                 val miuiHint = if (oemHint == "miui60" && engineConfig.fpsCap > 60) {
-                    " · 提示：HyperOS/MIUI 系统可能锁 60Hz，请在「显示与亮度→刷新率→自定义→高刷新率应用」中为 Roblox 开启高刷"
+                    " · 请在系统高刷新率应用中为 Roblox 开启高刷"
                 } else ""
                 "已同步至${target.shortName}$fpsHint$miuiHint$hint"
             }

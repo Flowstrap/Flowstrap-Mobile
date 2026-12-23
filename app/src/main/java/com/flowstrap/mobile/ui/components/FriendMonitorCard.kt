@@ -151,9 +151,9 @@ fun FriendMonitorHomeCard(
                             } else {
                                 append(
                                     if (config.mode == FriendRequestMode.AUTO_ACCEPT) {
-                                        "新好友请求将自动同意并通知"
+                                        "新请求自动通过"
                                     } else {
-                                        "收到新请求时弹出通知与叠加层提示"
+                                        "新请求弹出通知"
                                     }
                                 )
                             }
@@ -238,7 +238,7 @@ fun FriendMonitorStudioCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "实时好友通知监测",
+                            text = "实时好友监测",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -262,7 +262,7 @@ fun FriendMonitorStudioCard(
                         )
                     }
                     Text(
-                        text = "通过 Root 仅在内存中读取当前 Roblox 会话并监测官方好友请求接口，不会保存或记录凭据",
+                        text = "仅在内存读取当前会话，不保存凭据",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -280,8 +280,8 @@ fun FriendMonitorStudioCard(
             if (!isRoot) {
                 PrivilegeBanner(
                     mode = privilegeMode,
-                    title = "仅支持 Root 模式",
-                    subtitle = "实测 Shizuku（Shell UID 2000）无权读取 Roblox 私有会话目录。授权 Root 后即可实时监测并一键同意好友请求。",
+                    title = "仅支持 Root",
+                    subtitle = "Shizuku 无权读取 Roblox 会话，授权 Root 后可用",
                     actionLabel = "配置 Root",
                     onAction = onOpenHelperSetup
                 )
@@ -313,8 +313,8 @@ fun FriendMonitorStudioCard(
                                 text = when {
                                     state.accountDisplayName != null && state.accountName != null ->
                                         "${state.accountDisplayName} (@${state.accountName})"
-                                    config.enabled -> "等待读取当前 Roblox 账号"
-                                    else -> "开启开关或点击检查以识别当前登录账号"
+                                    config.enabled -> "正在识别当前账号"
+                                    else -> "开启或点击检查以识别账号"
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
@@ -375,7 +375,7 @@ fun FriendMonitorStudioCard(
                 // Handling mode selector: Manual vs Auto-accept
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "收到新请求时的处理方式",
+                        text = "处理方式",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -401,9 +401,9 @@ fun FriendMonitorStudioCard(
                     }
                     Text(
                         text = if (config.mode == FriendRequestMode.AUTO_ACCEPT) {
-                            "自动同意：新到达的好友请求将立即自动通过，并发送通知提示（开启前已积压的旧请求保留在下方供手动处理）"
+                            "新请求自动通过并通知，旧请求保留在下方"
                         } else {
-                            "手动同意：收到新请求时弹出通知与灵动岛，可在通知栏、超级岛或游戏内叠加层面板直接同意或拒绝"
+                            "新请求弹出通知，可在通知栏或叠加层直接处理"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -453,12 +453,12 @@ fun FriendMonitorStudioCard(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "同步推送到游戏内灵动岛",
+                            text = "灵动岛同步提醒",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "悬浮叠加层开启时，在 Roblox 顶部灵动岛同步展示好友通知",
+                            text = "叠加层开启时在游戏顶部提示",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

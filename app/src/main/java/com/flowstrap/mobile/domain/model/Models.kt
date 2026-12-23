@@ -94,10 +94,10 @@ enum class EnginePreset(
     val subtitle: String,
     val summaryChip: String
 ) {
-    BALANCED("balanced", "默认均衡", "跟随设备原生画质与稳定帧率", "均衡"),
-    BATTERY("battery", "省电流畅", "60 FPS · 低纹理 · 降低发热耗电", "60 FPS"),
-    COMPETITIVE("competitive", "高帧竞技", "120 FPS · 解锁系统限帧 · 关抗锯齿与草地", "120 FPS"),
-    HIGH_VISUAL("high_visual", "高清画质", "Future 光照 · 高纹理 · 4x MSAA", "高画质")
+    BALANCED("balanced", "默认均衡", "跟随系统画质与帧率", "均衡"),
+    BATTERY("battery", "省电流畅", "60 FPS · 低纹理 · 降发热", "60 FPS"),
+    COMPETITIVE("competitive", "高帧竞技", "120 FPS · 关抗锯齿与草地", "120 FPS"),
+    HIGH_VISUAL("high_visual", "高清画质", "Future 光照 · 4x MSAA", "高画质")
 }
 
 enum class GraphicsApi(val label: String, val flagValue: String) {
@@ -296,7 +296,7 @@ enum class AppUpdateChannel(
         label = "Daily",
         badgeZh = "每日构建版",
         ribbonEn = "DAILY BUILD",
-        description = "跟随主分支每次通过检查的构建，第一时间体验新界面与特性。",
+        description = "跟随主分支自动构建，抢先体验最新改动。",
         sealLobes = 12
     ),
     ALPHA(
@@ -304,7 +304,7 @@ enum class AppUpdateChannel(
         label = "Alpha",
         badgeZh = "预览测试版",
         ribbonEn = "ALPHA PREVIEW",
-        description = "按阶段打包的先行测试版本，适合尝鲜并反馈移动端兼容性。",
+        description = "阶段性测试版本，适合尝鲜。",
         sealLobes = 4
     ),
     STABLE(
@@ -312,7 +312,7 @@ enum class AppUpdateChannel(
         label = "Stable",
         badgeZh = "正式稳定版",
         ribbonEn = "STABLE RELEASE",
-        description = "经过完整验证的正式发布版本，日常游玩最稳定。",
+        description = "正式发布版本，日常使用最稳定。",
         sealLobes = 8
     )
 }

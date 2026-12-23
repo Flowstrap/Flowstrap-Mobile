@@ -91,10 +91,7 @@ fun EngineScreen(
     ) {
         // 1. 2x2 One-Click Performance Presets Grid
         item(key = "preset_header") {
-            ExpressiveSectionHeader(
-                title = "一键性能预设",
-                subtitle = "按设备散热与游玩场景快速切换帧率和画质组合"
-            )
+            ExpressiveSectionHeader(title = "性能预设")
         }
 
         item(key = "preset_grid") {
@@ -119,10 +116,7 @@ fun EngineScreen(
 
         // 2. Frame Rate Cap Card
         item(key = "fps_header") {
-            ExpressiveSectionHeader(
-                title = "帧率与高刷控制",
-                subtitle = "自定义渲染帧率上限，并管理 Android 系统默认限帧"
-            )
+            ExpressiveSectionHeader(title = "帧率与高刷")
         }
 
         item(key = "fps_card") {
@@ -142,12 +136,12 @@ fun EngineScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "目标帧率上限",
+                                text = "帧率上限",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "设为「默认」则遵循游戏与系统原生策略",
+                                text = "默认跟随系统策略",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -221,12 +215,12 @@ fun EngineScreen(
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
-                                text = "解除系统默认 60Hz 限帧",
+                                text = "解除系统 60Hz 限帧",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "同步写入 GlobalBasicSettings_13.xml (FramerateCap)、关闭 Android 15 默认游戏 60Hz 限帧并切至性能模式",
+                                text = "写入 FramerateCap 并切至性能模式",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -244,8 +238,8 @@ fun EngineScreen(
                     if (!state.helperStatus.mode.canUnlockRefreshRate) {
                         PrivilegeBanner(
                             mode = state.helperStatus.mode,
-                            title = "需要权限助手以解除 60Hz 限帧",
-                            subtitle = "当前为「${state.helperStatus.mode.shortLabel}」，配置 Shizuku、ADB 助手或 Root 后即可生效。",
+                            title = "需要权限助手",
+                            subtitle = "连接 Shizuku、ADB 或 Root 后可解除 60Hz 限帧",
                             actionLabel = "去配置",
                             onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                         )
@@ -256,10 +250,7 @@ fun EngineScreen(
 
         // 3. Graphics & Rendering ExpressiveListGroup
         item(key = "graphics_header") {
-            ExpressiveSectionHeader(
-                title = "图形与渲染",
-                subtitle = "底层图形管线、光照、纹理与抗锯齿精细调节"
-            )
+            ExpressiveSectionHeader(title = "图形与渲染")
         }
 
         item(key = "graphics_group") {
@@ -268,8 +259,8 @@ fun EngineScreen(
                     // Allowlist info banner strip
                     { shape ->
                         ExpressiveListItem(
-                            title = "官方 Allowlist 兼容模式",
-                            subtitle = "引擎设置会与所选方案合并，同名项以方案为准。部分帧率和光照选项不在允许列表，游戏可能忽略。",
+                            title = "Allowlist 兼容模式",
+                            subtitle = "与当前方案合并，非允许列表项可能被游戏忽略",
                             shape = shape,
                             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
                             leading = {
@@ -293,8 +284,8 @@ fun EngineScreen(
                     // Graphics API selector chips
                     { shape ->
                         SelectorGroupItem(
-                            title = "图形接口 (Graphics API)",
-                            subtitle = "Vulkan 在多数现代 Android 设备上具备更低绘制开销",
+                            title = "图形接口",
+                            subtitle = "现代设备推荐 Vulkan",
                             shape = shape
                         ) {
                             FlowRow(
@@ -316,8 +307,8 @@ fun EngineScreen(
                     // Lighting Technology selector chips
                     { shape ->
                         SelectorGroupItem(
-                            title = "光照技术 (Lighting Technology)",
-                            subtitle = "Voxel 性能开销最低，Future 提供更精细的动态光影",
+                            title = "光照技术",
+                            subtitle = "Voxel 更省性能，Future 观感更精细",
                             shape = shape
                         ) {
                             FlowRow(
@@ -341,8 +332,8 @@ fun EngineScreen(
                     // Texture Quality selector chips
                     { shape ->
                         SelectorGroupItem(
-                            title = "纹理质量 (Texture Quality)",
-                            subtitle = "调低纹理等级可减少显存占用与场景加载掉帧",
+                            title = "纹理质量",
+                            subtitle = "调低可减少显存占用与掉帧",
                             shape = shape
                         ) {
                             FlowRow(
@@ -366,8 +357,8 @@ fun EngineScreen(
                     // MSAA selector chips
                     { shape ->
                         SelectorGroupItem(
-                            title = "多重采样抗锯齿 (MSAA)",
-                            subtitle = "高分屏移动端关闭或保持自动通常能获得更稳帧率",
+                            title = "抗锯齿 (MSAA)",
+                            subtitle = "关闭或自动可获得更稳帧率",
                             shape = shape
                         ) {
                             FlowRow(
@@ -390,7 +381,7 @@ fun EngineScreen(
                     { shape ->
                         ExpressiveListItem(
                             title = "简化草地",
-                            subtitle = "缩短地形草丛渲染距离（FRMMinGrassDistance），减少 GPU 负担",
+                            subtitle = "缩短草丛渲染距离",
                             shape = shape,
                             leading = {
                                 Icon(
@@ -419,8 +410,8 @@ fun EngineScreen(
                     // greySky
                     { shape ->
                         ExpressiveListItem(
-                            title = "纯净灰色天空",
-                            subtitle = "替换天空盒为纯灰背景（FFlagDebugSkyGray），竞技视野更干净",
+                            title = "纯灰天空",
+                            subtitle = "替换天空盒为纯灰背景",
                             shape = shape,
                             leading = {
                                 Icon(
@@ -446,7 +437,7 @@ fun EngineScreen(
                     { shape ->
                         ExpressiveListItem(
                             title = "禁用阴影",
-                            subtitle = "关闭实时全局阴影投射，降低发热并稳定复杂场景帧率",
+                            subtitle = "关闭实时阴影，降低发热",
                             shape = shape,
                             leading = {
                                 Icon(
@@ -477,10 +468,7 @@ fun EngineScreen(
         }
         // 5. Floating Game Overlay Studio (Desktop-aligned)
         item(key = "overlay_header") {
-            ExpressiveSectionHeader(
-                title = "游戏悬浮叠加层",
-                subtitle = "对标桌面端状态胶囊、灵动岛通知与游戏内快捷控制面板"
-            )
+            ExpressiveSectionHeader(title = "悬浮叠加层")
         }
 
         item(key = "overlay_studio") {
@@ -499,10 +487,7 @@ fun EngineScreen(
 
         // 6. Real-time Friend Request Monitor (Root-only)
         item(key = "friend_monitor_header") {
-            ExpressiveSectionHeader(
-                title = "好友通知监测",
-                subtitle = "实时捕获游戏账号收到的好友请求，支持自动同意或手动处理（仅 Root）"
-            )
+            ExpressiveSectionHeader(title = "好友通知监测")
         }
 
         item(key = "friend_monitor_studio") {

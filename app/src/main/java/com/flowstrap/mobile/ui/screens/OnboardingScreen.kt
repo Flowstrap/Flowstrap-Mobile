@@ -261,10 +261,10 @@ fun OnboardingScreen(
 private fun WelcomeStep() {
     val highlights = remember {
         listOf(
-            Triple(Icons.Rounded.Speed, "高帧引擎", "一键切换竞技、省电与高清画质预设，支持解除系统 60Hz 限帧"),
-            Triple(Icons.Rounded.Tune, "FastFlags 同步", "内置官方 Allowlist 标识、多套配置方案与 JSON 快速导入导出"),
-            Triple(Icons.Rounded.Extension, "Mods 与字体", "轻松管理社区模组包、经典 Oof 音效、准星指针与游戏字体"),
-            Triple(Icons.Rounded.Palette, "莫奈动态取色", "支持 Android 壁纸取色与六时段调色板，界面随时间自然流转")
+            Triple(Icons.Rounded.Speed, "高帧引擎", "性能预设与 60Hz 限帧解锁"),
+            Triple(Icons.Rounded.Tune, "FastFlags", "多方案切换与 JSON 导入导出"),
+            Triple(Icons.Rounded.Extension, "Mods 与字体", "社区模组、音效、光标与字体"),
+            Triple(Icons.Rounded.Palette, "莫奈配色", "壁纸取色、时段配色与自定义主色")
         )
     }
 
@@ -300,7 +300,7 @@ private fun WelcomeStep() {
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "为 Android 打造的 Roblox 现代启动器与画质调校中心",
+            text = "Roblox Android 启动器",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -357,12 +357,12 @@ private fun ClientDetectStep(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "检测 Roblox 客户端",
+                text = "选择目标客户端",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "选择默认启动与写入配置的目标客户端，支持官方国际版与越南服 VNG。",
+                text = "支持国际版与 VNG 越南服",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -517,7 +517,7 @@ private fun ClientDetectStep(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "设备尚未检测到该版本，可先前往商店下载",
+                                text = "未安装，可前往商店下载",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
@@ -568,12 +568,12 @@ private fun HelperSetupStep(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "配置权限助手",
+                text = "权限助手",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Android 沙盒限制了直接读写 Roblox 内部目录。按设备条件选择对应权限层级，也可稍后在首页随时配置。",
+                text = "按需选择权限等级，也可稍后配置",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -652,12 +652,12 @@ private fun HelperSetupStep(
         // Action Card 1: Shizuku
         HelperActionCard(
             icon = Icons.Rounded.Security,
-            title = "使用 Shizuku 授权",
+            title = "Shizuku 授权",
             subtitle = when {
-                state.helperStatus.mode == PrivilegeMode.SHIZUKU -> "Shizuku 助手已就绪，可直接同步 FastFlags 与解除 60Hz 限帧"
-                state.helperStatus.shizukuRunning -> "检测到 Shizuku 正在运行，点击一键完成授权"
-                state.helperStatus.shizukuInstalled -> "已安装 Shizuku，请先启动 Shizuku 服务后再授权"
-                else -> "推荐免 Root 方案：通过 Shizuku Binder 启动本地权限助手"
+                state.helperStatus.mode == PrivilegeMode.SHIZUKU -> "已连接，可同步 FastFlags 与解除 60Hz"
+                state.helperStatus.shizukuRunning -> "运行中，点击授权"
+                state.helperStatus.shizukuInstalled -> "已安装，请先启动 Shizuku"
+                else -> "免 Root 同步 FastFlags 与解锁高刷"
             },
             actionLabel = if (state.helperStatus.mode == PrivilegeMode.SHIZUKU) "已连接" else "授权 Shizuku",
             highlighted = state.helperStatus.mode == PrivilegeMode.SHIZUKU,
@@ -698,12 +698,12 @@ private fun HelperSetupStep(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "验证无线调试 ADB 助手",
+                            text = "ADB 助手",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "在电脑或无线调试终端执行下方命令启动助手，然后点击验证",
+                            text = "运行下方命令后点击验证",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -765,13 +765,13 @@ private fun HelperSetupStep(
         // Action Card 3: Root
         HelperActionCard(
             icon = Icons.Rounded.AdminPanelSettings,
-            title = "检测 Root (Magisk / KernelSU / APatch)",
+            title = "Root 权限",
             subtitle = if (state.helperStatus.rootProvider != null) {
-                "已检测到 ${state.helperStatus.rootProvider}，支持完整 FastFlags、高刷解限与 Mods / 字体注入"
+                "已连接 ${state.helperStatus.rootProvider}，全部功能可用"
             } else {
-                "完整能力层级：支持写入受保护目录、注入自定义字体与资源模组"
+                "支持 Mods、字体、好友监测及完整同步"
             },
-            actionLabel = if (state.helperStatus.mode == PrivilegeMode.ROOT) "Root 已就绪" else "检测 Root 权限",
+            actionLabel = if (state.helperStatus.mode == PrivilegeMode.ROOT) "已授权" else "检测 Root",
             highlighted = state.helperStatus.mode == PrivilegeMode.ROOT,
             onAction = { viewModel.detectRootAccess() }
         )
@@ -913,12 +913,12 @@ private fun ThemeReadyStep(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "初始配色与就绪",
+                text = "初始配色",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "选择你喜欢的莫奈取色来源与明暗主题，随时可在「外观」页微调色板风格。",
+                text = "随时可在「外观」页修改",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -965,7 +965,7 @@ private fun ThemeReadyStep(
                 when (theme.seedMode) {
                     ThemeSeedMode.WALLPAPER -> {
                         Text(
-                            text = "自动提取 Android 系统壁纸主色并生成 Material 3 Expressive 调色板。",
+                            text = "跟随系统壁纸生成莫奈配色",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

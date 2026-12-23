@@ -516,12 +516,12 @@ private fun TargetAppSheetContent(
         ) {
             Column {
                 Text(
-                    text = "选择目标 Roblox 客户端",
+                    text = "目标客户端",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "支持国际版与 VNG 越南服双端切换",
+                    text = "切换国际版或 VNG",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -596,9 +596,9 @@ private fun TargetAppSheetContent(
                         )
                         Text(
                             text = if (installed) {
-                                "版本 ${info?.versionName ?: "未知"} (${info?.versionCode ?: 0}) · ${info?.abi ?: "arm64-v8a"}"
+                                "v${info?.versionName ?: "未知"} · ${info?.abi ?: "arm64-v8a"}"
                             } else {
-                                "未检测到安装 · 可前往应用商店获取"
+                                "未安装"
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = if (installed) {
@@ -655,12 +655,12 @@ private fun HelperSetupSheetContent(
         ) {
             Column {
                 Text(
-                    text = "特权助手配置",
+                    text = "权限助手",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "用于同步 FastFlags、解锁 60Hz 限帧与应用 Mods",
+                    text = "同步 Flags、解锁高刷与应用 Mods",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -700,17 +700,17 @@ private fun HelperSetupSheetContent(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Shizuku 授权（推荐免 Root）",
+                        text = "Shizuku（免 Root）",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 Text(
                     text = when {
-                        helper.shizukuAuthorized -> "Shizuku 已授权，可连接用户服务。"
-                        helper.shizukuRunning -> "Shizuku 正在运行，尚未授权。"
-                        helper.shizukuInstalled -> "已安装，请先启动 Shizuku 服务。"
-                        else -> "未安装 Shizuku，也可使用下方的 ADB 方式。"
+                        helper.shizukuAuthorized -> "已授权，可直接连接"
+                        helper.shizukuRunning -> "运行中，等待授权"
+                        helper.shizukuInstalled -> "请先启动 Shizuku"
+                        else -> "未安装 Shizuku，可改用 ADB"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -719,7 +719,7 @@ private fun HelperSetupSheetContent(
                     onClick = onShizukuAuth,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("请求 Shizuku 授权并连接")
+                    Text("连接 Shizuku")
                 }
             }
         }
@@ -744,7 +744,7 @@ private fun HelperSetupSheetContent(
                         tint = MaterialTheme.colorScheme.secondary
                     )
                     Text(
-                        text = "ADB 无线调试 / 电脑端助手",
+                        text = "ADB 助手",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -812,13 +812,13 @@ private fun HelperSetupSheetContent(
                         tint = MaterialTheme.colorScheme.tertiary
                     )
                     Text(
-                        text = "Root 完整权限（Magisk / KernelSU / APatch）",
+                        text = "Root（完整权限）",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 Text(
-                    text = "解锁全部能力：FastFlags 同步、高刷解锁、本地 Mod 覆盖与游戏内自定义字体替换。",
+                    text = "支持 Flags 同步、高刷、Mods、字体与好友监测",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -832,7 +832,7 @@ private fun HelperSetupSheetContent(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("检测并申请 Root 权限")
+                    Text("申请 Root")
                 }
             }
         }
@@ -848,7 +848,7 @@ private fun HelperSetupSheetContent(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("断开助手并回到基础模式")
+                Text("断开助手")
             }
         }
     }
@@ -975,7 +975,7 @@ private fun JsonEditorSheetContent(
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "支持标准 JSON 对象格式，应用后将覆盖当前方案的 FastFlags 列表。",
+            text = "应用后将覆盖当前方案",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

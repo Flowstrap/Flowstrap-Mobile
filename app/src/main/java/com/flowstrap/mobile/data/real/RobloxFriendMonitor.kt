@@ -201,9 +201,9 @@ internal object RobloxFriendsApi {
         return when (res.code) {
             200 -> parseAuthenticatedUser(res.body)
             401 -> throw SessionExpiredException()
-            403 -> throw RobloxApiException(403, "访问 Roblox 接口被拒绝 (HTTP 403)，请确认网络或加速节点可正常访问 Roblox")
+            403 -> throw RobloxApiException(403, "请求被拒绝 (403)，请检查网络或代理")
             429 -> throw RateLimitException()
-            else -> throw RobloxApiException(res.code, "获取 Roblox 账号信息失败 (HTTP ${res.code})")
+            else -> throw RobloxApiException(res.code, "获取账号失败 (HTTP ${res.code})")
         }
     }
 
@@ -217,9 +217,9 @@ internal object RobloxFriendsApi {
         return when (res.code) {
             200 -> parseFriendRequests(res.body)
             401 -> throw SessionExpiredException()
-            403 -> throw RobloxApiException(403, "访问 Roblox 好友接口被拒绝 (HTTP 403)，请确认网络或加速节点可正常访问 Roblox")
+            403 -> throw RobloxApiException(403, "请求被拒绝 (403)，请检查网络或代理")
             429 -> throw RateLimitException()
-            else -> throw RobloxApiException(res.code, "读取好友请求列表失败 (HTTP ${res.code})")
+            else -> throw RobloxApiException(res.code, "获取好友请求失败 (HTTP ${res.code})")
         }
     }
 
@@ -612,29 +612,26 @@ internal class AndroidFriendMonitor(
     override suspend fun updateConfig(config: FriendMonitorConfig): OpResult {
         val clamped = config.copy(pollIntervalSeconds = config.pollIntervalSeconds.coerceIn(5, 120))
         if (clamped.enabled && !isRootReady()) {
-            return OpResult(
-                false,
-                "好友通知监测仅支持 Root 模式（实测 Shizuku 无权读取 Roblox 私有会话数据）"
-            )
+            return OpResult(false, "好友监测仅支持 Root 模式")
         }
         prefs.update { it.copy(friendMonitor = clamped) }
         return OpResult(
             true,
-            if (clamped.enabled) "已开启好友通知监测（${clamped.mode.label}）" else "已关闭好友通知监测"
+            if (clamped.enabled) "已开启好友监测（${clamped.mode.label}）" else "已关闭好友监测"
         )
     }
 
     override suspend fun refreshNow(): OpResult {
         if (!isRootReady()) {
-            return OpResult(false, "需要 Root 权限才能读取 Roblox 会话并检测好友请求")
+            return OpResult(false, "需要 Root 权限")
         }
         val outcome = runSinglePoll(forceRefreshCookie = true)
         return if (outcome.success) {
             val count = _state.value.pendingRequests.size
             val acct = _state.value.accountName?.let { "@$it" } ?: "当前账号"
-            OpResult(true, "已检查 $acct：当前有 $count 条待处理好友请求")
+            OpResult(true, "$acct · $count 条待处理请求")
         } else {
-            OpResult(false, outcome.errorMessage ?: "检查好友请求失败")
+            OpResult(false, outcome.errorMessage ?: "检查失败")
         }
     }
 
@@ -682,7 +679,7 @@ internal class AndroidFriendMonitor(
     private suspend fun <T> executeWithValidCookie(block: (String) -> T): T {
         val target = prefs.current.target
         var cookie = cachedCookie ?: RootRobloxSessionExtractor.extractSecurityCookie(context, target)
-            ?: throw IllegalStateException("未检测到 Roblox 登录会话，请先在 Roblox 客户端中登录账号")
+            ?: throw IllegalStateException("未检测到登录会话，请先打开 Roblox 登录")
         cachedCookie = cookie
         return try {
             block(cookie)
@@ -690,7 +687,7 @@ internal class AndroidFriendMonitor(
             cachedCookie = null
             RobloxFriendsApi.clearCsrfToken()
             cookie = RootRobloxSessionExtractor.extractSecurityCookie(context, target)
-                ?: throw SessionExpiredException("Roblox 登录会话已过期，请重新打开 Roblox 刷新登录")
+                ?: throw SessionExpiredException("登录会话已过期，请重新打开 Roblox")
             cachedCookie = cookie
             block(cookie)
         }

@@ -118,17 +118,17 @@ fun FastFlagsScreen(
             if (state.helperStatus.mode.canSyncFlags) {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "FastFlags 同步已就绪",
-                    subtitle = "保存时写入 $syncPath。游戏是否读取由客户端版本决定。",
-                    actionLabel = "助手状态",
+                    title = "同步已就绪",
+                    subtitle = "保存时写入 $syncPath",
+                    actionLabel = "状态",
                     onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                 )
             } else {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "尚未连接特权助手",
-                    subtitle = "当前可自由编辑并保存配置方案；写入 /data/local/tmp/ClientAppSettings.json 需连接 Shizuku、ADB 助手或 Root。",
-                    actionLabel = "配置助手",
+                    title = "未连接权限助手",
+                    subtitle = "同步配置到 Roblox 需连接 Shizuku、ADB 或 Root",
+                    actionLabel = "配置",
                     onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                 )
             }
@@ -209,8 +209,8 @@ fun FastFlagsScreen(
         item(key = "quick_presets") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExpressiveSectionHeader(
-                    title = "快捷 Allowlist 预设",
-                    subtitle = "点击即可一键开启或移除允许列表内的高频项"
+                    title = "快捷预设",
+                    subtitle = "常用 Allowlist 项"
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -286,8 +286,8 @@ fun FastFlagsScreen(
                             OutlinedTextField(
                                 value = quickAddKey,
                                 onValueChange = { quickAddKey = it },
-                                label = { Text("Flag 键名（Key）") },
-                                placeholder = { Text("例如 DFIntTaskSchedulerTargetFps") },
+                                label = { Text("键名") },
+                                placeholder = { Text("DFIntTaskSchedulerTargetFps") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp)
@@ -295,8 +295,8 @@ fun FastFlagsScreen(
                             OutlinedTextField(
                                 value = quickAddValue,
                                 onValueChange = { quickAddValue = it },
-                                label = { Text("Flag 值（Value）") },
-                                placeholder = { Text("例如 True / 120") },
+                                label = { Text("值") },
+                                placeholder = { Text("True / 120") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp)
@@ -344,7 +344,7 @@ fun FastFlagsScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("搜索 Flag 键名、值或说明...") },
+                    placeholder = { Text("搜索 Flag") },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.Search,
@@ -384,11 +384,11 @@ fun FastFlagsScreen(
                 val isFiltered = searchQuery.isNotBlank() || selectedCategory != FlagCategory.ALL
                 EmptyStateCard(
                     icon = Icons.Rounded.Flag,
-                    title = if (isFiltered) "没有匹配的 FastFlags" else "当前方案暂无 FastFlags",
+                    title = if (isFiltered) "无匹配项" else "暂无 FastFlags",
                     subtitle = if (isFiltered) {
-                        "尝试清空搜索词或切换回「全部」分类查看所有条目。"
+                        "请清除搜索词或切换分类"
                     } else {
-                        "可从上方一键开启 Allowlist 预设，或通过快速添加 / JSON 编辑器导入。"
+                        "可从上方开启预设或手动添加"
                     },
                     actionLabel = if (isFiltered) "重置筛选" else "快速添加",
                     onAction = {

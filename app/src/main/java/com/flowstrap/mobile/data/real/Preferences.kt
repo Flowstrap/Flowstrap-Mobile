@@ -121,6 +121,6 @@ internal class Preferences(context: Context) : ThemePreferencesStore, ConfigBack
     override suspend fun importFullBackupJson(rawJson: String) = operation {
         val data = Settings.decode(rawJson)
         update { data }
-        "已恢复本地配置；Mod 和字体文件需单独导入，特权设置需重新同步"
+        "已恢复配置（Mod 与字体需单独导入）"
     }
 }

@@ -45,9 +45,9 @@ internal class AndroidOverlay(
                 Uri.parse("package:${context.packageName}")
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
-            OpResult(true, "请在系统设置中允许 Flowstrap 显示在其他应用上层")
+            OpResult(true, "请授予悬浮窗权限")
         }.getOrElse { e ->
-            OpResult(false, "无法打开悬浮窗权限页面：${e.message ?: "请手动前往系统设置开启"}")
+            OpResult(false, "无法打开权限页：${e.message ?: "请手动前往系统设置"}")
         }
     }
 
@@ -68,7 +68,7 @@ internal class AndroidOverlay(
         val granted = refreshPermission()
         if (!granted) {
             openOverlayPermissionSettings()
-            return OpResult(false, "请先授予「显示在其他应用上层」悬浮窗权限")
+            return OpResult(false, "请先授予悬浮窗权限")
         }
         // Always start interactive so restarting the overlay never leaves the user trapped in touch-through lock.
         prefs.update { it.copy(overlay = it.overlay.copy(enabled = true, touchThroughLocked = false)) }
@@ -100,12 +100,12 @@ internal class AndroidOverlay(
         if (runtime.value.running) {
             GameOverlayService.syncConfig(context)
             postNotice(
-                title = if (locked) "已锁定防误触" else "已恢复触控交互",
-                subtitle = if (locked) "可在通知栏点击解锁或关闭" else "点击胶囊可展开游戏控制面板",
+                title = if (locked) "已锁定防误触" else "已恢复触控",
+                subtitle = if (locked) "可在通知栏或超级岛解锁" else "轻触胶囊展开面板",
                 badge = if (locked) "穿透" else "交互"
             )
         }
-        return OpResult(true, if (locked) "已开启防误触锁定（触摸穿透）" else "已解除防误触锁定")
+        return OpResult(true, if (locked) "已开启防误触锁定" else "已解除防误触锁定")
     }
 
     override fun postNotice(title: String, subtitle: String, badge: String, isAlert: Boolean) {

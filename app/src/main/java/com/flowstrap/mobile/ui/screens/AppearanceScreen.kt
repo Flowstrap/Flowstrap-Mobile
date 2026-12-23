@@ -117,10 +117,7 @@ fun AppearanceScreen(
         // 1. Monet Dynamic Color Section
         item(key = "monet_section") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ExpressiveSectionHeader(
-                    title = "莫奈动态取色",
-                    subtitle = "Material 3 Expressive 色彩与动效偏好"
-                )
+                ExpressiveSectionHeader(title = "莫奈取色")
 
                 // 3-way ThemeSeedMode selector
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -156,7 +153,7 @@ fun AppearanceScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "当前系统低于 Android 12，壁纸取色将自动回退至「时段」莫奈色板。",
+                                text = "低于 Android 12，壁纸取色将回退为时段配色",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
@@ -461,12 +458,12 @@ fun AppearanceScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Expressive 弹性动效",
+                                    text = "弹性动效",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "为切换、卡片与浮层启用弹簧过渡",
+                                    text = "页面切换与浮层使用弹簧过渡",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -527,10 +524,7 @@ fun AppearanceScreen(
         item(key = "updates_section") {
             val upd = state.updateState
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ExpressiveSectionHeader(
-                    title = "启动器更新",
-                    subtitle = "切换构建通道并获取最新移动端版本"
-                )
+                ExpressiveSectionHeader(title = "启动器更新")
 
                 MonetReleaseBanner(
                     channel = upd.channel,
@@ -671,15 +665,12 @@ fun AppearanceScreen(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ExpressiveSectionHeader(
-                    title = "设备与权限",
-                    subtitle = "管理目标客户端、特权助手与首次引导"
-                )
+                ExpressiveSectionHeader(title = "设备与权限")
                 ExpressiveListGroup(
                     items = listOf(
                         { shape ->
                             ExpressiveListItem(
-                                title = "目标 Roblox 客户端",
+                                title = "目标客户端",
                                 subtitle = targetSubtitle,
                                 shape = shape,
                                 leading = {
@@ -700,7 +691,7 @@ fun AppearanceScreen(
                         },
                         { shape ->
                             ExpressiveListItem(
-                                title = "特权助手与权限管理",
+                                title = "权限助手",
                                 subtitle = helperSubtitle,
                                 shape = shape,
                                 leading = {
@@ -721,8 +712,8 @@ fun AppearanceScreen(
                         },
                         { shape ->
                             ExpressiveListItem(
-                                title = "重新打开首次引导",
-                                subtitle = "再次浏览客户端检测与 Shizuku / Root 向导",
+                                title = "重新打开引导",
+                                subtitle = "客户端与权限设置向导",
                                 shape = shape,
                                 leading = {
                                     Icon(
@@ -749,8 +740,8 @@ fun AppearanceScreen(
         item(key = "backup_and_debug") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ExpressiveSectionHeader(
-                    title = "备份与调试",
-                    subtitle = if (state.hasUnsavedChanges) "请先保存或重置修改" else "JSON 备份包含配置和最近游玩，不包含 Mod 与字体文件"
+                    title = "备份",
+                    subtitle = if (state.hasUnsavedChanges) "请先保存或重置修改" else "不含 Mod 与字体文件"
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),

@@ -136,8 +136,8 @@ fun ModsScreen(
                 if (!state.helperStatus.mode.canApplyMods) {
                     PrivilegeBanner(
                         mode = state.helperStatus.mode,
-                        title = "应用 Mods 与字体需要 Root 权限",
-                        subtitle = "你现在就可以自由下载、导入并管理本地 Mod 包与字体预设；将资源实际写入 Roblox 客户端需授权 Root（Magisk / KernelSU / APatch）。",
+                        title = "应用 Mods 需要 Root",
+                        subtitle = "下载与管理无需 Root，写入游戏需授权 Root",
                         actionLabel = "配置 Root",
                         onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                     )
@@ -145,9 +145,9 @@ fun ModsScreen(
                     val provider = state.helperStatus.rootProvider ?: "Root"
                     PrivilegeBanner(
                         mode = state.helperStatus.mode,
-                        title = "$provider 已授权 · 仅替换独立资源文件",
-                        subtitle = "当前已启用 ${state.enabledModsCount} 个 Mod 包，字体：${state.fontConfig.selectedFont.label}。",
-                        actionLabel = "权限详情",
+                        title = "$provider 已就绪",
+                        subtitle = "已启用 ${state.enabledModsCount} 个 Mod · ${state.fontConfig.selectedFont.label}",
+                        actionLabel = "权限",
                         onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                     )
                     Row(
@@ -213,7 +213,7 @@ fun ModsScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("搜索社区 Mod、作者或分类...") },
+                        placeholder = { Text("搜索 Mod 或作者") },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Rounded.Search,
@@ -252,8 +252,8 @@ fun ModsScreen(
                 item(key = "catalog_empty") {
                     EmptyStateCard(
                         icon = Icons.Rounded.Extension,
-                        title = if (state.catalogError != null) "无法加载社区清单" else "没有找到匹配的社区 Mod",
-                        subtitle = state.catalogError ?: "可以清除筛选条件，或切换到「已安装与字体」导入本地资源包。",
+                        title = if (state.catalogError != null) "加载失败" else "无匹配 Mod",
+                        subtitle = state.catalogError ?: "可清除筛选，或切换标签导入本地压缩包",
                         actionLabel = if (state.catalogError != null) "重试" else "重置筛选",
                         onAction = {
                             if (state.catalogError != null) viewModel.refreshCatalog()
@@ -301,8 +301,8 @@ fun ModsScreen(
                     if (state.localMods.isEmpty()) {
                         EmptyStateCard(
                             icon = Icons.Rounded.Extension,
-                            title = "暂未安装本地 Mod",
-                            subtitle = "可从「发现社区」下载精选资源包，或直接导入本地 .zip / .7z Mod 包。",
+                            title = "暂无本地 Mod",
+                            subtitle = "可从社区下载，或导入本地 .zip / .7z 包",
                             actionLabel = "选择压缩包",
                             onAction = pickPack
                         )
@@ -364,10 +364,7 @@ fun ModsScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        ExpressiveSectionHeader(
-                            title = "快捷自定义",
-                            subtitle = "一键替换经典音效与指针外观"
-                        )
+                        ExpressiveSectionHeader(title = "音效与光标")
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -464,10 +461,7 @@ fun ModsScreen(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ExpressiveSectionHeader(
-                        title = "游戏字体",
-                        subtitle = "选择字库与生效范围，下方提供实时排版预览"
-                    )
+                    ExpressiveSectionHeader(title = "游戏字体")
 
                     // Scope segmented selector
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {

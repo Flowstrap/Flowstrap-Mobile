@@ -36,9 +36,9 @@ internal object HyperOsIsland {
             else -> fpsLabel ?: "叠加层"
         }
         val contentText = when {
-            hudHidden -> "悬浮胶囊已暂时隐藏 · 点击立即恢复显示"
-            touchLocked -> "防误触穿透已开启 · 点击解除锁定"
-            else -> "悬浮叠加层运行中 · 轻触游戏内胶囊展开面板"
+            hudHidden -> "已隐藏 · 点击恢复显示"
+            touchLocked -> "防误触已锁定 · 点击解除"
+            else -> "轻触胶囊展开控制面板"
         }
         val actionLabel = when {
             hudHidden -> "显示叠加层"
@@ -170,9 +170,9 @@ internal object HyperOsIsland {
         val title = if (autoAccepted) "已自动同意好友" else "新的好友请求"
         val shortChip = if (autoAccepted) "已同意" else "好友请求"
         val content = if (autoAccepted) {
-            "$displayName (@$username) 已加入你的好友列表"
+            "$displayName (@$username) 已成为好友"
         } else {
-            "$displayName (@$username) 请求添加你为好友"
+            "$displayName (@$username) 请求加为好友"
         }
         return buildJsonObject {
             putJsonObject("param_v2") {

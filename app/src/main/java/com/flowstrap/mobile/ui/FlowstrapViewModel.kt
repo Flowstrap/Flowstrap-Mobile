@@ -375,14 +375,14 @@ class FlowstrapViewModel(
     fun refreshInstalledApps() {
         viewModelScope.launch {
             bridge.robloxTarget.refreshInstalledApps()
-            postSnackbar("已刷新已安装的 Roblox 客户端列表")
+            postSnackbar("已刷新客户端列表")
         }
     }
 
     fun selectTarget(target: RobloxTarget) {
         viewModelScope.launch {
             bridge.robloxTarget.selectTarget(target)
-            postSnackbar("目标客户端已切换为 ${target.displayName}")
+            postSnackbar("已切换至 ${target.displayName}")
         }
     }
 
@@ -411,7 +411,7 @@ class FlowstrapViewModel(
     fun clearRecentExperiences() {
         viewModelScope.launch {
             bridge.robloxTarget.clearRecentExperiences()
-            postSnackbar("已清理未收藏的最近游玩记录")
+            postSnackbar("已清空未收藏记录")
         }
     }
 
@@ -631,7 +631,7 @@ class FlowstrapViewModel(
                 engineDraft = ClientSettings.deriveEngineFromFlags(state.engineDraft, flags)
             )
         }
-        postSnackbar("已导入草稿 ${flags.size} 项，${flags.count { !it.allowlisted }} 项可能被忽略。保存后生效")
+        postSnackbar("已导入 ${flags.size} 项，保存后生效")
     }
 
     fun applyJsonEditorDraft() = task { replaceDraft(_uiState.value.jsonEditorDraft) }
@@ -804,7 +804,7 @@ class FlowstrapViewModel(
     fun useCurrentTimeSeedAsFixed() {
         val hex = _uiState.value.currentTimeSeed.hex
         setFixedSeedHex(hex)
-        postSnackbar("已将「${_uiState.value.currentTimeSeed.name}」设为固定莫奈主色")
+        postSnackbar("已将「${_uiState.value.currentTimeSeed.name}」设为固定主色")
     }
 
     // --- Updates & Backup ---
@@ -885,8 +885,8 @@ class FlowstrapViewModel(
 
     fun previewOverlayNotice() {
         bridge.overlay.postNotice(
-            title = "Flowstrap 灵动岛预览",
-            subtitle = "FPS · Ping · 截图保存通知将在此呈现",
+            title = "灵动岛预览",
+            subtitle = "FPS · Ping · 通知将在此显示",
             badge = "M3E"
         )
     }

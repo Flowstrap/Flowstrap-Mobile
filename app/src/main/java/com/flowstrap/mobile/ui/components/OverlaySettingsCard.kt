@@ -126,7 +126,7 @@ fun OverlayQuickHomeCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "游戏悬浮叠加层",
+                        text = "悬浮叠加层",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -134,11 +134,11 @@ fun OverlayQuickHomeCard(
                     )
                     StatusPill(
                         text = when {
-                            runtime.running && runtime.touchLocked -> "穿透锁定"
-                            runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "等待 Roblox"
+                            runtime.running && runtime.touchLocked -> "已锁定"
+                            runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "待命"
                             runtime.running -> "运行中"
-                            !runtime.hasPermission -> "需悬浮权限"
-                            else -> "已就绪"
+                            !runtime.hasPermission -> "需权限"
+                            else -> "已关闭"
                         },
                         containerColor = if (runtime.running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
                         contentColor = if (runtime.running) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -146,11 +146,10 @@ fun OverlayQuickHomeCard(
                 }
                 Text(
                     text = when {
-                        runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground ->
-                            "已待命，切入 Roblox 时自动弹出状态胶囊与灵动岛"
-                        runtime.running -> "轻触悬浮胶囊可展开音量、截图与防误触面板"
-                        !runtime.hasPermission -> "授予悬浮窗权限后，仅在 Roblox 游戏画面上显示 FPS 与快捷控制"
-                        else -> "仅在 Roblox 前台显示 · FPS · Ping · 灵动岛 · 快捷面板"
+                        runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "切入 Roblox 自动显示"
+                        runtime.running -> "轻触胶囊展开控制面板"
+                        !runtime.hasPermission -> "需悬浮窗权限"
+                        else -> "FPS · Ping · 快捷面板"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -256,13 +255,13 @@ fun OverlaySettingsStudio(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "悬浮叠加层服务",
+                            text = "叠加层服务",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         StatusPill(
                             text = when {
-                                runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "等待 Roblox"
+                                runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "待命"
                                 runtime.running -> "运行中"
                                 runtime.hasPermission -> "已授权"
                                 else -> "未授权"
@@ -281,9 +280,9 @@ fun OverlaySettingsStudio(
                     }
                     Text(
                         text = if (runtime.hasPermission) {
-                            "采用深色莫奈高对比胶囊，默认仅在 Roblox 前台自动显示"
+                            "进入 Roblox 时自动显示状态胶囊"
                         } else {
-                            "需先在系统设置中授予「显示在其他应用上层」权限"
+                            "请先授予悬浮窗权限"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -335,7 +334,7 @@ fun OverlaySettingsStudio(
             // Display metrics chips
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "状态胶囊显示内容",
+                    text = "显示内容",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -431,7 +430,7 @@ fun OverlaySettingsStudio(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "九宫格快捷定位",
+                        text = "位置",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -495,24 +494,24 @@ fun OverlaySettingsStudio(
             // Behavior switches
             OverlaySwitchRow(
                 icon = Icons.Rounded.Visibility,
-                title = "仅在 Roblox 前台显示",
-                subtitle = "切出游戏或回到桌面/启动器时自动隐藏胶囊（Root 模式生效）",
+                title = "仅在 Roblox 显示",
+                subtitle = "切出游戏自动隐藏（需 Root）",
                 checked = config.onlyShowInRoblox,
                 onCheckedChange = { checked -> onUpdateConfig { it.copy(onlyShowInRoblox = checked) } }
             )
 
             OverlaySwitchRow(
                 icon = Icons.Rounded.PlayCircleOutline,
-                title = "启动 Roblox 时自动开启叠加层",
-                subtitle = "从 Flowstrap 启动体验时自动唤出悬浮胶囊",
+                title = "随 Roblox 自动开启",
+                subtitle = "启动游戏时自动弹出胶囊",
                 checked = config.autoStartWithRoblox,
                 onCheckedChange = { checked -> onUpdateConfig { it.copy(autoStartWithRoblox = checked) } }
             )
 
             OverlaySwitchRow(
                 icon = Icons.Rounded.Lock,
-                title = "防误触锁定（触摸穿透）",
-                subtitle = "锁定时胶囊不拦截触控操作，可在通知栏一键解除",
+                title = "防误触锁定",
+                subtitle = "开启触摸穿透，可在通知栏或超级岛解锁",
                 checked = config.touchThroughLocked,
                 onCheckedChange = { onToggleTouchLock() }
             )
@@ -530,12 +529,12 @@ fun OverlaySettingsStudio(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "灵动岛状态提示",
+                        text = "灵动岛提示",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "切入 Roblox、截图保存、锁定切换时弹出 M3E 灵动岛",
+                        text = "截图、锁定切换与通知在顶部弹出",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
