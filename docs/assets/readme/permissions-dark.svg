@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="174" viewBox="0 0 840 174" fill="none">
+  <rect x="0" y="0" width="840" height="174" rx="26" fill="#161E21"/>
+
+  <rect x="22" y="18" width="32" height="32" rx="11" fill="#004D5C"/>
+  <g transform="translate(29 25) scale(0.7500)" fill="none" stroke="#B8EEFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#B8EEFF"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></g>
+  <text x="64" y="40" fill="#E1E5E7" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="16" font-weight="700">权限模式与能力范围</text>
+
+  <!-- Tier 1: Basic -->
+  <path d="M 40 62 L 268 62 A 12 12 0 0 1 280 74 L 280 142 A 12 12 0 0 1 268 154 L 40 154 A 18 18 0 0 1 22 136 L 22 80 A 18 18 0 0 1 40 62 Z" fill="#202A2E" />
+  <rect x="36" y="75" width="76" height="22" rx="11" fill="#2B373C"/>
+  <text x="74" y="90" text-anchor="middle" fill="#E1E5E7" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="11.5" font-weight="700">基础模式</text>
+  <text x="36" y="118" fill="#B8C4C8" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12.5">双服检测启动、直连与配置编辑</text>
+  <text x="36" y="138" fill="#B8C4C8" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12.5">Mods 下载管理与基础悬浮窗</text>
+
+  <!-- Tier 2: Shizuku / ADB -->
+  <path d="M 303 62 L 537 62 A 12 12 0 0 1 549 74 L 549 142 A 12 12 0 0 1 537 154 L 303 154 A 12 12 0 0 1 291 142 L 291 74 A 12 12 0 0 1 303 62 Z" fill="#263E45" />
+  <rect x="305" y="75" width="112" height="22" rx="11" fill="#1B3036"/>
+  <text x="361" y="90" text-anchor="middle" fill="#D2EAF1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Shizuku / ADB</text>
+  <text x="305" y="118" fill="#D2EAF1" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12.5">同步 ClientAppSettings.json</text>
+  <text x="305" y="138" fill="#9EBBC4" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12.5">解除 Android 系统 60Hz 限帧</text>
+
+  <!-- Tier 3: Root -->
+  <path d="M 572 62 L 800 62 A 18 18 0 0 1 818 80 L 818 136 A 18 18 0 0 1 800 154 L 572 154 A 12 12 0 0 1 560 142 L 560 74 A 12 12 0 0 1 572 62 Z" fill="#004D5C" />
+  <rect x="574" y="75" width="54" height="22" rx="11" fill="#5CD5EE"/>
+  <text x="601" y="90" text-anchor="middle" fill="#003640" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Root</text>
+  <text x="636" y="90" fill="#8DD4E8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600">Magisk / KSU / APatch</text>
+  <text x="574" y="118" fill="#B8EEFF" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12.5">真实 FPS / 延迟与 Mods 字体应用</text>
+  <text x="574" y="138" fill="#8DD4E8" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12.5">含全部基础、Shizuku 与好友监测</text>
+</svg>

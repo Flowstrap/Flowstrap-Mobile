@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="442" viewBox="0 0 840 442" fill="none">
+  <!-- Row 1 Left (Wide): Game Overlay & Dynamic Island -->
+  <path d="M 28 0 L 480 0 A 16 16 0 0 1 496 16 L 496 122 A 16 16 0 0 1 480 138 L 16 138 A 16 16 0 0 1 0 122 L 0 28 A 28 28 0 0 1 28 0 Z" fill="#BCEEFF" />
+  <rect x="22" y="22" width="38" height="38" rx="13" fill="#9CE2FA"/>
+  <g transform="translate(31 31) scale(0.8333)" fill="none" stroke="#001F26" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#001F26"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9h8M9 15h.01M15 15h.01M12 15h.01"/></g>
+  <text x="72" y="47" fill="#001F26" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="19" font-weight="700">游戏悬浮叠加层</text>
+
+  <rect x="326" y="27" width="148" height="28" rx="14" fill="#9CE2FA"/>
+  <circle cx="341" cy="41" r="3.8" fill="#1C8A56"/>
+  <text x="353" y="45" fill="#001F26" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">120 FPS · 38ms</text>
+
+  <text x="24" y="88" fill="#0E4A59" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">实时显示真实帧率、游戏延迟、机身温度与时钟状态胶囊</text>
+  <text x="24" y="111" fill="#0E4A59" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">支持灵动岛提示、防误触穿透（HyperOS 超级岛与通知栏解锁）</text>
+
+  <!-- Row 1 Right (Compact): Dual-Server Launch -->
+  <path d="M 526 0 L 812 0 A 28 28 0 0 1 840 28 L 840 122 A 16 16 0 0 1 824 138 L 526 138 A 16 16 0 0 1 510 122 L 510 16 A 16 16 0 0 1 526 0 Z" fill="#EDF4F6" />
+  <rect x="532" y="22" width="38" height="38" rx="13" fill="#BCEEFF"/>
+  <g transform="translate(541 31) scale(0.8333)" fill="none" stroke="#001F26" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#001F26"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 0 0 18M12 3a13.5 13.5 0 0 1 0 18"/></g>
+  <text x="582" y="47" fill="#141D1F" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="19" font-weight="700">双服启动与直连</text>
+  <text x="534" y="88" fill="#3E4B4F" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">Roblox 国际版与 VNG 越南服切换</text>
+  <text x="534" y="111" fill="#3E4B4F" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">Place ID / 链接直连与最近游玩收藏</text>
+
+  <!-- Row 2 Left (Compact): Engine & FastFlags -->
+  <path d="M 16 152 L 314 152 A 16 16 0 0 1 330 168 L 330 274 A 16 16 0 0 1 314 290 L 16 290 A 16 16 0 0 1 0 274 L 0 168 A 16 16 0 0 1 16 152 Z" fill="#EDF4F6" />
+  <rect x="22" y="174" width="38" height="38" rx="13" fill="#CEE1E6"/>
+  <g transform="translate(31 183) scale(0.8333)" fill="none" stroke="#00687B" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#00687B"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></g>
+  <text x="72" y="199" fill="#141D1F" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="19" font-weight="700">引擎与 FastFlags</text>
+  <text x="24" y="240" fill="#3E4B4F" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">性能预设、帧率调节与 60Hz 解锁</text>
+  <text x="24" y="263" fill="#3E4B4F" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">多套方案、Allowlist 标注与导入导出</text>
+
+  <!-- Row 2 Right (Wide): In-Memory Friend Monitor (Root) -->
+  <path d="M 360 152 L 824 152 A 16 16 0 0 1 840 168 L 840 274 A 16 16 0 0 1 824 290 L 360 290 A 16 16 0 0 1 344 274 L 344 168 A 16 16 0 0 1 360 152 Z" fill="#DFE1FF" />
+  <rect x="366" y="174" width="38" height="38" rx="13" fill="#CDD0F9"/>
+  <g transform="translate(375 183) scale(0.8333)" fill="none" stroke="#15193C" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#15193C"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/></g>
+  <text x="416" y="199" fill="#15193C" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="19" font-weight="700">好友通知监测</text>
+
+  <rect x="542" y="180" width="52" height="24" rx="12" fill="#CDD0F9"/>
+  <text x="568" y="196" text-anchor="middle" fill="#15193C" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Root</text>
+
+  <rect x="688" y="179" width="130" height="28" rx="14" fill="#CDD0F9"/>
+  <circle cx="703" cy="193" r="3.8" fill="#1C8A56"/>
+  <text x="715" y="197" fill="#15193C" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600">通知栏直接同意</text>
+
+  <text x="368" y="240" fill="#3D426B" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">仅在内存中读取当前登录会话监测好友请求，不保存凭据</text>
+  <text x="368" y="263" fill="#3D426B" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">支持自动同意或在通知栏、超级岛与叠加层内一键处理</text>
+
+  <!-- Row 3 Left (Wide): Mods & Fonts (Root) -->
+  <path d="M 16 304 L 480 304 A 16 16 0 0 1 496 320 L 496 426 A 16 16 0 0 1 480 442 L 28 442 A 28 28 0 0 1 0 414 L 0 320 A 16 16 0 0 1 16 304 Z" fill="#EDF4F6" />
+  <rect x="22" y="326" width="38" height="38" rx="13" fill="#BCEEFF"/>
+  <g transform="translate(31 335) scale(0.8333)" fill="none" stroke="#001F26" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#001F26"><path d="M19.44 7.85c-.05.32.06.65.29.88l1.57 1.57c.47.47.7 1.09.7 1.7s-.23 1.23-.7 1.7l-1.61 1.61a.98.98 0 0 1-.84.28c-.47-.07-.8-.48-.97-.93a2.5 2.5 0 1 0-3.21 3.21c.45.17.85.5.93.97a.98.98 0 0 1-.28.84l-1.61 1.61c-.47.47-1.09.71-1.7.71s-1.23-.24-1.7-.71l-1.57-1.57a1.03 1.03 0 0 0-.88-.29c-.49.07-.84.5-1.02.97a2.5 2.5 0 1 1-3.24-3.24c.46-.18.89-.53.97-1.02a1.03 1.03 0 0 0-.29-.88L2.7 13.7A2.4 2.4 0 0 1 2 12c0-.62.24-1.23.7-1.7l1.53-1.53c.24-.24.58-.35.92-.3.52.08.88.53 1.07 1.01a2.5 2.5 0 1 0 3.26-3.26c-.48-.2-.93-.56-1.01-1.07-.05-.34.06-.68.3-.92L10.3 2.7A2.4 2.4 0 0 1 12 2c.62 0 1.23.24 1.7.7l1.57 1.57c.23.23.56.34.88.29.49-.07.84-.5 1.02-.97a2.5 2.5 0 1 1 3.24 3.24c-.46.18-.89.53-.97 1.02Z"/></g>
+  <text x="72" y="351" fill="#141D1F" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="19" font-weight="700">Mods 与自定义字体</text>
+
+  <rect x="250" y="332" width="52" height="24" rx="12" fill="#DFECEF"/>
+  <text x="276" y="348" text-anchor="middle" fill="#00687B" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Root</text>
+
+  <rect x="354" y="332" width="56" height="24" rx="12" fill="#DFECEF"/>
+  <text x="382" y="348" text-anchor="middle" fill="#3E4B4F" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600">.zip</text>
+  <rect x="418" y="332" width="56" height="24" rx="12" fill="#DFECEF"/>
+  <text x="446" y="348" text-anchor="middle" fill="#3E4B4F" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600">.7z</text>
+
+  <text x="24" y="392" fill="#3E4B4F" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">浏览并下载社区资源包，支持本地压缩包导入与一键还原</text>
+  <text x="24" y="415" fill="#3E4B4F" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">支持自定义游戏字体、音效与光标资源覆盖</text>
+
+  <!-- Row 3 Right (Compact): Monet Appearance & Backup -->
+  <path d="M 526 304 L 824 304 A 16 16 0 0 1 840 320 L 840 414 A 28 28 0 0 1 812 442 L 526 442 A 16 16 0 0 1 510 426 L 510 320 A 16 16 0 0 1 526 304 Z" fill="#CFE5EC" />
+  <rect x="532" y="326" width="38" height="38" rx="13" fill="#BBD7E0"/>
+  <g transform="translate(541 335) scale(0.8333)" fill="none" stroke="#0A2229" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#0A2229"><circle cx="13.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor" stroke="none"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/></g>
+  <text x="582" y="351" fill="#0A2229" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="19" font-weight="700">莫奈取色与备份</text>
+  <text x="534" y="388" fill="#345058" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">壁纸取色、时段配色与 JSON 备份</text>
+
+  <rect x="534" y="404" width="65" height="18" rx="9" fill="#007B91"/>
+  <rect x="607" y="404" width="65" height="18" rx="9" fill="#2B7A5B"/>
+  <rect x="680" y="404" width="65" height="18" rx="9" fill="#52567E"/>
+  <rect x="753" y="404" width="65" height="18" rx="9" fill="#B35D40"/>
+</svg>
