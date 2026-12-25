@@ -681,7 +681,9 @@ fun AppearanceScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 Text(
-                                    text = "正在下载更新 ${(upd.downloadProgress * 100).toInt()}%",
+                                    text = upd.downloadStatus?.let {
+                                        "正在下载 ${(upd.downloadProgress * 100).toInt()}% · $it"
+                                    } ?: "正在下载更新 ${(upd.downloadProgress * 100).toInt()}%",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )

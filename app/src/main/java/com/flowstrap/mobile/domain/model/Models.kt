@@ -331,6 +331,7 @@ data class AppUpdateState(
     val checking: Boolean = false,
     val downloading: Boolean = false,
     val downloadProgress: Float = 0f,
+    val downloadStatus: String? = null,
     val failure: String? = null,
     val releaseNotes: String = "优化 Android 15 边到边沉浸布局、增强 Shizuku 助手重连提示与莫奈主题融合度。"
 )

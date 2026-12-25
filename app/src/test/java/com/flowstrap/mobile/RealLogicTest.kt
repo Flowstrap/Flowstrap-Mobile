@@ -287,8 +287,30 @@ class RealLogicTest {
 
         val releaseUrl = "https://github.com/Flowstrap/Flowstrap-Mobile/releases/download/v0.2.0/app.apk"
         val releaseCandidates = GitHub.candidates(releaseUrl)
-        assertEquals("https://gh-proxy.org/$releaseUrl", releaseCandidates.first())
+        assertEquals("https://cdn.gh-proxy.org/$releaseUrl", releaseCandidates.first())
         assertEquals(releaseUrl, releaseCandidates.last())
+
+        val dailyUrl = "https://nightly.link/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181.zip"
+        val dailyCandidates = GitHub.candidates(dailyUrl)
+        assertEquals(
+            "https://cdn.gh-proxy.org/https://api.github.com/repos/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181/zip",
+            dailyCandidates[0]
+        )
+        assertEquals(
+            "https://gh-proxy.org/https://api.github.com/repos/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181/zip",
+            dailyCandidates[1]
+        )
+        assertEquals(
+            "https://hk.gh-proxy.org/https://api.github.com/repos/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181/zip",
+            dailyCandidates[2]
+        )
+        assertEquals(dailyUrl, dailyCandidates.last())
+
+        val chunks = GitHub.computeChunkRanges(13_554_784L, 4)
+        assertEquals(4, chunks.size)
+        assertEquals(0L, chunks.first().first)
+        assertEquals(13_554_783L, chunks.last().last)
+        assertEquals(13_554_784L, chunks.sumOf { it.last - it.first + 1L })
 
         assertThrows(IllegalArgumentException::class.java) {
             GitHub.candidates("https://evil.example.com/payload.zip")

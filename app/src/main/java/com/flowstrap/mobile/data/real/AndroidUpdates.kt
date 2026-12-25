@@ -22,7 +22,14 @@ import java.util.zip.ZipFile
 
 private const val APK_MAX = 200L shl 20
 private val hashPattern = Regex("[0-9a-fA-F]{64}")
-internal data class UpdateFile(val version: String, val url: String, val digest: String, val notes: String, val archive: Boolean = false)
+internal data class UpdateFile(
+    val version: String,
+    val url: String,
+    val digest: String,
+    val notes: String,
+    val archive: Boolean = false,
+    val sizeBytes: Long = -1L
+)
 
 internal object ReleaseFeed {
     private val semver = Regex("""(?i)(?:^|[^0-9])v?(\d+)\.(\d+)\.(\d+)(?:[-.](alpha|beta|rc|daily|nightly)(?:[.-]?(\d+))?)?(?:\+daily\.(\d+)(?:\.(\d+))?)?""")
@@ -77,7 +84,15 @@ internal object ReleaseFeed {
                     ?.first().orEmpty()
             }
             require(hashPattern.matches(digest)) { "缺少有效的 APK SHA-256" }
-            return UpdateFile(tag, apk.string("browser_download_url"), digest.lowercase(), release.string("body").take(6000))
+            val apkSize = apk.string("size").toLongOrNull() ?: -1L
+            return UpdateFile(
+                version = tag,
+                url = apk.string("browser_download_url"),
+                digest = digest.lowercase(),
+                notes = release.string("body").take(6000),
+                archive = false,
+                sizeBytes = apkSize
+            )
         }
         return null
     }
@@ -91,8 +106,15 @@ internal object ReleaseFeed {
             val id = item.string("id").toLong()
             val digest = item.string("digest").removePrefix("sha256:")
             require(hashPattern.matches(digest)) { "Actions 构建缺少 SHA-256" }
-            return UpdateFile(name.substring(semver.find(name)!!.groups[1]!!.range.first),
-                "https://nightly.link/$repo/actions/artifacts/$id.zip", digest.lowercase(), name, true)
+            val artifactSize = item.string("size_in_bytes").toLongOrNull() ?: -1L
+            return UpdateFile(
+                version = name.substring(semver.find(name)!!.groups[1]!!.range.first),
+                url = "https://nightly.link/$repo/actions/artifacts/$id.zip",
+                digest = digest.lowercase(),
+                notes = name,
+                archive = true,
+                sizeBytes = artifactSize
+            )
         }
         return null
     }
@@ -166,21 +188,46 @@ internal class AndroidUpdates(private val context: Context, private val prefs: P
     private fun cachedApk(item: UpdateFile, folder: File): File? {
         val candidate = File(folder, "flowstrap-${item.digest}.apk")
         if (!candidate.isFile) return null
+        val receipt = File(folder, "flowstrap-${item.digest}.apk.sha256")
+        val expectedApkDigest = if (item.archive) {
+            runCatching { receipt.takeIf { it.isFile }?.readText()?.trim().orEmpty() }.getOrDefault("")
+        } else {
+            item.digest
+        }
         return runCatching {
-            check(candidate.length() > 0 && candidate.sha256() == item.digest)
+            check(candidate.length() > 0 && hashPattern.matches(expectedApkDigest) && candidate.sha256() == expectedApkDigest)
             verify(candidate)
             candidate
         }.getOrElse {
             candidate.delete()
+            receipt.delete()
             null
         }
+    }
+
+    private fun formatTransferStatus(stats: DownloadTransferStats): String {
+        val doneMb = stats.downloadedBytes / (1024.0 * 1024.0)
+        val speedText = if (stats.bytesPerSecond >= 1024L * 1024L) {
+            String.format("%.1f MB/s", stats.bytesPerSecond / (1024.0 * 1024.0))
+        } else if (stats.bytesPerSecond >= 1024L) {
+            String.format("%.0f KB/s", stats.bytesPerSecond / 1024.0)
+        } else {
+            "连接中..."
+        }
+        val sizeText = if (stats.totalBytes > 0) {
+            String.format("%.1f / %.1f MB", doneMb, stats.totalBytes / (1024.0 * 1024.0))
+        } else {
+            String.format("%.1f MB", doneMb)
+        }
+        val mode = if (stats.threads > 1) "${stats.threads} 线程" else "单线程"
+        return "${stats.routeLabel} · $mode · $sizeText · $speedText"
     }
 
     override suspend fun downloadAndInstallUpdate() = operation {
         gate.withLock {
             val item = selected?.takeIf { state.value.hasUpdate } ?: error("请先检查更新")
             val folder = File(context.cacheDir, "updates").apply { mkdirs() }
-            state.update { it.copy(downloading = true, downloadProgress = 0f) }
+            state.update { it.copy(downloading = true, downloadProgress = 0f, downloadStatus = "正在选择最快下载节点...") }
             var downloaded: File? = null
             try {
                 val apk = cachedApk(item, folder) ?: run {
@@ -192,11 +239,19 @@ internal class AndroidUpdates(private val context: Context, private val prefs: P
                             url = item.url,
                             file = archive,
                             max = APK_MAX,
-                            verify = { check(it.sha256() == item.digest) { "SHA-256 不匹配，已拒绝安装" } }
+                            expectedSize = item.sizeBytes,
+                            verify = {
+                                state.update { s -> s.copy(downloadProgress = 0.96f, downloadStatus = "正在校验 SHA-256 完整性...") }
+                                check(it.sha256() == item.digest) { "SHA-256 不匹配，已拒绝安装" }
+                            },
+                            onStats = { stats ->
+                                state.update { s -> s.copy(downloadStatus = formatTransferStatus(stats)) }
+                            }
                         ) { progress ->
-                            state.update { it.copy(downloadProgress = progress) }
+                            state.update { it.copy(downloadProgress = progress * 0.95f) }
                         }
                         if (item.archive) {
+                            state.update { it.copy(downloadProgress = 0.98f, downloadStatus = "正在解压并校验 APK 签名...") }
                             ZipFile(archive).use { zip ->
                                 val entry = zip.entries().asSequence().singleOrNull {
                                     !it.isDirectory && it.name.endsWith(".apk", true)
@@ -211,8 +266,12 @@ internal class AndroidUpdates(private val context: Context, private val prefs: P
                         }
                         verify(staged)
                         val cached = File(folder, "flowstrap-${item.digest}.apk")
+                        val receipt = File(folder, "flowstrap-${item.digest}.apk.sha256")
                         if (cached.exists()) cached.delete()
                         check(staged.renameTo(cached)) { "无法保存已校验的 APK" }
+                        if (item.archive) {
+                            receipt.writeText(cached.sha256())
+                        }
                         cached
                     } finally {
                         archive.delete()
@@ -232,7 +291,7 @@ internal class AndroidUpdates(private val context: Context, private val prefs: P
                 if (permission) "已缓存并校验更新包；请允许此来源安装应用后再次点击安装" else "已校验完整性、签名和版本，等待系统确认安装"
             } finally {
                 downloaded?.delete()
-                state.update { it.copy(downloading = false) }
+                state.update { it.copy(downloading = false, downloadStatus = null) }
             }
         }
     }
