@@ -442,7 +442,26 @@ internal fun uninstallRobloxPackage(pkg: String, user: Int, useSu: Boolean): Str
     return shell(script, root = useSu, seconds = 25)
 }
 
-/** Binder only exposes the fixed settings and uninstall operations, not a general purpose shell. */
+internal fun buildMarkAsGameScript(pkg: String, apkPath: String, asShellViaSu: Boolean): String {
+    require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
+    require(
+        apkPath.startsWith("/data/app/") &&
+            apkPath.endsWith(".apk") &&
+            !apkPath.contains("..") &&
+            apkPath.contains("com.flowstrap.mobile") &&
+            '\'' !in apkPath &&
+            '"' !in apkPath
+    ) { "应用路径无效" }
+    val inner = "pm set-installer '$pkg' com.android.shell && CLASSPATH='$apkPath' app_process /system/bin ${GameCategoryHint::class.java.name} 0 '$pkg'"
+    return if (asShellViaSu) "su 2000 -c \"$inner\"" else inner
+}
+
+internal fun markRobloxAsGame(pkg: String, apkPath: String, useSu: Boolean, isRootProcess: Boolean = useSu): String {
+    val script = buildMarkAsGameScript(pkg, apkPath, asShellViaSu = isRootProcess)
+    return shell(script, root = useSu, seconds = 20)
+}
+
+/** Binder only exposes the fixed settings, uninstall and game-hint operations, not a general purpose shell. */
 @Keep
 class SettingsUserService : ISettingsHelper.Stub() {
     override fun destroy(): Unit = exitProcess(0)
@@ -453,4 +472,6 @@ class SettingsUserService : ISettingsHelper.Stub() {
     }
     override fun uninstallTarget(target: String, userId: Int): String =
         uninstallRobloxPackage(target, userId, useSu = false)
+    override fun markAsGame(target: String, apkPath: String): String =
+        markRobloxAsGame(target, apkPath, useSu = false, isRootProcess = (Process.myUid() == 0))
 }

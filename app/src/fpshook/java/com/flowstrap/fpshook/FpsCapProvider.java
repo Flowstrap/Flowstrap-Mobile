@@ -5,6 +5,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.util.Log;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -13,6 +14,8 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,10 +29,11 @@ import java.util.regex.Pattern;
  */
 public final class FpsCapProvider extends ContentProvider {
 
+    private static final String TAG = "FlowstrapFps";
     private static final String CONFIG_ASSET = "flowstrap_fps_cap.txt";
     private static final String SETTINGS_FILE = "GlobalBasicSettings_13.xml";
     private static final Pattern FRAMERATE_TAG = Pattern.compile(
-            "<int\\s+name=[\"']FramerateCap[\"']>\\s*-?\\d+\\s*</int>"
+            "<int\\s+name=[\"']FramerateCap[\"']>\\s*(-?\\d+)\\s*</int>"
     );
     private static final Pattern USER_GAME_SETTINGS = Pattern.compile(
             "class=[\"']UserGameSettings[\"']"
@@ -39,37 +43,49 @@ public final class FpsCapProvider extends ContentProvider {
     public boolean onCreate() {
         try {
             final Context ctx = getContext();
-            if (ctx == null) return true;
+            if (ctx == null) {
+                Log.w(TAG, "onCreate: context is null");
+                return true;
+            }
             final int targetFps = readTargetFps(ctx);
+            Log.i(TAG, "onCreate: pkg=" + ctx.getPackageName() + " targetFps=" + targetFps);
             if (targetFps <= 0) return true;
 
+            final List<File> roots = new ArrayList<File>();
             final File filesDir = ctx.getFilesDir();
-            if (filesDir == null) return true;
+            if (filesDir != null) roots.add(filesDir);
+            final File extFilesDir = ctx.getExternalFilesDir(null);
+            if (extFilesDir != null) roots.add(extFilesDir);
 
-            final File found = findSettingsXml(filesDir);
+            final File found = findSettingsXml(roots);
             if (found != null) {
                 patchXmlAtomically(found, targetFps);
             } else {
+                logDirectoryHint(filesDir);
                 Thread watcher = new Thread(new Runnable() {
                     @Override
                     public void run() {
                         try {
-                            for (int i = 0; i < 15; i++) {
-                                Thread.sleep(2000L);
-                                File delayed = findSettingsXml(filesDir);
+                            for (int i = 0; i < 45; i++) {
+                                Thread.sleep(1000L);
+                                File delayed = findSettingsXml(roots);
                                 if (delayed != null) {
+                                    Log.i(TAG, "watcher found XML after " + (i + 1) + "s: " + delayed.getAbsolutePath());
                                     patchXmlAtomically(delayed, targetFps);
                                     return;
                                 }
                             }
-                        } catch (Throwable ignored) {
+                            Log.w(TAG, "watcher timed out after 45s without finding " + SETTINGS_FILE);
+                        } catch (Throwable t) {
+                            Log.w(TAG, "watcher error: " + t);
                         }
                     }
                 }, "FlowstrapFpsInit");
                 watcher.setDaemon(true);
                 watcher.start();
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Log.w(TAG, "onCreate error: " + t);
         }
         return true;
     }
@@ -86,7 +102,8 @@ public final class FpsCapProvider extends ContentProvider {
             int value = Integer.parseInt(trimmed);
             if ((value >= 1 && value <= 360) || value == 9999) return value;
             return 0;
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Log.w(TAG, "readTargetFps error: " + t);
             return 0;
         } finally {
             if (in != null) {
@@ -98,16 +115,22 @@ public final class FpsCapProvider extends ContentProvider {
         }
     }
 
-    private static File findSettingsXml(File filesDir) {
-        File[] candidates = new File[]{
-                new File(filesDir, "appData/" + SETTINGS_FILE),
-                new File(filesDir, SETTINGS_FILE),
-                new File(filesDir, "exe/" + SETTINGS_FILE)
-        };
-        for (File c : candidates) {
-            if (c.isFile() && c.canRead() && c.canWrite()) return c;
+    private static File findSettingsXml(List<File> roots) {
+        for (File root : roots) {
+            File[] candidates = new File[]{
+                    new File(root, "appData/" + SETTINGS_FILE),
+                    new File(root, SETTINGS_FILE),
+                    new File(root, "exe/" + SETTINGS_FILE)
+            };
+            for (File c : candidates) {
+                if (c.isFile() && c.canRead() && c.canWrite()) return c;
+            }
         }
-        return searchRecursive(filesDir, 0, 4);
+        for (File root : roots) {
+            File found = searchRecursive(root, 0, 4);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static File searchRecursive(File dir, int depth, int maxDepth) {
@@ -128,6 +151,29 @@ public final class FpsCapProvider extends ContentProvider {
         return null;
     }
 
+    private static void logDirectoryHint(File root) {
+        if (root == null) return;
+        List<String> items = new ArrayList<String>();
+        collectHints(root, root, 0, 3, items);
+        Log.i(TAG, SETTINGS_FILE + " not found yet; sample files under filesDir=" + items);
+    }
+
+    private static void collectHints(File root, File dir, int depth, int maxDepth, List<String> out) {
+        if (depth > maxDepth || dir == null || !dir.isDirectory() || out.size() >= 20) return;
+        File[] children = dir.listFiles();
+        if (children == null) return;
+        for (File f : children) {
+            if (out.size() >= 20) return;
+            String name = f.getName();
+            if (name.endsWith(".xml") || name.endsWith(".json") || depth <= 1) {
+                out.add(f.getAbsolutePath().replace(root.getAbsolutePath(), ""));
+            }
+            if (f.isDirectory()) {
+                collectHints(root, f, depth + 1, maxDepth, out);
+            }
+        }
+    }
+
     private static void patchXmlAtomically(File xml, int targetFps) {
         if (xml == null || !xml.isFile() || xml.length() <= 0 || xml.length() > 4 * 1024 * 1024) {
             return;
@@ -139,17 +185,28 @@ public final class FpsCapProvider extends ContentProvider {
             String replacementTag = "<int name=\"FramerateCap\">" + targetFps + "</int>";
             String updated;
             Matcher m = FRAMERATE_TAG.matcher(text);
+            String oldVal = "missing";
             if (m.find()) {
+                oldVal = m.group(1);
                 updated = m.replaceAll(Matcher.quoteReplacement(replacementTag));
             } else {
                 Matcher ugs = USER_GAME_SETTINGS.matcher(text);
-                if (!ugs.find()) return;
+                if (!ugs.find()) {
+                    Log.w(TAG, "UserGameSettings not found in " + xml.getAbsolutePath());
+                    return;
+                }
                 int propsIdx = text.indexOf("<Properties>", ugs.end());
-                if (propsIdx < 0) return;
+                if (propsIdx < 0) {
+                    Log.w(TAG, "<Properties> not found in " + xml.getAbsolutePath());
+                    return;
+                }
                 int insertAt = propsIdx + "<Properties>".length();
                 updated = text.substring(0, insertAt) + "\n\t\t\t" + replacementTag + text.substring(insertAt);
             }
-            if (updated.equals(text)) return;
+            if (updated.equals(text)) {
+                Log.i(TAG, "already set: " + xml.getAbsolutePath() + " FramerateCap=" + oldVal);
+                return;
+            }
 
             FileOutputStream fos = null;
             try {
@@ -170,7 +227,9 @@ public final class FpsCapProvider extends ContentProvider {
                 }
                 tmp.delete();
             }
-        } catch (Throwable ignored) {
+            Log.i(TAG, "patched " + xml.getAbsolutePath() + " FramerateCap: " + oldVal + " -> " + targetFps);
+        } catch (Throwable t) {
+            Log.w(TAG, "patchXmlAtomically failed: " + t);
             if (tmp.exists()) tmp.delete();
         }
     }

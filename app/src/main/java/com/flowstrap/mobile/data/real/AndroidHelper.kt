@@ -3,7 +3,9 @@ package com.flowstrap.mobile.data.real
 import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.IBinder
 import android.os.Process
 import com.flowstrap.mobile.BuildConfig
@@ -201,5 +203,33 @@ internal class AndroidHelper(
             PrivilegeMode.NONE -> error("未连接 Shizuku / ADB 助手")
         }
         "已卸载原版 ${target.shortName}"
+    }
+
+    @Suppress("DEPRECATION")
+    private fun isSelfInstaller(pkg: String): Boolean = runCatching {
+        val installer = if (Build.VERSION.SDK_INT >= 30) {
+            context.packageManager.getInstallSourceInfo(pkg).installingPackageName
+        } else {
+            context.packageManager.getInstallerPackageName(pkg)
+        }
+        installer == context.packageName
+    }.getOrDefault(false)
+
+    override suspend fun markTargetAsGame(target: RobloxTarget): OpResult = action {
+        val pkg = target.packageName
+        context.packageManager.getApplicationInfo(pkg, 0)
+        if (isSelfInstaller(pkg)) {
+            check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) { "系统版本低于 Android 8.0，不支持修改应用分类" }
+            context.packageManager.setApplicationCategoryHint(pkg, ApplicationInfo.CATEGORY_GAME)
+            return@action "已将 ${target.shortName} 标记为系统游戏分类（免特权直写）"
+        }
+        val apkPath = context.applicationInfo.sourceDir
+        when (state.value.mode) {
+            PrivilegeMode.SHIZUKU -> checkNotNull(service) { "Shizuku 已断开" }.markAsGame(pkg, apkPath)
+            PrivilegeMode.ADB_HELPER -> AdbSettingsService.markAsGame(pkg, apkPath)
+            PrivilegeMode.ROOT -> markRobloxAsGame(pkg, apkPath, useSu = true, isRootProcess = true)
+            PrivilegeMode.NONE -> error("此客户端非 Flowstrap 安装，请先连接 Shizuku、ADB 或 Root")
+        }
+        "已将 ${target.shortName} 标记为系统游戏分类"
     }
 }

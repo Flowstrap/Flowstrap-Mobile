@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Grass
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -281,6 +282,37 @@ fun EngineScreen(
                                 }
                             }
                         )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "将 Roblox 标记为游戏",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "写入系统游戏分类，便于游戏空间与高刷识别（Flowstrap 安装的包可免特权直写；其他来源需 Shizuku / Root）",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = { viewModel.markRobloxAsGame() },
+                            enabled = state.selectedAppInfo?.installed == true && !state.busy,
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text("标记")
+                        }
                     }
 
                     if (!state.helperStatus.mode.canUnlockRefreshRate) {

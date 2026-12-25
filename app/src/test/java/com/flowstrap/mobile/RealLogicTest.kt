@@ -1003,6 +1003,42 @@ class RealLogicTest {
         assertTrue(com.flowstrap.mobile.data.real.PreferredInstaller.isChineseOemBrand("HONOR", "HONOR") { "" })
         assertFalse(com.flowstrap.mobile.data.real.PreferredInstaller.isChineseOemBrand("Google", "google") { "" })
     }
+
+    @Test
+    fun buildMarkAsGameScriptValidatesTargetAndWrapsRootWithSu2000() {
+        val validApk = "/data/app/~~abc==/com.flowstrap.mobile-xyz==/base.apk"
+        val shellScript = com.flowstrap.mobile.data.real.buildMarkAsGameScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            apkPath = validApk,
+            asShellViaSu = false
+        )
+        assertTrue(shellScript.contains("pm set-installer 'com.roblox.client' com.android.shell"))
+        assertTrue(shellScript.contains("GameCategoryHint 0 'com.roblox.client'"))
+        assertFalse(shellScript.contains("su 2000"))
+
+        val rootScript = com.flowstrap.mobile.data.real.buildMarkAsGameScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            apkPath = validApk,
+            asShellViaSu = true
+        )
+        assertTrue(rootScript.startsWith("su 2000 -c \""))
+        assertTrue(rootScript.contains("GameCategoryHint 0 'com.roblox.client'"))
+
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildMarkAsGameScript(
+                pkg = RobloxTarget.GLOBAL.packageName,
+                apkPath = "/sdcard/Download/evil.apk",
+                asShellViaSu = false
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildMarkAsGameScript(
+                pkg = "com.example.other",
+                apkPath = validApk,
+                asShellViaSu = false
+            )
+        }
+    }
 }
 
 

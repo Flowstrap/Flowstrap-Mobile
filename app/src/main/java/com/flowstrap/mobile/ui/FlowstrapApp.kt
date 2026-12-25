@@ -1,6 +1,7 @@
 package com.flowstrap.mobile.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -636,6 +637,7 @@ private fun HelperSetupSheetContent(
     onDisconnect: () -> Unit
 ) {
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val helper = state.helperStatus
     var adbCommandCopied by remember { mutableStateOf(false) }
 
@@ -719,11 +721,37 @@ private fun HelperSetupSheetContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Button(
-                    onClick = onShizukuAuth,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("连接 Shizuku")
+                if (helper.shizukuInstalled) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onShizukuAuth,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("连接 Shizuku")
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                runCatching {
+                                    context.packageManager
+                                        .getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                                        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        ?.let(context::startActivity)
+                                }
+                            }
+                        ) {
+                            Text("打开 Shizuku")
+                        }
+                    }
+                } else {
+                    Button(
+                        onClick = onShizukuAuth,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("连接 Shizuku")
+                    }
                 }
             }
         }

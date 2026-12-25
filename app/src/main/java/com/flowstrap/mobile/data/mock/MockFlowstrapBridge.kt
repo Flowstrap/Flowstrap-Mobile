@@ -441,6 +441,11 @@ class MockFlowstrapBridge(
             appendLog("INFO", "已断开特权助手，切换回基础模式")
             return OpResult(true, "已切换为基础模式")
         }
+
+        override suspend fun markTargetAsGame(target: RobloxTarget): OpResult {
+            appendLog("OK", "演示模式：已将 ${target.shortName} 标记为游戏分类")
+            return OpResult(true, "演示模式：已将 ${target.shortName} 标记为游戏分类")
+        }
     }
 
     override val flags: FlagRepository = object : FlagRepository {

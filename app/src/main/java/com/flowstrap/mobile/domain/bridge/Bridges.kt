@@ -64,6 +64,7 @@ interface HelperBridge {
     suspend fun verifyAdbHelper(): OpResult
     suspend fun detectRootAccess(): OpResult
     suspend fun stopHelper(): OpResult
+    suspend fun markTargetAsGame(target: RobloxTarget): OpResult = OpResult(false, "当前环境不支持")
 }
 
 /**

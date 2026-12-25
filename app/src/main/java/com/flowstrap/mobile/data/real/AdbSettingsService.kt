@@ -39,6 +39,7 @@ object AdbSettingsService {
     private const val SYNC = 2
     private const val STOP = 3
     private const val UNINSTALL = 4
+    private const val MARK_GAME = 5
     private var request: DataOutputStream? = null
     private var response: DataInputStream? = null
 
@@ -87,6 +88,12 @@ object AdbSettingsService {
                         try { out.writeUTF(uninstallRobloxPackage(target, user, useSu = false)) }
                         catch (e: Exception) { out.writeUTF("error: ${e.message?.take(180)}") }
                     }
+                    MARK_GAME -> {
+                        val target = input.readUTF()
+                        val apkPath = input.readUTF()
+                        try { out.writeUTF(markRobloxAsGame(target, apkPath, useSu = false, isRootProcess = false)) }
+                        catch (e: Exception) { out.writeUTF("error: ${e.message?.take(180)}") }
+                    }
                     else -> return
                 }
                 out.flush()
@@ -104,7 +111,7 @@ object AdbSettingsService {
             input.readUTF()
         }
         thread(isDaemon = true, name = "Flowstrap-ADB") { task.run() }
-        val result = try { task.get(if (code == SYNC || code == UNINSTALL) 25L else 3L, TimeUnit.SECONDS) }
+        val result = try { task.get(if (code == SYNC || code == UNINSTALL || code == MARK_GAME) 25L else 3L, TimeUnit.SECONDS) }
         catch (e: Exception) { disconnect(); error("ADB 助手失去连接，请重新执行启动命令") }
         if (code == STOP) disconnect()
         check(!result.startsWith("error:")) { result.substringAfter(": ") }
@@ -120,4 +127,5 @@ object AdbSettingsService {
         it.writeUTF(pkg); it.writeInt(cap); it.writeInt(fpsCap); it.writeInt(json.size); it.write(json)
     }
     fun uninstallTarget(pkg: String) = call(UNINSTALL) { it.writeUTF(pkg) }
+    fun markAsGame(pkg: String, apkPath: String) = call(MARK_GAME) { it.writeUTF(pkg); it.writeUTF(apkPath) }
 }

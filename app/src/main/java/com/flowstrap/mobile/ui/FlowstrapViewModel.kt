@@ -461,6 +461,13 @@ class FlowstrapViewModel(
         }
     }
 
+    fun markRobloxAsGame() {
+        task {
+            val res = bridge.helper.markTargetAsGame(_uiState.value.selectedTarget)
+            postSnackbar(res.message)
+        }
+    }
+
     // --- Engine ---
 
     fun applyEnginePreset(preset: EnginePreset) {

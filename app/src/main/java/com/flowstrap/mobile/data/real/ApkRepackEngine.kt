@@ -3,6 +3,7 @@ package com.flowstrap.mobile.data.real
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
@@ -219,7 +220,13 @@ internal class ApkRepackEngine(
         if (event.targetPackage != null && event.targetPackage != target.packageName) return
         val ok = event.status == PackageInstaller.STATUS_SUCCESS
         if (ok) {
+            val wasRestore = readStagedManifest(target)?.isRestore == true
             stagedDir(target).deleteRecursively()
+            if (!wasRestore && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                runCatching {
+                    context.packageManager.setApplicationCategoryHint(target.packageName, ApplicationInfo.CATEGORY_GAME)
+                }
+            }
         }
         val base = inspect(target)
         _state.value = base.copy(
