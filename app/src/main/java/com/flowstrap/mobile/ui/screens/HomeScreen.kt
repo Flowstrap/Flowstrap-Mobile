@@ -166,7 +166,11 @@ fun HomeScreen(
                 ) {
                     ShapeKpiTile(
                         label = "帧率上限",
-                        value = if (state.engineDraft.fpsCap == 0) "默认" else "${state.engineDraft.fpsCap} FPS",
+                        value = when (state.engineDraft.fpsCap) {
+                            0 -> "默认"
+                            com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "无限制"
+                            else -> "${state.engineDraft.fpsCap} FPS"
+                        },
                         hint = state.engineDraft.activePreset.title,
                         icon = Icons.Rounded.Speed,
                         shapeKind = KpiShapeKind.COOKIE,
@@ -474,7 +478,11 @@ private fun HeroLaunchCard(
         PrivilegeMode.ROOT -> MaterialTheme.colorScheme.tertiary
     }
 
-    val fpsSummary = if (state.engineDraft.fpsCap == 0) "默认帧率" else "${state.engineDraft.fpsCap} FPS"
+    val fpsSummary = when (state.engineDraft.fpsCap) {
+        0 -> "默认帧率"
+        com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "无限制帧率"
+        else -> "${state.engineDraft.fpsCap} FPS"
+    }
     val configSummary = "$fpsSummary · ${state.engineDraft.graphicsApi.label} · ${state.activeFlags.size} 项 Flags"
 
     Surface(

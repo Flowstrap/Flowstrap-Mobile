@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.flowstrap.mobile.domain.model.EngineConfig
 import com.flowstrap.mobile.domain.model.EnginePreset
 import com.flowstrap.mobile.domain.model.GraphicsApi
 import com.flowstrap.mobile.domain.model.LightingTechnology
@@ -76,7 +77,8 @@ fun EngineScreen(
         90 to "90",
         120 to "120",
         144 to "144",
-        240 to "240"
+        240 to "240",
+        EngineConfig.UNLIMITED_FPS to "无限制"
     )
 
     LazyColumn(
@@ -141,13 +143,17 @@ fun EngineScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "默认跟随系统策略",
+                                text = if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) "实际数值 9999 FPS" else "默认跟随系统策略",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
-                            text = if (engine.fpsCap == 0) "默认" else "${engine.fpsCap} FPS",
+                            text = when (engine.fpsCap) {
+                                0 -> "默认"
+                                EngineConfig.UNLIMITED_FPS -> "无限制"
+                                else -> "${engine.fpsCap} FPS"
+                            },
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 fontFeatureSettings = "tnum"
                             ),
@@ -157,7 +163,7 @@ fun EngineScreen(
                     }
 
                     Slider(
-                        value = engine.fpsCap.toFloat().coerceIn(0f, 240f),
+                        value = if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) 240f else engine.fpsCap.toFloat().coerceIn(0f, 240f),
                         onValueChange = { raw ->
                             val next = raw.roundToInt().coerceIn(0, 240)
                             viewModel.updateEngine {

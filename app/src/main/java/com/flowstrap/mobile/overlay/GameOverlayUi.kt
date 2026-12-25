@@ -489,8 +489,13 @@ internal fun OverlayControlPanel(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
+                        val fpsLabel = when (engine.fpsCap) {
+                            0 -> "默认帧率"
+                            com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "无限制帧率"
+                            else -> "${engine.fpsCap} FPS"
+                        }
                         Text(
-                            text = "${target.displayName} · ${if (engine.fpsCap == 0) "默认帧率" else "${engine.fpsCap} FPS"} · $activeFlagsCount 项 Flags",
+                            text = "${target.displayName} · $fpsLabel · $activeFlagsCount 项 Flags",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

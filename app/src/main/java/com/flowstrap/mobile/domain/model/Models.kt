@@ -130,7 +130,7 @@ enum class MsaaLevel(val label: String, val value: Int) {
 @Serializable
 data class EngineConfig(
     val activePreset: EnginePreset = EnginePreset.BALANCED,
-    val fpsCap: Int = 0, // 0 = system default
+    val fpsCap: Int = 0, // 0 = system default, 9999 = unlimited
     val unlockAndroid60HzCap: Boolean = false,
     val graphicsApi: GraphicsApi = GraphicsApi.AUTO,
     val lightingTechnology: LightingTechnology = LightingTechnology.DEFAULT,
@@ -139,7 +139,12 @@ data class EngineConfig(
     val simplifyGrass: Boolean = false,
     val greySky: Boolean = false,
     val disableShadows: Boolean = false
-)
+) {
+    companion object {
+        const val UNLIMITED_FPS = 9999
+        fun isValidFpsCap(fps: Int): Boolean = fps in 0..360 || fps == UNLIMITED_FPS
+    }
+}
 
 enum class FlagCategory(val label: String) {
     ALL("全部"),

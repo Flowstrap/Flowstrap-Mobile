@@ -208,7 +208,9 @@ object ClientSettings {
         fun boolVal(key: String): Boolean = map[key.lowercase()]?.value?.equals("true", ignoreCase = true) == true
         fun intVal(key: String): Int? = map[key.lowercase()]?.value?.trim()?.toIntOrNull()
 
-        val fps = intVal("DFIntTaskSchedulerTargetFps")?.coerceIn(0, 360) ?: 0
+        val fps = intVal("DFIntTaskSchedulerTargetFps")?.let { raw ->
+            if (raw == EngineConfig.UNLIMITED_FPS) EngineConfig.UNLIMITED_FPS else raw.coerceIn(0, 360)
+        } ?: 0
         val graphicsApi = when {
             boolVal("FFlagDebugGraphicsPreferVulkan") -> GraphicsApi.VULKAN
             boolVal("FFlagDebugGraphicsPreferOpenGL") -> GraphicsApi.OPENGL_ES
@@ -254,7 +256,7 @@ object ClientSettings {
     }
 
     fun merge(engine: EngineConfig, flags: List<FastFlagEntry>): JsonObject = buildJsonObject {
-        require(engine.fpsCap in 0..360) { "帧率必须在 0–360 之间" }
+        require(EngineConfig.isValidFpsCap(engine.fpsCap)) { "帧率必须在 0–360 之间，或设为 9999（无限制）" }
         if (engine.fpsCap > 0) {
             put("DFIntTaskSchedulerTargetFps", engine.fpsCap)
             if (engine.fpsCap > 60) put("FFlagEnableAndroidVsync", false)

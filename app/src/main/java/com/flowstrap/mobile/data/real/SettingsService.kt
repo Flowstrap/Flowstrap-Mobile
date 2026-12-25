@@ -3,6 +3,7 @@ package com.flowstrap.mobile.data.real
 import android.os.Process
 import androidx.annotation.Keep
 import com.flowstrap.mobile.domain.ClientSettings
+import com.flowstrap.mobile.domain.model.EngineConfig
 import com.flowstrap.mobile.domain.model.RobloxTarget
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -15,7 +16,7 @@ import kotlin.system.exitProcess
 internal const val TMP_FLAGS = "/data/local/tmp/ClientAppSettings.json"
 private const val CAP_DISABLED = "debug.graphics.game_default_frame_rate.disabled"
 private const val CAP_PERSIST_ENABLED = "persist.graphics.game_default_frame_rate.enabled"
-private val TARGET_FPS_JSON = Regex(""""DFIntTaskSchedulerTargetFps"\s*:\s*"?(\d{1,3})"?""")
+private val TARGET_FPS_JSON = Regex(""""DFIntTaskSchedulerTargetFps"\s*:\s*"?(\d{1,4})"?""")
 private val MOUNT_MASTER_CACHE = ConcurrentHashMap<String, Boolean>()
 private val SU_DIRS = listOf(
     "/system/bin",
@@ -81,7 +82,7 @@ internal fun extractTargetFps(json: ByteArray): Int =
         ?.groupValues
         ?.getOrNull(1)
         ?.toIntOrNull()
-        ?.takeIf { it in 1..360 }
+        ?.takeIf { it in 1..360 || it == EngineConfig.UNLIMITED_FPS }
         ?: 0
 
 internal fun buildWriteSettingsScript(
@@ -94,7 +95,7 @@ internal fun buildWriteSettingsScript(
 ): String {
     require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999 && cap in -1..1)
     require(byteSize in 2..ClientSettings.MAX_BYTES)
-    require(fpsCap in 0..360)
+    require(EngineConfig.isValidFpsCap(fpsCap))
 
     val primaryBase = if (root) "/data/user/$user/$pkg" else "/storage/emulated/$user/Android/data/$pkg"
     val fallbackBase = if (root && user == 0) "/data/data/$pkg" else ""

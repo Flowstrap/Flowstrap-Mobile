@@ -501,6 +501,54 @@ class RealLogicTest {
         assertTrue(autoIsland.contains("已自动同意好友"))
         assertFalse(autoIsland.contains("miui.focus.action_friend_accept"))
     }
+
+    @Test
+    fun unlimitedFpsUses9999AcrossEngineMergeFlagsAndRootScript() {
+        val unlimited = com.flowstrap.mobile.domain.model.EngineConfig(
+            fpsCap = com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS
+        )
+        val merged = com.flowstrap.mobile.domain.ClientSettings.merge(unlimited, emptyList())
+        assertEquals("9999", merged["DFIntTaskSchedulerTargetFps"].toString())
+        assertEquals("false", merged["FFlagEnableAndroidVsync"].toString())
+        assertEquals("false", merged["FFlagTaskSchedulerLimitTargetFpsTo2402"].toString())
+
+        val syncedFlags = com.flowstrap.mobile.domain.ClientSettings.syncEngineToFlags(unlimited, emptyList())
+        val derived = com.flowstrap.mobile.domain.ClientSettings.deriveEngineFromFlags(
+            com.flowstrap.mobile.domain.model.EngineConfig(),
+            syncedFlags
+        )
+        assertEquals(9999, derived.fpsCap)
+        assertTrue(derived.unlockAndroid60HzCap)
+
+        val bytes = merged.toString().toByteArray()
+        assertEquals(9999, com.flowstrap.mobile.data.real.extractTargetFps(bytes))
+        val script = buildWriteSettingsScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            byteSize = bytes.size,
+            cap = 1,
+            user = 0,
+            root = true,
+            fpsCap = 9999
+        )
+        assertTrue(script.contains("9999"))
+
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.domain.ClientSettings.merge(
+                com.flowstrap.mobile.domain.model.EngineConfig(fpsCap = 361),
+                emptyList()
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            buildWriteSettingsScript(
+                pkg = RobloxTarget.GLOBAL.packageName,
+                byteSize = bytes.size,
+                cap = 1,
+                user = 0,
+                root = true,
+                fpsCap = 10000
+            )
+        }
+    }
 }
 
 
