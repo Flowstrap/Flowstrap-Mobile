@@ -58,7 +58,7 @@
         <service
             android:name=".overlay.OverlayQuickTileService"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/ic_qs_flowstrap"
             android:label="Flowstrap 叠加层"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

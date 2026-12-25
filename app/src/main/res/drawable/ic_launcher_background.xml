@@ -2,9 +2,29 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Outer Monet Deep Cyan Canvas -->
     <path
         android:fillColor="#003640"
-        android:pathData="M0,0h108v108h-108z" />
+        android:pathData="M0,0h512v512h-512z" />
+    <!-- Concentric M3E 8-Lobed Scalloped Cookie Depth (from flowstrap-dark.svg) -->
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:rotation="14"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+        <path
+            android:fillColor="#004957"
+            android:pathData="M180,90h152a90,90 0 0 1 90,90v152a90,90 0 0 1 -90,90h-152a90,90 0 0 1 -90,-90v-152a90,90 0 0 1 90,-90z" />
+        <group
+            android:pivotX="256"
+            android:pivotY="256"
+            android:rotation="45">
+            <path
+                android:fillColor="#004957"
+                android:pathData="M180,90h152a90,90 0 0 1 90,90v152a90,90 0 0 1 -90,90h-152a90,90 0 0 1 -90,-90v-152a90,90 0 0 1 90,-90z" />
+        </group>
+    </group>
 </vector>

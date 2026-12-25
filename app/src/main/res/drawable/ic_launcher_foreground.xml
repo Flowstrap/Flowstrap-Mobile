@@ -4,15 +4,13 @@
     android:height="108dp"
     android:viewportWidth="512"
     android:viewportHeight="512">
+    <!-- Pure interlocked Flowstrap S-wave emblem on transparent canvas (no opaque backing box) -->
     <group
         android:pivotX="256"
         android:pivotY="256"
         android:rotation="14"
-        android:scaleX="0.62"
-        android:scaleY="0.62">
-        <path
-            android:fillColor="#004957"
-            android:pathData="M158,90h196a68,68 0 0 1 68,68v196a68,68 0 0 1 -68,68h-196a68,68 0 0 1 -68,-68v-196a68,68 0 0 1 68,-68z" />
+        android:scaleX="0.70"
+        android:scaleY="0.70">
         <group
             android:translateX="256"
             android:translateY="256">

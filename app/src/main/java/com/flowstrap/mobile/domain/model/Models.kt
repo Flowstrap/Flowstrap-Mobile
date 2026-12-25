@@ -254,7 +254,7 @@ data class GameFontConfig(
 )
 
 enum class ThemeSeedMode(val label: String) {
-    WALLPAPER("壁纸"),
+    WALLPAPER("系统莫奈"),
     TIME("时段"),
     FIXED("固定")
 }
@@ -280,8 +280,8 @@ enum class ContrastPreference(val label: String, val contrastLevel: Double) {
 
 @Serializable
 data class ThemeConfig(
-    val seedMode: ThemeSeedMode = ThemeSeedMode.TIME,
-    val darkMode: DarkModePreference = DarkModePreference.DARK,
+    val seedMode: ThemeSeedMode = ThemeSeedMode.WALLPAPER,
+    val darkMode: DarkModePreference = DarkModePreference.SYSTEM,
     val paletteStyle: MonetPaletteStyle = MonetPaletteStyle.EXPRESSIVE,
     val contrast: ContrastPreference = ContrastPreference.STANDARD,
     val fixedSeedHex: String = "#177C89",

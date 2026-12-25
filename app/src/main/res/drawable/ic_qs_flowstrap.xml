@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Pure monochrome Quick Settings Tile glyph -->
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:rotation="14"
+        android:scaleX="1.15"
+        android:scaleY="1.15">
+        <group
+            android:translateX="256"
+            android:translateY="256">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M-140,-8L-140,-106A34,34 0 0 1 -106,-140L106,-140A34,34 0 0 1 140,-106L140,-38Q140,-26 128,-26C92,-26 86,12 56,12Q45,12 45,0L45,-35A10,10 0 0 0 35,-45L-35,-45A10,10 0 0 0 -45,-35Q-45,-34 -56,-34C-86,-34 -92,4 -128,4Q-140,4 -140,-8Z" />
+            <group android:rotation="180">
+                <path
+                    android:fillColor="#FFFFFFFF"
+                    android:pathData="M-140,-8L-140,-106A34,34 0 0 1 -106,-140L106,-140A34,34 0 0 1 140,-106L140,-38Q140,-26 128,-26C92,-26 86,12 56,12Q45,12 45,0L45,-35A10,10 0 0 0 35,-45L-35,-45A10,10 0 0 0 -45,-35Q-45,-34 -56,-34C-86,-34 -92,4 -128,4Q-140,4 -140,-8Z" />
+            </group>
+        </group>
+    </group>
+</vector>

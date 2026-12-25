@@ -1,7 +1,15 @@
 package com.flowstrap.mobile.ui.theme
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.Color as AndroidColor
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -10,15 +18,19 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.flowstrap.mobile.domain.model.ContrastPreference
 import com.flowstrap.mobile.domain.model.DarkModePreference
 import com.flowstrap.mobile.domain.model.MonetPaletteStyle
 import com.flowstrap.mobile.domain.model.ThemeConfig
@@ -28,9 +40,20 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 
 /**
- * Returns true when Android 12+ (API 31) wallpaper dynamic color extraction is available.
+ * Returns true when Android 12+ (API 31) system Monet dynamic color extraction is available.
  */
 fun isWallpaperDynamicColorSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+@RequiresApi(Build.VERSION_CODES.S)
+private fun readSystemMonetSeed(context: Context): Color? = runCatching {
+    Color(ContextCompat.getColor(context, android.R.color.system_accent1_500))
+}.getOrNull()
+
+private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
+    is ComponentActivity -> this
+    is ContextWrapper -> baseContext.findComponentActivity()
+    else -> null
+}
 
 private fun MonetPaletteStyle.toMaterialKolorStyle(): PaletteStyle = when (this) {
     MonetPaletteStyle.EXPRESSIVE -> PaletteStyle.Expressive
@@ -149,20 +172,49 @@ fun FlowstrapTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
+    // Observe Configuration so system wallpaper / ColorOS Monet theme updates recompose immediately.
+    val configuration = LocalConfiguration.current
     val isDark = when (themeConfig.darkMode) {
         DarkModePreference.DARK -> true
         DarkModePreference.LIGHT -> false
         DarkModePreference.SYSTEM -> isSystemInDarkTheme()
     }
 
-    val useWallpaperDynamic =
+    val activity = remember(context) { context.findComponentActivity() }
+    DisposableEffect(activity, isDark) {
+        activity?.enableEdgeToEdge(
+            statusBarStyle = if (isDark) {
+                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+            },
+            navigationBarStyle = if (isDark) {
+                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+            }
+        )
+        onDispose {}
+    }
+
+    val useSystemMonet =
         themeConfig.seedMode == ThemeSeedMode.WALLPAPER && isWallpaperDynamicColorSupported()
 
-    val effectiveSeedHex = when (themeConfig.seedMode) {
+    val systemMonetSeed = remember(context, configuration, useSystemMonet) {
+        if (useSystemMonet && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            readSystemMonetSeed(context)
+        } else {
+            null
+        }
+    }
+
+    val fallbackSeedHex = when (themeConfig.seedMode) {
         ThemeSeedMode.FIXED -> themeConfig.fixedSeedHex
         ThemeSeedMode.TIME, ThemeSeedMode.WALLPAPER -> timeSeedHex
     }
-    val seedColor = remember(effectiveSeedHex) { parseHexColor(effectiveSeedHex) }
+    val seedColor = remember(systemMonetSeed, fallbackSeedHex) {
+        systemMonetSeed ?: parseHexColor(fallbackSeedHex)
+    }
 
     val kolorScheme = rememberDynamicColorScheme(
         seedColor = seedColor,
@@ -172,20 +224,23 @@ fun FlowstrapTheme(
         specVersion = ColorSpec.SpecVersion.SPEC_2025
     )
 
-    val baseScheme = if (useWallpaperDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    // In Tonal Spot + Standard contrast, honor the OS Monet tonal tables directly;
+    // for Expressive / Vibrant / Monochrome or elevated contrast, derive from the
+    // live OS Monet seed (system_accent1_500) so system color and M3E style stay unified.
+    val useVerbatimSystemScheme = useSystemMonet &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        themeConfig.paletteStyle == MonetPaletteStyle.TONAL_SPOT &&
+        themeConfig.contrast == ContrastPreference.STANDARD
+
+    val baseScheme = if (useVerbatimSystemScheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        remember(context, configuration, isDark) {
+            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
     } else {
         kolorScheme
     }
 
-    val finalColorScheme = remember(
-        baseScheme,
-        seedColor,
-        isDark,
-        themeConfig.paletteStyle,
-        themeConfig.contrast,
-        useWallpaperDynamic
-    ) {
+    val finalColorScheme = remember(baseScheme, isDark) {
         if (isDark) baseScheme.withFlowstrapDarkSurfaceTint() else baseScheme
     }
 
