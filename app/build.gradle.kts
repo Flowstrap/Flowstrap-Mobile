@@ -14,7 +14,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = providers.gradleProperty("flowstrapVersionCode").map(String::toInt).orElse(1).get()
-        versionName = providers.gradleProperty("flowstrapVersionName").orElse("0.1.0-alpha.1").get() // x-release-please-version
+        versionName = providers.gradleProperty("flowstrapVersionName").orElse("0.1.0").get() // x-release-please-version
         val repo = providers.gradleProperty("flowstrapRepo").orElse("Flowstrap/Flowstrap-Mobile").get()
         require(repo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")))
         buildConfigField("String", "UPDATE_REPO", "\"$repo\"")
