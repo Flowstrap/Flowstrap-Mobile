@@ -53,7 +53,8 @@ internal data class Settings(
     val cursor: CursorStyle = CursorStyle.DEFAULT,
     val enabledMods: Set<String> = emptySet(),
     val overlay: OverlayConfig = OverlayConfig(),
-    val friendMonitor: FriendMonitorConfig = FriendMonitorConfig()
+    val friendMonitor: FriendMonitorConfig = FriendMonitorConfig(),
+    val experimentalRepackFpsUnlock: Boolean = false
 ) {
     companion object {
         fun defaults() = Settings(1, EngineConfig(), listOf(

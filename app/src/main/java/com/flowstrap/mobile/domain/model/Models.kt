@@ -125,7 +125,8 @@ data class ModRepackState(
     val stagedIsRestore: Boolean = false,
     val stagedAssetCount: Int = 0,
     val stagedSplitCount: Int = 0,
-    val stagedVersionName: String? = null
+    val stagedVersionName: String? = null,
+    val experimentalFpsUnlockEnabled: Boolean = false
 ) {
     val isBusy: Boolean
         get() = stage in setOf(

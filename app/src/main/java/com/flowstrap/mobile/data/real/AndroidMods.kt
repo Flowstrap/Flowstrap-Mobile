@@ -41,11 +41,11 @@ internal class AndroidMods(
     init {
         scope.launch { lock.withLock { scan() } }
         scope.launch {
-            runCatching { repackEngine.inspect(prefs.current.target) }
+            runCatching { repackEngine.inspect(prefs.current.target, prefs.current.experimentalRepackFpsUnlock) }
         }
         scope.launch {
             prefs.observe { it.target }.collect { target ->
-                runCatching { repackEngine.inspect(target) }
+                runCatching { repackEngine.inspect(target, prefs.current.experimentalRepackFpsUnlock) }
             }
         }
         scope.launch {
@@ -57,8 +57,14 @@ internal class AndroidMods(
 
     override suspend fun refreshRepackState() {
         withContext(Dispatchers.IO) {
-            runCatching { repackEngine.inspect(prefs.current.target) }
+            runCatching { repackEngine.inspect(prefs.current.target, prefs.current.experimentalRepackFpsUnlock) }
         }
+    }
+
+    override suspend fun setExperimentalRepackFpsUnlock(enabled: Boolean): OpResult = operation {
+        prefs.update { it.copy(experimentalRepackFpsUnlock = enabled) }
+        repackEngine.inspect(prefs.current.target, enabled)
+        if (enabled) "已开启实验性 FPS 解除（极大封号风险，重新打包后生效）" else "已关闭实验性 FPS 解除"
     }
     private fun folder(id: String): File {
         require(id.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "无效的 Mod 标识" }
@@ -259,7 +265,15 @@ internal class AndroidMods(
                     repackEngine.prepareRestoreOriginal(snapshot.target, uninstallMode, helper)
                 } else {
                     val packs = snapshot.enabledMods.map { File(folder(it), "resources") }
-                    repackEngine.buildAndApply(snapshot.target, packs, snapshot, presets, uninstallMode, helper)
+                    repackEngine.buildAndApply(
+                        target = snapshot.target,
+                        packs = packs,
+                        settings = snapshot,
+                        presets = presets,
+                        uninstallMode = uninstallMode,
+                        helper = helper,
+                        experimentalFpsUnlock = snapshot.experimentalRepackFpsUnlock
+                    )
                 }
             }
         }
@@ -290,7 +304,15 @@ internal class AndroidMods(
         val result = modify {
             val snapshot = prefs.current
             val packs = snapshot.enabledMods.map { File(folder(it), "resources") }
-            repackEngine.buildAndExport(snapshot.target, packs, snapshot, presets, document, docs)
+            repackEngine.buildAndExport(
+                target = snapshot.target,
+                packs = packs,
+                settings = snapshot,
+                presets = presets,
+                document = document,
+                docs = docs,
+                experimentalFpsUnlock = snapshot.experimentalRepackFpsUnlock
+            )
         }
         journal.log(result.message, if (result.success) "INFO" else "ERROR")
         return result

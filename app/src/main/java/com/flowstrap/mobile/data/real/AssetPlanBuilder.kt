@@ -14,7 +14,8 @@ internal object AssetPlanBuilder {
         baseApk: File,
         packs: List<File>,
         settings: Settings,
-        presets: PresetAssets
+        presets: PresetAssets,
+        allowEmpty: Boolean = false
     ): Map<String, File> {
         val apkEntries = ApkAssetPatcher.listAssetEntries(baseApk)
         val chosen = linkedMapOf<String, File>()
@@ -68,6 +69,9 @@ internal object AssetPlanBuilder {
             }
         }
 
+        if (allowEmpty && chosen.isEmpty()) {
+            return chosen
+        }
         require(chosen.size in 1..2048 && chosen.values.sumOf { it.length() } <= 512L shl 20) {
             "请至少启用一个 Mod、音效、光标或字体预设"
         }

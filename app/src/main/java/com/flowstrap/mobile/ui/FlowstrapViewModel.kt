@@ -805,6 +805,13 @@ class FlowstrapViewModel(
         }
     }
 
+    fun setExperimentalRepackFpsUnlock(enabled: Boolean) {
+        task {
+            val res = bridge.mods.setExperimentalRepackFpsUnlock(enabled)
+            postSnackbar(res.message)
+        }
+    }
+
     // --- Appearance & Theme ---
 
     private fun updateTheme(transform: (ThemeConfig) -> ThemeConfig) {

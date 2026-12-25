@@ -778,6 +778,147 @@ class RealLogicTest {
             root.deleteRecursively()
         }
     }
+
+    private fun buildMinimalBinaryAxml(pkg: String): ByteArray {
+        val strings = listOf(
+            "name",
+            "http://schemas.android.com/apk/res/android",
+            "manifest",
+            "package",
+            pkg,
+            "application"
+        )
+        val strOut = java.io.ByteArrayOutputStream()
+        val offsets = IntArray(strings.size)
+        strings.forEachIndexed { i, s ->
+            offsets[i] = strOut.size()
+            val utf8 = s.toByteArray(Charsets.UTF_8)
+            strOut.write(s.length)
+            strOut.write(utf8.size)
+            strOut.write(utf8)
+            strOut.write(0)
+        }
+        while (strOut.size() % 4 != 0) strOut.write(0)
+        val strBytes = strOut.toByteArray()
+        val poolHeader = 28
+        val stringsStart = poolHeader + offsets.size * 4
+        val poolSize = stringsStart + strBytes.size
+        val pool = java.nio.ByteBuffer.allocate(poolSize).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0001); putShort(28); putInt(poolSize)
+            putInt(strings.size); putInt(0); putInt(0x0100); putInt(stringsStart); putInt(0)
+            offsets.forEach { putInt(it) }
+            put(strBytes)
+        }.array()
+
+        val resMap = java.nio.ByteBuffer.allocate(12).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0180); putShort(8); putInt(12)
+            putInt(0x01010003) // android:name
+        }.array()
+
+        val startNs = java.nio.ByteBuffer.allocate(24).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0100); putShort(16); putInt(24); putInt(1); putInt(-1); putInt(-1); putInt(1)
+        }.array()
+        val startManifest = java.nio.ByteBuffer.allocate(56).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0102); putShort(16); putInt(56); putInt(2); putInt(-1)
+            putInt(-1); putInt(2); putShort(20); putShort(20); putShort(1); putShort(0); putShort(0); putShort(0)
+            putInt(-1); putInt(3); putInt(4); putShort(8); put(0); put(0x03); putInt(4)
+        }.array()
+        val startApp = java.nio.ByteBuffer.allocate(36).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0102); putShort(16); putInt(36); putInt(3); putInt(-1)
+            putInt(-1); putInt(5); putShort(20); putShort(20); putShort(0); putShort(0); putShort(0); putShort(0)
+        }.array()
+        val endApp = java.nio.ByteBuffer.allocate(24).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0103); putShort(16); putInt(24); putInt(4); putInt(-1); putInt(-1); putInt(5)
+        }.array()
+        val endManifest = java.nio.ByteBuffer.allocate(24).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0103); putShort(16); putInt(24); putInt(5); putInt(-1); putInt(-1); putInt(2)
+        }.array()
+        val endNs = java.nio.ByteBuffer.allocate(24).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0101); putShort(16); putInt(24); putInt(5); putInt(-1); putInt(-1); putInt(1)
+        }.array()
+
+        val body = listOf(pool, resMap, startNs, startManifest, startApp, endApp, endManifest, endNs)
+        val total = 8 + body.sumOf { it.size }
+        return java.nio.ByteBuffer.allocate(total).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0003); putShort(8); putInt(total)
+            body.forEach { put(it) }
+        }.array()
+    }
+
+    @Test
+    fun axmlManifestPatcherInjectsProviderAndApkVerifierPassesWithFpsHookDex() {
+        val root = Files.createTempDirectory("flowstrap-fpshook-test").toFile()
+        try {
+            val rawManifest = buildMinimalBinaryAxml(RobloxTarget.GLOBAL.packageName)
+            assertFalse(com.flowstrap.mobile.data.real.AxmlManifestPatcher.containsProvider(rawManifest))
+
+            val patched = com.flowstrap.mobile.data.real.AxmlManifestPatcher.injectFpsHookProvider(
+                rawManifest,
+                RobloxTarget.GLOBAL.packageName
+            )
+            assertTrue(com.flowstrap.mobile.data.real.AxmlManifestPatcher.containsProvider(patched))
+
+            // Idempotent
+            val patchedAgain = com.flowstrap.mobile.data.real.AxmlManifestPatcher.injectFpsHookProvider(
+                patched,
+                RobloxTarget.GLOBAL.packageName
+            )
+            assertEquals(patched.size, patchedAgain.size)
+
+            val apkIn = File(root, "in.apk")
+            val apkPatched = File(root, "patched.apk")
+            val apkSigned = File(root, "signed.apk")
+            ZipOutputStream(apkIn.outputStream()).use { zos ->
+                zos.putNextEntry(ZipEntry("AndroidManifest.xml"))
+                zos.write(rawManifest)
+                zos.closeEntry()
+                zos.putNextEntry(ZipEntry("classes.dex"))
+                zos.write(byteArrayOf(0x64, 0x65, 0x78, 0x0A))
+                zos.closeEntry()
+                zos.putNextEntry(ZipEntry("classes2.dex"))
+                zos.write(byteArrayOf(0x64, 0x65, 0x78, 0x0A))
+                zos.closeEntry()
+            }
+
+            assertEquals("classes3.dex", ApkAssetPatcher.nextDexEntryName(apkIn))
+            val manifestFile = File(root, "AndroidManifest.xml").apply { writeBytes(patched) }
+            val fakeDex = File(root, "fps_hook.dex").apply { writeBytes(byteArrayOf(0x64, 0x65, 0x78, 0x0A)) }
+            val fpsTxt = File(root, "fps.txt").apply { writeText("120") }
+
+            val count = ApkAssetPatcher.patch(
+                baseApk = apkIn,
+                outApk = apkPatched,
+                replacements = mapOf(
+                    "AndroidManifest.xml" to manifestFile,
+                    "classes3.dex" to fakeDex,
+                    "assets/flowstrap_fps_cap.txt" to fpsTxt
+                ),
+                stripSignatureEntries = true
+            )
+            assertEquals(3, count)
+
+            val signer = LocalApkSigner(File(root, "signing"))
+            signer.signApk(apkPatched, apkSigned, minSdkVersion = 24)
+
+            val verified = com.android.apksig.ApkVerifier.Builder(apkSigned)
+                .setMinCheckedPlatformVersion(24)
+                .build()
+                .verify()
+            assertTrue("verify failed: ${verified.errors}", verified.isVerified)
+
+            java.util.zip.ZipFile(apkSigned).use { zip ->
+                val outManifest = zip.getInputStream(zip.getEntry("AndroidManifest.xml")).readBytes()
+                assertTrue(com.flowstrap.mobile.data.real.AxmlManifestPatcher.containsProvider(outManifest))
+                assertNotNull(zip.getEntry("classes3.dex"))
+                assertEquals(
+                    "120",
+                    zip.getInputStream(zip.getEntry("assets/flowstrap_fps_cap.txt")).readBytes().decodeToString()
+                )
+            }
+        } finally {
+            root.deleteRecursively()
+        }
+    }
 }
 
 

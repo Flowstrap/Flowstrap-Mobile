@@ -61,6 +61,24 @@ internal object ApkAssetPatcher {
         }
     }.getOrDefault(false)
 
+    fun readEntryBytes(apk: File, entryName: String): ByteArray = ZipFile(apk).use { zip ->
+        val entry = zip.getEntry(entryName)
+            ?: error("安装包中缺少 $entryName")
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
+
+    fun nextDexEntryName(apk: File): String = ZipFile(apk).use { zip ->
+        val dexRegex = Regex("""^classes(\d*)\.dex$""", RegexOption.IGNORE_CASE)
+        var maxIdx = 0
+        val entries = zip.entries()
+        while (entries.hasMoreElements()) {
+            val match = dexRegex.matchEntire(entries.nextElement().name) ?: continue
+            val idx = match.groupValues[1].ifEmpty { "1" }.toIntOrNull() ?: continue
+            if (idx > maxIdx) maxIdx = idx
+        }
+        if (maxIdx <= 0) "classes.dex" else "classes${maxIdx + 1}.dex"
+    }
+
     private fun crc32Of(file: File): Long {
         val crc = CRC32()
         val buf = ByteArray(65536)

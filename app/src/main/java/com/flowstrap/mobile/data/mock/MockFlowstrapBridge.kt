@@ -653,6 +653,11 @@ class MockFlowstrapBridge(
             _repackState.value = ModRepackState()
             return OpResult(true, "演示模式：已清理原包备份")
         }
+
+        override suspend fun setExperimentalRepackFpsUnlock(enabled: Boolean): OpResult {
+            _repackState.update { it.copy(experimentalFpsUnlockEnabled = enabled) }
+            return OpResult(true, if (enabled) "演示模式：已开启实验性 FPS 解除" else "演示模式：已关闭实验性 FPS 解除")
+        }
     }
 
     override val theme: ThemePreferencesStore = object : ThemePreferencesStore {

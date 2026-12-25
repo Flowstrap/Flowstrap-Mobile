@@ -120,6 +120,7 @@ interface ModRepository {
     suspend fun commitStagedRepackInstall(): OpResult = OpResult(false, "没有待安装的重打包")
     suspend fun exportRepackedPackage(document: String): OpResult = OpResult(false, "不支持导出安装包")
     suspend fun clearRepackBackup(): OpResult = OpResult(false, "没有可清理的备份")
+    suspend fun setExperimentalRepackFpsUnlock(enabled: Boolean): OpResult = OpResult(false, "当前环境不支持")
 }
 
 /**

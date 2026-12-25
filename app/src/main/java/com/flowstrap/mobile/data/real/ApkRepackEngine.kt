@@ -122,7 +122,7 @@ internal class ApkRepackEngine(
         }.getOrNull()
     }
 
-    fun inspect(target: RobloxTarget): ModRepackState {
+    fun inspect(target: RobloxTarget, experimentalFpsUnlock: Boolean = _state.value.experimentalFpsUnlockEnabled): ModRepackState {
         val installed = getInstalledInfo(target.packageName)
         val installedSigner = installed?.let(::extractSignerSha256)
         val localSignerSha = runCatching { signer.certSha256() }.getOrNull()
@@ -160,7 +160,8 @@ internal class ApkRepackEngine(
             stagedIsRestore = staged?.isRestore == true,
             stagedAssetCount = staged?.assetCount ?: 0,
             stagedSplitCount = (staged?.apkFiles?.size ?: backup?.apkFiles?.size ?: 0),
-            stagedVersionName = staged?.versionName ?: backup?.versionName
+            stagedVersionName = staged?.versionName ?: backup?.versionName,
+            experimentalFpsUnlockEnabled = experimentalFpsUnlock
         ).also { _state.value = it }
     }
 
@@ -290,33 +291,119 @@ internal class ApkRepackEngine(
         target: RobloxTarget,
         packs: List<File>,
         settings: Settings,
-        presets: PresetAssets
+        presets: PresetAssets,
+        experimentalFpsUnlock: Boolean
     ): StagedManifest {
         val backup = ensurePristineBackup(target)
         val bDir = backupDir(target)
+        val baseApkName = backup.apkFiles.first()
+        val baseApk = File(bDir, baseApkName)
         val assetApk = File(bDir, backup.assetApkName)
-        val replacements = AssetPlanBuilder.build(assetApk, packs, settings, presets)
+        val targetFps = settings.engine.fpsCap
+        if (experimentalFpsUnlock && targetFps <= 0) {
+            error("已开启实验性免 Root 解锁帧率，请先在「引擎」页设置大于 0 的目标帧率")
+        }
+        val replacements = AssetPlanBuilder.build(
+            baseApk = assetApk,
+            packs = packs,
+            settings = settings,
+            presets = presets,
+            allowEmpty = experimentalFpsUnlock
+        )
 
         val workDir = File(buildRoot, "${target.packageName}-${System.currentTimeMillis()}").apply { mkdirs() }
         val stagedTmp = File(stagedRoot, ".tmp-${target.packageName}-${System.currentTimeMillis()}").apply { mkdirs() }
         try {
-            _state.update {
-                it.copy(
-                    stage = ModRepackStage.PATCHING,
-                    progress = 0f,
-                    detail = "正在写入 ${replacements.size} 个资源到 ${backup.assetApkName}..."
-                )
-            }
-            val patchedAssetApk = File(workDir, backup.assetApkName)
-            val patchedCount = ApkAssetPatcher.patch(
-                baseApk = assetApk,
-                outApk = patchedAssetApk,
-                replacements = replacements,
-                stripSignatureEntries = true,
-                onProgress = { p ->
-                    _state.update { s -> s.copy(progress = p) }
+            val baseHookReplacements = linkedMapOf<String, File>()
+            if (experimentalFpsUnlock) {
+                val origManifest = ApkAssetPatcher.readEntryBytes(baseApk, "AndroidManifest.xml")
+                val patchedManifest = AxmlManifestPatcher.injectFpsHookProvider(origManifest, target.packageName)
+                val manifestFile = File(workDir, "AndroidManifest.xml").apply { writeBytes(patchedManifest) }
+                val hookDexFile = File(workDir, "fps_hook.dex")
+                context.assets.open("fps_hook.dex").use { input ->
+                    hookDexFile.outputStream().use { input.copyTo(it) }
                 }
-            )
+                val nextDexName = ApkAssetPatcher.nextDexEntryName(baseApk)
+                val fpsConfigFile = File(workDir, "flowstrap_fps_cap.txt").apply {
+                    writeText(targetFps.toString(), Charsets.UTF_8)
+                }
+                baseHookReplacements["AndroidManifest.xml"] = manifestFile
+                baseHookReplacements[nextDexName] = hookDexFile
+                baseHookReplacements["assets/flowstrap_fps_cap.txt"] = fpsConfigFile
+            }
+
+            val patchedFiles = mutableMapOf<String, File>()
+            var patchedCount = 0
+
+            if (backup.assetApkName == baseApkName) {
+                val merged = linkedMapOf<String, File>().apply {
+                    putAll(replacements)
+                    putAll(baseHookReplacements)
+                }
+                _state.update {
+                    it.copy(
+                        stage = ModRepackStage.PATCHING,
+                        progress = 0f,
+                        detail = if (experimentalFpsUnlock) {
+                            "正在写入 ${replacements.size} 个资源与实验性 FPS 注入..."
+                        } else {
+                            "正在写入 ${replacements.size} 个资源到 $baseApkName..."
+                        }
+                    )
+                }
+                val patchedBase = File(workDir, baseApkName)
+                patchedCount = ApkAssetPatcher.patch(
+                    baseApk = baseApk,
+                    outApk = patchedBase,
+                    replacements = merged,
+                    stripSignatureEntries = true,
+                    onProgress = { p -> _state.update { s -> s.copy(progress = p) } }
+                )
+                patchedFiles[baseApkName] = patchedBase
+            } else {
+                if (replacements.isNotEmpty()) {
+                    _state.update {
+                        it.copy(
+                            stage = ModRepackStage.PATCHING,
+                            progress = 0f,
+                            detail = "正在写入 ${replacements.size} 个资源到 ${backup.assetApkName}..."
+                        )
+                    }
+                    val patchedAsset = File(workDir, backup.assetApkName)
+                    patchedCount += ApkAssetPatcher.patch(
+                        baseApk = assetApk,
+                        outApk = patchedAsset,
+                        replacements = replacements,
+                        stripSignatureEntries = true,
+                        onProgress = { p ->
+                            val scaled = if (baseHookReplacements.isNotEmpty()) p * 0.5f else p
+                            _state.update { s -> s.copy(progress = scaled) }
+                        }
+                    )
+                    patchedFiles[backup.assetApkName] = patchedAsset
+                }
+                if (baseHookReplacements.isNotEmpty()) {
+                    _state.update {
+                        it.copy(
+                            stage = ModRepackStage.PATCHING,
+                            progress = 0.5f,
+                            detail = "正在注入实验性 FPS 解锁模块到 $baseApkName..."
+                        )
+                    }
+                    val patchedBase = File(workDir, baseApkName)
+                    patchedCount += ApkAssetPatcher.patch(
+                        baseApk = baseApk,
+                        outApk = patchedBase,
+                        replacements = baseHookReplacements,
+                        stripSignatureEntries = true,
+                        onProgress = { p ->
+                            val scaled = if (replacements.isNotEmpty()) 0.5f + p * 0.5f else p
+                            _state.update { s -> s.copy(progress = scaled) }
+                        }
+                    )
+                    patchedFiles[baseApkName] = patchedBase
+                }
+            }
 
             val total = backup.apkFiles.size.coerceAtLeast(1)
             backup.apkFiles.forEachIndexed { index, name ->
@@ -327,7 +414,7 @@ internal class ApkRepackEngine(
                         detail = "正在签名分包 (${index + 1}/$total)：$name"
                     )
                 }
-                val inputApk = if (name == backup.assetApkName) patchedAssetApk else File(bDir, name)
+                val inputApk = patchedFiles[name] ?: File(bDir, name)
                 val outputApk = File(stagedTmp, name)
                 signer.signApk(inputApk, outputApk, backup.minSdkVersion)
             }
@@ -360,10 +447,11 @@ internal class ApkRepackEngine(
         settings: Settings,
         presets: PresetAssets,
         uninstallMode: RepackUninstallMode,
-        helper: AndroidHelper
+        helper: AndroidHelper,
+        experimentalFpsUnlock: Boolean = false
     ): String {
         return try {
-            val staged = buildSignedSet(target, packs, settings, presets)
+            val staged = buildSignedSet(target, packs, settings, presets, experimentalFpsUnlock)
             val installed = getInstalledInfo(target.packageName)
             val usesFlowstrap = installed?.let(::extractSignerSha256) == signer.certSha256()
 
@@ -607,10 +695,10 @@ internal class ApkRepackEngine(
         settings: Settings,
         presets: PresetAssets,
         document: String,
-        docs: Documents
+        docs: Documents,
+        experimentalFpsUnlock: Boolean = false
     ): String {
-        val existing = readStagedManifest(target)?.takeIf { !it.isRestore }
-        val staged = existing ?: buildSignedSet(target, packs, settings, presets)
+        val staged = buildSignedSet(target, packs, settings, presets, experimentalFpsUnlock)
         val sDir = stagedDir(target)
         val files = staged.apkFiles.map { File(sDir, it) }
 

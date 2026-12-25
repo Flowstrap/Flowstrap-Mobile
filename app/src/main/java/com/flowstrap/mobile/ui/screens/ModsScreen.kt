@@ -204,7 +204,15 @@ fun ModsScreen(
                         },
                         onUninstall = { confirmAction = "uninstall" },
                         onInstallStaged = { viewModel.commitStagedRepackInstall() },
-                        onClearBackup = { viewModel.clearRepackBackup() }
+                        onClearBackup = { viewModel.clearRepackBackup() },
+                        onToggleExperimentalFps = { enable ->
+                            if (enable) {
+                                dialogRiskChecked = false
+                                confirmAction = "enable_exp_fps"
+                            } else {
+                                viewModel.setExperimentalRepackFpsUnlock(false)
+                            }
+                        }
                     )
                 } else {
                     val provider = state.helperStatus.rootProvider ?: "Root"
@@ -626,27 +634,43 @@ fun ModsScreen(
     }
 
     confirmAction?.let { action ->
-        val requiresRiskCheck = action in setOf("apply", "apply_direct", "export")
+        val requiresRiskCheck = action in setOf("apply", "apply_direct", "export", "enable_exp_fps")
         val showUninstallModes = action in setOf("apply", "restore", "uninstall")
         val title = when (action) {
             "restore" -> "还原官方原版？"
             "uninstall" -> "选择卸载方式"
             "export" -> "导出前风险确认"
             "apply_direct" -> "重打包风险确认"
+            "enable_exp_fps" -> "开启实验性 FPS 解除？"
             else -> "首次切换为本地签名"
         }
         val notice = when (action) {
             "restore" -> "还原原版前需卸载当前自签名版（会清除本地登录状态）。"
             "uninstall" -> "请选择如何卸载当前 ${state.selectedTarget.shortName}："
-            "export" -> "即将生成并导出使用本地密钥重签名的 Roblox 安装包，请先确认已知晓风险。"
-            "apply_direct" -> "即将使用本地密钥重签名并覆盖安装 Roblox（不丢失登录态），请先确认已知晓风险。"
-            else -> "首次应用需卸载官方原版并重装本地签名版（会清除登录态）。后续增删 Mod 或换字体可直接覆盖更新、不丢登录。\n\n仅替换资源（Mod / 字体 / 音效 / 光标），不会解锁游戏内 FPS；使用期间无法通过 Play 商店直接增量更新，部分设备可能无法使用 Google 快捷登录。"
+            "export" -> if (repack.experimentalFpsUnlockEnabled) {
+                "当前已开启实验性 FPS 注入（DEX + 清单修改），导出安装包存在极大封号风险，请先确认。"
+            } else {
+                "即将生成并导出使用本地密钥重签名的 Roblox 安装包，请先确认已知晓风险。"
+            }
+            "apply_direct" -> if (repack.experimentalFpsUnlockEnabled) {
+                "当前已开启实验性 FPS 注入（DEX + 清单修改），覆盖安装存在极大封号风险，请先确认。"
+            } else {
+                "即将使用本地密钥重签名并覆盖安装 Roblox（不丢失登录态），请先确认已知晓风险。"
+            }
+            "enable_exp_fps" -> "此功能仅用于用户自行测试：重打包时会向 Roblox 的 base.apk 注入额外 DEX（classesN.dex）并修改 AndroidManifest.xml，用于启动时改写 GlobalBasicSettings_13.xml 的 FramerateCap。"
+            else -> "首次应用需卸载官方原版并重装本地签名版（会清除登录态）。后续增删 Mod 或换字体可直接覆盖更新、不丢登录。\n\n" +
+                if (repack.experimentalFpsUnlockEnabled) {
+                    "当前已开启实验性 FPS 注入（DEX + 清单修改），存在极大封号风险；使用期间无法通过 Play 商店直接增量更新。"
+                } else {
+                    "当前仅替换资源（Mod / 字体 / 音效 / 光标），不会解锁游戏内 FPS；使用期间无法通过 Play 商店直接增量更新，部分设备可能无法使用 Google 快捷登录。"
+                }
         }
         val confirmText = when (action) {
             "restore" -> "继续还原"
             "uninstall" -> "开始卸载"
             "export" -> "知晓并导出"
             "apply_direct" -> "知晓并安装"
+            "enable_exp_fps" -> "确认开启实验功能"
             else -> "知晓并打包"
         }
         AlertDialog(
@@ -683,12 +707,16 @@ fun ModsScreen(
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
-                                        text = "封号与免责说明",
+                                        text = if (action == "enable_exp_fps" || repack.experimentalFpsUnlockEnabled) "极高封号风险警告" else "封号与免责说明",
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "重打包并更改 Roblox 安装包签名属于第三方修改行为，可能违反 Roblox 服务条款并触发反作弊或完整性检测，存在账号受限、临时或永久封禁等风险。Flowstrap 仅在设备本地提供文件处理，不对任何封号、数据丢失或无法更新承担责任，继续使用即代表你知情并自行承担全部后果。",
+                                        text = if (action == "enable_exp_fps" || repack.experimentalFpsUnlockEnabled) {
+                                            "注入额外 DEX 并修改 AndroidManifest.xml 属于客户端代码与清单篡改，极易触发 Roblox / Hyperion 反作弊检测，存在极高的账号永久封禁、设备受限或启动闪退风险，且随游戏更新随时可能失效。仅建议用小号自行测试，Flowstrap 不承担任何责任，全部后果由你本人承担。"
+                                        } else {
+                                            "重打包并更改 Roblox 安装包签名属于第三方修改行为，可能违反 Roblox 服务条款并触发反作弊或完整性检测，存在账号受限、临时或永久封禁等风险。Flowstrap 仅在设备本地提供文件处理，不对任何封号、数据丢失或无法更新承担责任，继续使用即代表你知情并自行承担全部后果。"
+                                        },
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
@@ -710,7 +738,11 @@ fun ModsScreen(
                                     onCheckedChange = { dialogRiskChecked = it }
                                 )
                                 Text(
-                                    text = "我已知晓上述封号及使用风险，愿意自行承担全部后果",
+                                    text = if (action == "enable_exp_fps" || repack.experimentalFpsUnlockEnabled) {
+                                        "我已知晓注入 DEX/修改清单存在极大封号风险，仅自愿自行测试并承担全部后果"
+                                    } else {
+                                        "我已知晓上述封号及使用风险，愿意自行承担全部后果"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -785,6 +817,7 @@ fun ModsScreen(
                         }
                         confirmAction = null
                         when (action) {
+                            "enable_exp_fps" -> viewModel.setExperimentalRepackFpsUnlock(true)
                             "export" -> pickExportDest()
                             "apply_direct" -> viewModel.applyModsToRoblox(RepackUninstallMode.SYSTEM_PROMPT)
                             "restore" -> viewModel.restoreOriginalRobloxFiles(chosen)
@@ -1125,7 +1158,8 @@ private fun NonRootRepackCard(
     onRestore: () -> Unit,
     onUninstall: () -> Unit,
     onInstallStaged: () -> Unit,
-    onClearBackup: () -> Unit
+    onClearBackup: () -> Unit,
+    onToggleExperimentalFps: (Boolean) -> Unit
 ) {
     val installed = state.selectedAppInfo?.installed == true
     val backupSizeMb = repack.backupSizeBytes / (1024.0 * 1024.0)
@@ -1192,34 +1226,90 @@ private fun NonRootRepackCard(
                 }
             }
 
+            val targetFps = state.engineDraft.fpsCap
+            val fpsLabel = when (targetFps) {
+                0 -> "未设置"
+                com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "9999（无限制）"
+                else -> "$targetFps FPS"
+            }
+
             Text(
-                text = "已启用 ${state.enabledModsCount} 个 Mod · ${state.fontConfig.selectedFont.label}（仅替换资源，不解锁 FPS）",
+                text = if (repack.experimentalFpsUnlockEnabled) {
+                    "已启用 ${state.enabledModsCount} 个 Mod · ${state.fontConfig.selectedFont.label}（已开启实验性 FPS 注入：$fpsLabel）"
+                } else {
+                    "已启用 ${state.enabledModsCount} 个 Mod · ${state.fontConfig.selectedFont.label}（默认仅替换资源，不解锁 FPS）"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.errorContainer,
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.errorContainer.copy(
+                    alpha = if (repack.experimentalFpsUnlockEnabled) 1f else 0.72f
+                ),
                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.WarningAmber,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .padding(top = 1.dp)
-                            .size(16.dp)
-                    )
-                    Text(
-                        text = "风险提示：免 Root 重打包会更改 Roblox 签名，可能违反服务条款并存在封号风险，后果需自行承担。",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "实验性：免 Root 解除帧率上限",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                StatusPill(
+                                    text = "极大封号风险",
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
+                                )
+                            }
+                            Text(
+                                text = if (targetFps > 0) {
+                                    "重打包时注入 DEX 与清单，启动时改写 FramerateCap · 当前目标 $fpsLabel"
+                                } else {
+                                    "重打包时注入 DEX 与清单，需先在「引擎」页设置大于 0 的目标帧率"
+                                },
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Switch(
+                            checked = repack.experimentalFpsUnlockEnabled,
+                            enabled = !state.busy && !repack.isBusy,
+                            onCheckedChange = onToggleExperimentalFps
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WarningAmber,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(top = 1.dp)
+                                .size(15.dp)
+                        )
+                        Text(
+                            text = "注意：无论是否开启实验功能，免 Root 重打包均会更改 Roblox 签名并可能违反服务条款；开启 FPS 注入会篡改代码与清单，存在极高封号风险，后果需自行承担。",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
 
