@@ -2,6 +2,7 @@ package com.flowstrap.mobile
 
 import com.flowstrap.mobile.data.real.ApkAssetPatcher
 import com.flowstrap.mobile.data.real.GitHub
+import com.flowstrap.mobile.data.real.LocalApkSigner
 import com.flowstrap.mobile.data.real.ModArchive
 import com.flowstrap.mobile.data.real.ReleaseFeed
 import com.flowstrap.mobile.data.real.RootAssets
@@ -637,6 +638,145 @@ class RealLogicTest {
         assertFalse(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.SHIZUKU, privilegedUid = 0).isNonRootShizuku)
         assertFalse(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.ROOT, privilegedUid = 0).isNonRootShizuku)
         assertFalse(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.ROOT, privilegedUid = null).isNonRootShizuku)
+    }
+
+    private fun readZipDataOffset(apk: File, entryName: String): Long {
+        val bytes = apk.readBytes()
+        fun u16(off: Int) = (bytes[off].toInt() and 0xFF) or ((bytes[off + 1].toInt() and 0xFF) shl 8)
+        fun u32(off: Int) = ((bytes[off].toLong() and 0xFF) or
+            ((bytes[off + 1].toLong() and 0xFF) shl 8) or
+            ((bytes[off + 2].toLong() and 0xFF) shl 16) or
+            ((bytes[off + 3].toLong() and 0xFF) shl 24))
+        var eocd = -1
+        for (i in bytes.size - 22 downTo maxOf(0, bytes.size - 65558)) {
+            if (u32(i) == 0x06054b50L) {
+                eocd = i
+                break
+            }
+        }
+        if (eocd < 0) return -1L
+        val cdCount = u16(eocd + 10)
+        var pos = u32(eocd + 16).toInt()
+        repeat(cdCount) {
+            if (pos + 46 > bytes.size || u32(pos) != 0x02014b50L) return -1L
+            val nameLen = u16(pos + 28)
+            val extraLen = u16(pos + 30)
+            val commentLen = u16(pos + 32)
+            val localOffset = u32(pos + 42).toInt()
+            val name = String(bytes, pos + 46, nameLen, Charsets.UTF_8)
+            if (name == entryName) {
+                val lfhNameLen = u16(localOffset + 26)
+                val lfhExtraLen = u16(localOffset + 28)
+                return (localOffset + 30 + lfhNameLen + lfhExtraLen).toLong()
+            }
+            pos += 46 + nameLen + extraLen + commentLen
+        }
+        return -1L
+    }
+
+    @Test
+    fun localApkSignerPersistsCertificateAndVerifiesPatchedSplitApks() {
+        val root = Files.createTempDirectory("flowstrap-repack-test").toFile()
+        try {
+            val signingDir = File(root, "signing")
+            val signer1 = LocalApkSigner(signingDir)
+            val sha1 = signer1.certSha256()
+            val signer2 = LocalApkSigner(signingDir)
+            val sha2 = signer2.certSha256()
+            assertEquals(64, sha1.length)
+            assertEquals(sha1, sha2)
+
+            val baseApk = File(root, "base.apk")
+            val splitAbiApk = File(root, "split_config.arm64_v8a.apk")
+            val newFont = File(root, "CustomFont.ttf").apply { writeText("FLOWSTRAP_CUSTOM_FONT") }
+            val patchedBase = File(root, "base-patched.apk")
+            val patchedSplit = File(root, "split-patched.apk")
+            val signedBase = File(root, "base-signed.apk")
+            val signedSplit = File(root, "split-signed.apk")
+
+            fun writeStored(zos: ZipOutputStream, name: String, data: ByteArray) {
+                val crc = java.util.zip.CRC32().apply { update(data) }.value
+                zos.putNextEntry(ZipEntry(name).apply {
+                    method = ZipEntry.STORED
+                    size = data.size.toLong()
+                    compressedSize = data.size.toLong()
+                    this.crc = crc
+                })
+                zos.write(data)
+                zos.closeEntry()
+            }
+
+            ZipOutputStream(baseApk.outputStream()).use { zos ->
+                zos.putNextEntry(ZipEntry("AndroidManifest.xml"))
+                zos.write(byteArrayOf(0x03, 0x00, 0x08, 0x00, 0x10, 0x00, 0x00, 0x00))
+                zos.closeEntry()
+                writeStored(zos, "resources.arsc", ByteArray(64) { 0x22 })
+                zos.putNextEntry(ZipEntry("assets/content/fonts/BuilderSans.ttf"))
+                zos.write("OLD_FONT".toByteArray())
+                zos.closeEntry()
+                zos.putNextEntry(ZipEntry("META-INF/MANIFEST.MF"))
+                zos.write("Manifest-Version: 1.0\r\n".toByteArray())
+                zos.closeEntry()
+                zos.putNextEntry(ZipEntry("META-INF/CERT.SF"))
+                zos.write("Signature-Version: 1.0\r\n".toByteArray())
+                zos.closeEntry()
+                zos.putNextEntry(ZipEntry("META-INF/CERT.RSA"))
+                zos.write(byteArrayOf(0x30, 0x03, 0x01, 0x01, 0x00))
+                zos.closeEntry()
+            }
+
+            ZipOutputStream(splitAbiApk.outputStream()).use { zos ->
+                zos.putNextEntry(ZipEntry("AndroidManifest.xml"))
+                zos.write(byteArrayOf(0x03, 0x00, 0x08, 0x00, 0x10, 0x00, 0x00, 0x00))
+                zos.closeEntry()
+                writeStored(zos, "lib/arm64-v8a/libroblox.so", ByteArray(128) { 0x7F })
+                zos.putNextEntry(ZipEntry("META-INF/CERT.SF"))
+                zos.write("old".toByteArray())
+                zos.closeEntry()
+                zos.putNextEntry(ZipEntry("META-INF/CERT.RSA"))
+                zos.write(byteArrayOf(0x30, 0x00))
+                zos.closeEntry()
+            }
+
+            val replaced = ApkAssetPatcher.patch(
+                baseApk = baseApk,
+                outApk = patchedBase,
+                replacements = mapOf("assets/content/fonts/BuilderSans.ttf" to newFont),
+                stripSignatureEntries = true
+            )
+            assertEquals(1, replaced)
+            assertEquals(0L, readZipDataOffset(patchedBase, "resources.arsc") % 4L)
+
+            ApkAssetPatcher.patch(
+                baseApk = splitAbiApk,
+                outApk = patchedSplit,
+                replacements = emptyMap(),
+                stripSignatureEntries = true
+            )
+            assertEquals(0L, readZipDataOffset(patchedSplit, "lib/arm64-v8a/libroblox.so") % 16384L)
+
+            signer1.signApk(patchedBase, signedBase, minSdkVersion = 24)
+            signer1.signApk(patchedSplit, signedSplit, minSdkVersion = 24)
+
+            java.util.zip.ZipFile(signedBase).use { zip ->
+                val fontText = zip.getInputStream(zip.getEntry("assets/content/fonts/BuilderSans.ttf")).readBytes().decodeToString()
+                assertEquals("FLOWSTRAP_CUSTOM_FONT", fontText)
+                assertEquals(null, zip.getEntry("META-INF/CERT.SF"))
+                assertEquals(null, zip.getEntry("META-INF/CERT.RSA"))
+            }
+
+            val vBase = com.android.apksig.ApkVerifier.Builder(signedBase).setMinCheckedPlatformVersion(24).build().verify()
+            val vSplit = com.android.apksig.ApkVerifier.Builder(signedSplit).setMinCheckedPlatformVersion(24).build().verify()
+            assertTrue("base verify failed: ${vBase.errors}", vBase.isVerified)
+            assertTrue("split verify failed: ${vSplit.errors}", vSplit.isVerified)
+            assertEquals(
+                vBase.v2SchemeSigners.first().certificate.encoded.toList(),
+                vSplit.v2SchemeSigners.first().certificate.encoded.toList()
+            )
+            assertEquals(0L, readZipDataOffset(signedSplit, "lib/arm64-v8a/libroblox.so") % 16384L)
+        } finally {
+            root.deleteRecursively()
+        }
     }
 }
 

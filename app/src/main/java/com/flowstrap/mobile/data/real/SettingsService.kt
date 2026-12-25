@@ -426,7 +426,23 @@ internal fun writeSettings(
     return result.lineSequence().lastOrNull { it.startsWith("/") }?.trim() ?: TMP_FLAGS
 }
 
-/** Binder only exposes the two fixed settings operations, not a general purpose shell. */
+internal fun uninstallRobloxPackage(pkg: String, user: Int, useSu: Boolean): String {
+    require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999)
+    val script = """
+        out=`pm uninstall --user $user '$pkg' 2>&1 || true`
+        case "${'$'}out" in
+            *Success*) echo 'ok'; exit 0 ;;
+        esac
+        out=`pm uninstall '$pkg' 2>&1 || true`
+        case "${'$'}out" in
+            *Success*) echo 'ok'; exit 0 ;;
+            *) echo "${'$'}out"; exit 1 ;;
+        esac
+    """.trimIndent()
+    return shell(script, root = useSu, seconds = 25)
+}
+
+/** Binder only exposes the fixed settings and uninstall operations, not a general purpose shell. */
 @Keep
 class SettingsUserService : ISettingsHelper.Stub() {
     override fun destroy(): Unit = exitProcess(0)
@@ -435,4 +451,6 @@ class SettingsUserService : ISettingsHelper.Stub() {
         val isRoot = Process.myUid() == 0
         return writeSettings(target, json, cap, userId, rootFs = isRoot, useSu = false, fpsCap = fpsCap)
     }
+    override fun uninstallTarget(target: String, userId: Int): String =
+        uninstallRobloxPackage(target, userId, useSu = false)
 }

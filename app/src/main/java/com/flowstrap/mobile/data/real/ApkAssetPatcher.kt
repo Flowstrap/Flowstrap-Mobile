@@ -11,9 +11,10 @@ import java.util.zip.ZipOutputStream
 
 /**
  * Patches `assets/...` entries inside a copy of an Android APK while preserving
- * ZIP alignment (4096-byte page alignment for `.so`, 4-byte alignment for other
+ * ZIP alignment (16384-byte page alignment for `.so`, 4-byte alignment for other
  * `STORED` entries such as `resources.arsc`) so Android's `AssetManager` and
- * `dlopen` accept the bind-mounted APK cleanly.
+ * `dlopen` accept both bind-mounted and re-signed APKs cleanly (including 16KB
+ * page-size devices).
  */
 internal object ApkAssetPatcher {
 
@@ -30,6 +31,19 @@ internal object ApkAssetPatcher {
             out.write(b, off, len)
             count += len
         }
+    }
+
+    internal fun isApkSignatureEntry(name: String): Boolean {
+        if (!name.startsWith("META-INF/", ignoreCase = true)) return false
+        val rel = name.substring("META-INF/".length)
+        if (rel.isEmpty() || '/' in rel) return false
+        val upper = rel.uppercase()
+        return upper == "MANIFEST.MF" ||
+            upper.endsWith(".SF") ||
+            upper.endsWith(".RSA") ||
+            upper.endsWith(".DSA") ||
+            upper.endsWith(".EC") ||
+            upper.startsWith("SIG-")
     }
 
     fun listAssetEntries(apk: File): List<String> = ZipFile(apk).use { zip ->
@@ -86,26 +100,41 @@ internal object ApkAssetPatcher {
         zos.closeEntry()
     }
 
-    fun patch(baseApk: File, outApk: File, replacements: Map<String, File>): Int {
+    fun patch(
+        baseApk: File,
+        outApk: File,
+        replacements: Map<String, File>,
+        stripSignatureEntries: Boolean = false,
+        onProgress: ((Float) -> Unit)? = null
+    ): Int {
         require(baseApk.isFile) { "找不到原始 Roblox 安装包" }
-        require(replacements.isNotEmpty()) { "没有需要应用的 Mod 或字体文件" }
+        require(replacements.isNotEmpty() || stripSignatureEntries) { "没有需要应用的 Mod 或字体文件" }
 
         val byLower = replacements.entries.associate { (k, v) -> k.lowercase() to (k to v) }
         val consumed = mutableSetOf<String>()
         val buf = ByteArray(65536)
 
         ZipFile(baseApk).use { zip ->
+            val totalEntries = zip.size().coerceAtLeast(1)
+            var processed = 0
             val counter = CountingOutputStream(BufferedOutputStream(outApk.outputStream(), 128 * 1024))
             ZipOutputStream(counter).use { zos ->
                 val entries = zip.entries()
                 while (entries.hasMoreElements()) {
                     val orig = entries.nextElement()
+                    processed += 1
+                    if (onProgress != null && (processed % 32 == 0 || processed == totalEntries)) {
+                        onProgress((processed.toFloat() / totalEntries).coerceIn(0f, 1f))
+                    }
+                    if (stripSignatureEntries && isApkSignatureEntry(orig.name)) {
+                        continue
+                    }
                     val matched = byLower[orig.name.lowercase()]
                     if (matched != null) {
                         val (_, srcFile) = matched
                         consumed.add(orig.name.lowercase())
                         if (orig.method == ZipEntry.STORED) {
-                            val align = if (orig.name.endsWith(".so", ignoreCase = true)) 4096 else 4
+                            val align = if (orig.name.endsWith(".so", ignoreCase = true)) 16384 else 4
                             writeAlignedStored(zos, counter, orig.name, srcFile.length(), crc32Of(srcFile), align) { out ->
                                 srcFile.inputStream().use { it.copyTo(out, 65536) }
                             }
@@ -119,7 +148,7 @@ internal object ApkAssetPatcher {
                         zos.putNextEntry(ZipEntry(orig.name))
                         zos.closeEntry()
                     } else if (orig.method == ZipEntry.STORED) {
-                        val align = if (orig.name.endsWith(".so", ignoreCase = true)) 4096 else 4
+                        val align = if (orig.name.endsWith(".so", ignoreCase = true)) 16384 else 4
                         writeAlignedStored(zos, counter, orig.name, orig.size, orig.crc, align) { out ->
                             zip.getInputStream(orig).use { input ->
                                 while (true) {
@@ -155,6 +184,7 @@ internal object ApkAssetPatcher {
                 }
             }
         }
+        onProgress?.invoke(1f)
         return consumed.size
     }
 }

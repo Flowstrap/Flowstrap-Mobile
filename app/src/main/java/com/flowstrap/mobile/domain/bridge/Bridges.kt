@@ -15,11 +15,13 @@ import com.flowstrap.mobile.domain.model.LaunchLogEntry
 import com.flowstrap.mobile.domain.model.LaunchResult
 import com.flowstrap.mobile.domain.model.ModDownloadState
 import com.flowstrap.mobile.domain.model.ModPack
+import com.flowstrap.mobile.domain.model.ModRepackState
 import com.flowstrap.mobile.domain.model.OpResult
 import com.flowstrap.mobile.domain.model.OverlayConfig
 import com.flowstrap.mobile.domain.model.OverlayRuntimeState
 import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.RecentExperience
+import com.flowstrap.mobile.domain.model.RepackUninstallMode
 import com.flowstrap.mobile.domain.model.RobloxTarget
 import com.flowstrap.mobile.domain.model.SoundPreset
 import com.flowstrap.mobile.domain.model.ThemeConfig
@@ -100,8 +102,10 @@ interface ModRepository {
     val soundPreset: StateFlow<SoundPreset>
     val cursorStyle: StateFlow<CursorStyle>
     val downloadState: StateFlow<ModDownloadState?>
+    val repackState: StateFlow<ModRepackState>
 
     suspend fun refreshCatalog(): OpResult = OpResult(false, "社区目录不可用")
+    suspend fun refreshRepackState() {}
     suspend fun importFont(document: String): OpResult = OpResult(false, "无法导入字体")
     suspend fun downloadCatalogMod(modId: String): OpResult
     suspend fun toggleLocalMod(modId: String, enabled: Boolean): OpResult
@@ -110,8 +114,12 @@ interface ModRepository {
     suspend fun updateFontConfig(config: GameFontConfig): OpResult
     suspend fun updateSoundPreset(preset: SoundPreset): OpResult
     suspend fun updateCursorStyle(style: CursorStyle): OpResult
-    suspend fun applyAllToRoblox(): OpResult
-    suspend fun restoreOriginalFiles(): OpResult
+    suspend fun applyAllToRoblox(uninstallMode: RepackUninstallMode = RepackUninstallMode.SYSTEM_PROMPT): OpResult
+    suspend fun restoreOriginalFiles(uninstallMode: RepackUninstallMode = RepackUninstallMode.SYSTEM_PROMPT): OpResult
+    suspend fun triggerTargetUninstall(mode: RepackUninstallMode): OpResult = OpResult(false, "当前环境不支持")
+    suspend fun commitStagedRepackInstall(): OpResult = OpResult(false, "没有待安装的重打包")
+    suspend fun exportRepackedPackage(document: String): OpResult = OpResult(false, "不支持导出安装包")
+    suspend fun clearRepackBackup(): OpResult = OpResult(false, "没有可清理的备份")
 }
 
 /**

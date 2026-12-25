@@ -190,4 +190,16 @@ internal class AndroidHelper(
         val statusCode = if (!appReadable && !state.value.canPatchAppData) "unreadable" else fpsStatus
         return@withLock if (oemHint.isNotBlank()) "$statusCode|$oemHint" else statusCode
     }
+
+    suspend fun uninstallTarget(target: RobloxTarget): OpResult = action {
+        val pkg = target.packageName
+        val user = Process.myUid() / 100000
+        when (state.value.mode) {
+            PrivilegeMode.SHIZUKU -> checkNotNull(service) { "Shizuku 已断开" }.uninstallTarget(pkg, user)
+            PrivilegeMode.ADB_HELPER -> AdbSettingsService.uninstallTarget(pkg)
+            PrivilegeMode.ROOT -> uninstallRobloxPackage(pkg, user, useSu = true)
+            PrivilegeMode.NONE -> error("未连接 Shizuku / ADB 助手")
+        }
+        "已卸载原版 ${target.shortName}"
+    }
 }

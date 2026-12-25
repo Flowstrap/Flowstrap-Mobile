@@ -32,10 +32,13 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.FontDownload
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -51,10 +54,12 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.LinearProgressIndicator
 import com.flowstrap.mobile.ui.rememberFilePicker
+import com.flowstrap.mobile.ui.rememberRepackExportPicker
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +79,9 @@ import com.flowstrap.mobile.domain.model.FontOption
 import com.flowstrap.mobile.domain.model.FontScope
 import com.flowstrap.mobile.domain.model.ModDownloadStage
 import com.flowstrap.mobile.domain.model.ModDownloadState
+import com.flowstrap.mobile.domain.model.ModRepackStage
+import com.flowstrap.mobile.domain.model.ModRepackState
+import com.flowstrap.mobile.domain.model.RepackUninstallMode
 import com.flowstrap.mobile.domain.model.SoundPreset
 import com.flowstrap.mobile.ui.ActiveSheet
 import com.flowstrap.mobile.ui.FlowstrapUiState
@@ -100,6 +108,30 @@ fun ModsScreen(
 
     val pickPack = rememberFilePicker(viewModel::importLocalModArchive)
     val pickFont = rememberFilePicker(viewModel::importFont)
+    val repack = state.modRepackState
+    val pickExportDest = rememberRepackExportPicker(
+        fileNameProvider = {
+            val isSplit = repack.stagedSplitCount > 1
+            val ext = if (isSplit) "apks" else "apk"
+            val tag = state.selectedTarget.shortName
+            "Flowstrap-$tag-modded.$ext"
+        },
+        mimeTypeProvider = {
+            if (repack.stagedSplitCount > 1) "application/octet-stream"
+            else "application/vnd.android.package-archive"
+        },
+        onSelection = viewModel::exportRepackedPackage
+    )
+    var confirmAction by rememberSaveable { mutableStateOf<String?>(null) } // "apply" | "restore" | "uninstall"
+    val canSilentUninstall = state.helperStatus.mode.canUnlockRefreshRate
+    var selectedUninstallMode by remember {
+        mutableStateOf(if (canSilentUninstall) RepackUninstallMode.AUTO_SILENT else RepackUninstallMode.SYSTEM_PROMPT)
+    }
+    LaunchedEffect(canSilentUninstall) {
+        if (!canSilentUninstall && selectedUninstallMode == RepackUninstallMode.AUTO_SILENT) {
+            selectedUninstallMode = RepackUninstallMode.SYSTEM_PROMPT
+        }
+    }
     val selectFont: (FontOption) -> Unit = { if (it == FontOption.LOCAL_CUSTOM) pickFont() else viewModel.selectFontOption(it) }
     LaunchedEffect(Unit) {
         if (state.catalogMods.isEmpty() && !state.catalogLoading) viewModel.refreshCatalog()
@@ -130,16 +162,32 @@ fun ModsScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Root status PrivilegeBanner + Root action buttons
+        // 1. Root mount OR Non-Root APK Repack Card
         item(key = "root_banner") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!state.helperStatus.mode.canApplyMods) {
-                    PrivilegeBanner(
-                        mode = state.helperStatus.mode,
-                        title = "应用 Mods 需要 Root",
-                        subtitle = "下载与管理无需 Root，写入游戏需授权 Root",
-                        actionLabel = "配置 Root",
-                        onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
+                    NonRootRepackCard(
+                        state = state,
+                        repack = repack,
+                        onOpenHelper = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
+                        onApply = {
+                            if (repack.installedUsesFlowstrapSignature || state.selectedAppInfo?.installed != true) {
+                                viewModel.applyModsToRoblox(RepackUninstallMode.SYSTEM_PROMPT)
+                            } else {
+                                confirmAction = "apply"
+                            }
+                        },
+                        onExport = pickExportDest,
+                        onRestore = {
+                            if (repack.installedUsesFlowstrapSignature) {
+                                confirmAction = "restore"
+                            } else {
+                                viewModel.restoreOriginalRobloxFiles(RepackUninstallMode.SYSTEM_PROMPT)
+                            }
+                        },
+                        onUninstall = { confirmAction = "uninstall" },
+                        onInstallStaged = { viewModel.commitStagedRepackInstall() },
+                        onClearBackup = { viewModel.clearRepackBackup() }
                     )
                 } else {
                     val provider = state.helperStatus.rootProvider ?: "Root"
@@ -559,6 +607,110 @@ fun ModsScreen(
             }
         }
     }
+
+    confirmAction?.let { action ->
+        val title = when (action) {
+            "restore" -> "还原官方原版？"
+            "uninstall" -> "选择卸载方式"
+            else -> "首次切换为本地签名"
+        }
+        val notice = when (action) {
+            "restore" -> "还原原版前需卸载当前自签名版（会清除本地登录状态）。"
+            "uninstall" -> "请选择如何卸载当前 ${state.selectedTarget.shortName}："
+            else -> "首次应用需卸载官方原版并重装本地签名版（会清除登录态）。后续增删 Mod 或换字体可直接覆盖更新、不丢登录。\n\n仅替换资源（Mod / 字体 / 音效 / 光标），不会解锁游戏内 FPS；使用期间无法通过 Play 商店直接增量更新，部分设备可能无法使用 Google 快捷登录。"
+        }
+        val confirmText = when (action) {
+            "restore" -> "继续还原"
+            "uninstall" -> "开始卸载"
+            else -> "开始打包"
+        }
+        AlertDialog(
+            onDismissRequest = { confirmAction = null },
+            title = { Text(title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = notice,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "卸载方式",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    RepackUninstallMode.entries.forEach { mode ->
+                        val enabled = mode != RepackUninstallMode.AUTO_SILENT || canSilentUninstall
+                        val selected = selectedUninstallMode == mode
+                        Surface(
+                            onClick = { if (enabled) selectedUninstallMode = mode },
+                            enabled = enabled,
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                RadioButton(
+                                    selected = selected,
+                                    onClick = { if (enabled) selectedUninstallMode = mode },
+                                    enabled = enabled
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (mode == RepackUninstallMode.AUTO_SILENT && !canSilentUninstall) {
+                                            "${mode.label}（需先连接 Shizuku / ADB）"
+                                        } else {
+                                            mode.label
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (enabled) {
+                                            MaterialTheme.colorScheme.onSurface
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                        }
+                                    )
+                                    Text(
+                                        text = mode.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val chosen = selectedUninstallMode
+                        confirmAction = null
+                        when (action) {
+                            "restore" -> viewModel.restoreOriginalRobloxFiles(chosen)
+                            "uninstall" -> viewModel.triggerRepackUninstall(chosen)
+                            else -> viewModel.applyModsToRoblox(chosen)
+                        }
+                    }
+                ) {
+                    Text(confirmText)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmAction = null }) {
+                    Text("取消")
+                }
+            }
+        )
+    }
 }
 
 private fun formatTransferBytes(downloaded: Long, total: Long): String {
@@ -864,6 +1016,249 @@ private fun CatalogModCard(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NonRootRepackCard(
+    state: FlowstrapUiState,
+    repack: ModRepackState,
+    onOpenHelper: () -> Unit,
+    onApply: () -> Unit,
+    onExport: () -> Unit,
+    onRestore: () -> Unit,
+    onUninstall: () -> Unit,
+    onInstallStaged: () -> Unit,
+    onClearBackup: () -> Unit
+) {
+    val installed = state.selectedAppInfo?.installed == true
+    val backupSizeMb = repack.backupSizeBytes / (1024.0 * 1024.0)
+    val sigPillText = when {
+        repack.installedUsesFlowstrapSignature -> "本地签名 · 可覆盖更新"
+        installed -> "官方原版 · 首次需卸载"
+        repack.hasPristineBackup -> "未安装 · 已有原版备份"
+        else -> "未检测到客户端"
+    }
+    val sigContainer = when {
+        repack.installedUsesFlowstrapSignature -> MaterialTheme.colorScheme.primaryContainer
+        installed -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val sigContent = when {
+        repack.installedUsesFlowstrapSignature -> MaterialTheme.colorScheme.onPrimaryContainer
+        installed -> MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "免 Root 重打包",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        StatusPill(
+                            text = sigPillText,
+                            containerColor = sigContainer,
+                            contentColor = sigContent
+                        )
+                        if (repack.hasPristineBackup) {
+                            StatusPill(
+                                text = String.format(Locale.US, "备份 %.0f MB", backupSizeMb),
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                TextButton(onClick = onOpenHelper) {
+                    Text("配置 Root")
+                }
+            }
+
+            Text(
+                text = "已启用 ${state.enabledModsCount} 个 Mod · ${state.fontConfig.selectedFont.label}（仅替换资源，不解锁 FPS）",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            AnimatedVisibility(
+                visible = repack.isBusy,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = repack.detail.ifBlank { "正在处理…" },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (repack.progress != null) {
+                        LinearProgressIndicator(
+                            progress = { repack.progress.coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            strokeCap = StrokeCap.Round
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            strokeCap = StrokeCap.Round
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = repack.hasStagedInstall && (repack.stage == ModRepackStage.AWAITING_UNINSTALL || repack.stage == ModRepackStage.READY_TO_INSTALL),
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = if (repack.stage == ModRepackStage.READY_TO_INSTALL) {
+                                if (repack.stagedIsRestore) "旧版已卸载，点击装回原版 Roblox" else "旧版已卸载，点击安装重打包版本"
+                            } else {
+                                if (repack.stagedIsRestore) "原版安装包已就绪，请先卸载当前自签名版" else "重打包已完成，请先卸载原版 Roblox 后安装"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (repack.stage == ModRepackStage.AWAITING_UNINSTALL) {
+                                FilledTonalButton(
+                                    onClick = onUninstall,
+                                    enabled = !state.busy && !repack.isBusy,
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Text("卸载旧版")
+                                }
+                            }
+                            Button(
+                                onClick = onInstallStaged,
+                                enabled = !state.busy && !repack.isBusy,
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.InstallMobile,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("立即安装")
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!repack.isBusy && repack.stage == ModRepackStage.FAILED && repack.detail.isNotBlank()) {
+                Text(
+                    text = repack.detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = onApply,
+                    enabled = !state.busy && !repack.isBusy && (installed || repack.hasPristineBackup),
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoFixHigh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("打包并安装")
+                }
+                FilledTonalButton(
+                    onClick = onExport,
+                    enabled = !state.busy && !repack.isBusy && (installed || repack.hasPristineBackup),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("导出安装包")
+                }
+            }
+
+            if (repack.hasPristineBackup || repack.installedUsesFlowstrapSignature) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (repack.hasPristineBackup) {
+                        FilledTonalButton(
+                            onClick = onRestore,
+                            enabled = !state.busy && !repack.isBusy,
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Restore,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("还原原版")
+                        }
+                        TextButton(
+                            onClick = onClearBackup,
+                            enabled = !state.busy && !repack.isBusy
+                        ) {
+                            Text("清理备份")
+                        }
+                    }
                 }
             }
         }

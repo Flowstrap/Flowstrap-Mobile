@@ -28,12 +28,15 @@ import com.flowstrap.mobile.domain.model.LaunchLogEntry
 import com.flowstrap.mobile.domain.model.LaunchResult
 import com.flowstrap.mobile.domain.model.ModDownloadState
 import com.flowstrap.mobile.domain.model.ModPack
+import com.flowstrap.mobile.domain.model.ModRepackStage
+import com.flowstrap.mobile.domain.model.ModRepackState
 import com.flowstrap.mobile.domain.model.OpResult
 import com.flowstrap.mobile.domain.model.OverlayConfig
 import com.flowstrap.mobile.domain.model.OverlayNotice
 import com.flowstrap.mobile.domain.model.OverlayRuntimeState
 import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.RecentExperience
+import com.flowstrap.mobile.domain.model.RepackUninstallMode
 import com.flowstrap.mobile.domain.model.RobloxFriendRequest
 import com.flowstrap.mobile.domain.model.RobloxTarget
 import com.flowstrap.mobile.domain.model.SoundPreset
@@ -511,12 +514,18 @@ class MockFlowstrapBridge(
 
     override val mods: ModRepository = object : ModRepository {
         private val _downloadState = MutableStateFlow<ModDownloadState?>(null)
+        private val _repackState = MutableStateFlow(ModRepackState())
         override val catalogMods: StateFlow<List<CatalogMod>> = _catalogMods.asStateFlow()
         override val localMods: StateFlow<List<ModPack>> = _localMods.asStateFlow()
         override val fontConfig: StateFlow<GameFontConfig> = _fontConfig.asStateFlow()
         override val soundPreset: StateFlow<SoundPreset> = _soundPreset.asStateFlow()
         override val cursorStyle: StateFlow<CursorStyle> = _cursorStyle.asStateFlow()
         override val downloadState: StateFlow<ModDownloadState?> = _downloadState.asStateFlow()
+        override val repackState: StateFlow<ModRepackState> = _repackState.asStateFlow()
+
+        override suspend fun refreshRepackState() {
+            _repackState.update { it }
+        }
 
         override suspend fun downloadCatalogMod(modId: String): OpResult {
             val item = _catalogMods.value.firstOrNull { it.id == modId }
@@ -591,21 +600,58 @@ class MockFlowstrapBridge(
             return OpResult(true, "光标样式已切换为「${style.label}」")
         }
 
-        override suspend fun applyAllToRoblox(): OpResult {
-            if (!_helperStatus.value.mode.canApplyMods) {
-                return OpResult(false, "需要 Root 权限（Magisk / KernelSU / APatch）才能将 Mods 与字体应用到 Roblox")
-            }
+        override suspend fun applyAllToRoblox(uninstallMode: RepackUninstallMode): OpResult {
             val enabledCount = _localMods.value.count { it.enabled }
-            appendLog("OK", "已通过 Root 将 $enabledCount 个资源包与字体覆盖至 ${_selectedTarget.value.packageName}")
-            return OpResult(true, "已将 $enabledCount 个资源包与字体应用到 Roblox")
+            if (_helperStatus.value.mode.canApplyMods) {
+                appendLog("OK", "已通过 Root 将 $enabledCount 个资源包与字体覆盖至 ${_selectedTarget.value.packageName}")
+                return OpResult(true, "已将 $enabledCount 个资源包与字体应用到 Roblox")
+            }
+            _repackState.value = ModRepackState(
+                stage = ModRepackStage.SUCCEEDED,
+                hasPristineBackup = true,
+                backupVersionName = "2.650.0",
+                backupSizeBytes = 186L shl 20,
+                installedUsesFlowstrapSignature = true,
+                stagedAssetCount = enabledCount,
+                detail = "演示模式：已模拟重打包签名并安装"
+            )
+            appendLog("OK", "演示模式：已模拟免 Root 重打包安装（$enabledCount 个资源包）")
+            return OpResult(true, "演示模式：已重打包并安装 $enabledCount 个资源包")
         }
 
-        override suspend fun restoreOriginalFiles(): OpResult {
-            if (!_helperStatus.value.mode.canApplyMods) {
-                return OpResult(false, "还原 Roblox 原始资源文件需要 Root 权限")
+        override suspend fun restoreOriginalFiles(uninstallMode: RepackUninstallMode): OpResult {
+            if (_helperStatus.value.mode.canApplyMods) {
+                appendLog("INFO", "已还原 ${_selectedTarget.value.packageName} 原始资源文件")
+                return OpResult(true, "已还原 Roblox 原始文件")
             }
-            appendLog("INFO", "已还原 ${_selectedTarget.value.packageName} 原始资源文件")
-            return OpResult(true, "已还原 Roblox 原始文件")
+            _repackState.value = ModRepackState(stage = ModRepackStage.IDLE)
+            appendLog("INFO", "演示模式：已还原 ${_selectedTarget.value.packageName} 原始安装包")
+            return OpResult(true, "演示模式：已还原原始安装包")
+        }
+
+        override suspend fun triggerTargetUninstall(mode: RepackUninstallMode): OpResult {
+            _repackState.update { it.copy(stage = ModRepackStage.READY_TO_INSTALL) }
+            return OpResult(true, "演示模式：已模拟卸载原版")
+        }
+
+        override suspend fun commitStagedRepackInstall(): OpResult {
+            _repackState.update {
+                it.copy(
+                    stage = ModRepackStage.SUCCEEDED,
+                    hasStagedInstall = false,
+                    installedUsesFlowstrapSignature = !it.stagedIsRestore
+                )
+            }
+            return OpResult(true, "演示模式：已模拟提交安装")
+        }
+
+        override suspend fun exportRepackedPackage(document: String): OpResult {
+            return OpResult(true, "演示模式：已导出重打包安装包")
+        }
+
+        override suspend fun clearRepackBackup(): OpResult {
+            _repackState.value = ModRepackState()
+            return OpResult(true, "演示模式：已清理原包备份")
         }
     }
 

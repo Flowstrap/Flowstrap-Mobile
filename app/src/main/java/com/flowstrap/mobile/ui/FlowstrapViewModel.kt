@@ -33,6 +33,8 @@ import com.flowstrap.mobile.domain.model.LightingTechnology
 import com.flowstrap.mobile.domain.model.MainDestination
 import com.flowstrap.mobile.domain.model.ModDownloadState
 import com.flowstrap.mobile.domain.model.ModPack
+import com.flowstrap.mobile.domain.model.ModRepackStage
+import com.flowstrap.mobile.domain.model.ModRepackState
 import com.flowstrap.mobile.domain.model.MonetPaletteStyle
 import com.flowstrap.mobile.domain.model.MsaaLevel
 import com.flowstrap.mobile.domain.model.OverlayConfig
@@ -40,6 +42,7 @@ import com.flowstrap.mobile.domain.model.OverlayRuntimeState
 import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.QuickFlagPreset
 import com.flowstrap.mobile.domain.model.RecentExperience
+import com.flowstrap.mobile.domain.model.RepackUninstallMode
 import com.flowstrap.mobile.domain.model.RobloxTarget
 import com.flowstrap.mobile.domain.model.SoundPreset
 import com.flowstrap.mobile.domain.model.TextureQuality
@@ -87,6 +90,7 @@ data class FlowstrapUiState(
     val soundPreset: SoundPreset = SoundPreset.DEFAULT,
     val cursorStyle: CursorStyle = CursorStyle.DEFAULT,
     val modDownload: ModDownloadState? = null,
+    val modRepackState: ModRepackState = ModRepackState(),
     val overlayConfig: OverlayConfig = OverlayConfig(),
     val overlayRuntime: OverlayRuntimeState = OverlayRuntimeState(),
     val friendMonitorConfig: FriendMonitorConfig = FriendMonitorConfig(),
@@ -159,6 +163,7 @@ class FlowstrapViewModel(
             soundPreset = bridge.mods.soundPreset.value,
             cursorStyle = bridge.mods.cursorStyle.value,
             modDownload = bridge.mods.downloadState.value,
+            modRepackState = bridge.mods.repackState.value,
             overlayConfig = bridge.overlay.config.value,
             overlayRuntime = bridge.overlay.runtimeState.value,
             friendMonitorConfig = bridge.friendMonitor.config.value,
@@ -264,6 +269,15 @@ class FlowstrapViewModel(
             }
         }
         viewModelScope.launch {
+            bridge.mods.repackState.collect { rs ->
+                val prevStage = _uiState.value.modRepackState.stage
+                _uiState.update { it.copy(modRepackState = rs) }
+                if (rs.stage == ModRepackStage.SUCCEEDED && prevStage != ModRepackStage.SUCCEEDED) {
+                    bridge.robloxTarget.refreshInstalledApps()
+                }
+            }
+        }
+        viewModelScope.launch {
             bridge.overlay.config.collect { cfg ->
                 _uiState.update { it.copy(overlayConfig = cfg) }
             }
@@ -314,6 +328,7 @@ class FlowstrapViewModel(
     fun refreshDevice() {
         viewModelScope.launch { bridge.robloxTarget.refreshInstalledApps() }
         viewModelScope.launch { bridge.helper.refreshStatus() }
+        viewModelScope.launch { bridge.mods.refreshRepackState() }
         bridge.overlay.refreshPermission()
     }
 
@@ -382,6 +397,7 @@ class FlowstrapViewModel(
     fun selectTarget(target: RobloxTarget) {
         viewModelScope.launch {
             bridge.robloxTarget.selectTarget(target)
+            bridge.mods.refreshRepackState()
             postSnackbar("已切换至 ${target.displayName}")
         }
     }
@@ -747,16 +763,44 @@ class FlowstrapViewModel(
         }
     }
 
-    fun applyModsToRoblox() {
+    fun applyModsToRoblox(uninstallMode: RepackUninstallMode = RepackUninstallMode.SYSTEM_PROMPT) {
         task {
-            val res = bridge.mods.applyAllToRoblox()
+            val res = bridge.mods.applyAllToRoblox(uninstallMode)
             postSnackbar(res.message)
         }
     }
 
-    fun restoreOriginalRobloxFiles() {
+    fun restoreOriginalRobloxFiles(uninstallMode: RepackUninstallMode = RepackUninstallMode.SYSTEM_PROMPT) {
         task {
-            val res = bridge.mods.restoreOriginalFiles()
+            val res = bridge.mods.restoreOriginalFiles(uninstallMode)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun triggerRepackUninstall(mode: RepackUninstallMode) {
+        task {
+            val res = bridge.mods.triggerTargetUninstall(mode)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun commitStagedRepackInstall() {
+        task {
+            val res = bridge.mods.commitStagedRepackInstall()
+            postSnackbar(res.message)
+        }
+    }
+
+    fun exportRepackedPackage(document: String) {
+        task {
+            val res = bridge.mods.exportRepackedPackage(document)
+            postSnackbar(res.message)
+        }
+    }
+
+    fun clearRepackBackup() {
+        task {
+            val res = bridge.mods.clearRepackBackup()
             postSnackbar(res.message)
         }
     }

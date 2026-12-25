@@ -4,4 +4,5 @@ interface ISettingsHelper {
     void destroy() = 16777114;
     int uid() = 1;
     String sync(String target, in byte[] json, int cap, int userId, int fpsCap) = 2;
+    String uninstallTarget(String target, int userId) = 3;
 }

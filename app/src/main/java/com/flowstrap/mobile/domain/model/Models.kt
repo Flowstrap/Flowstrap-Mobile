@@ -94,6 +94,49 @@ data class HelperStatus(
         get() = mode == PrivilegeMode.SHIZUKU && !canPatchAppData
 }
 
+enum class RepackUninstallMode(val label: String, val description: String) {
+    AUTO_SILENT("自动卸载（助手）", "打包完成后通过 Shizuku / ADB 直接卸载原版并拉起安装"),
+    SYSTEM_PROMPT("系统卸载确认", "打包完成后弹出系统卸载框，确认后返回即可安装"),
+    MANUAL("仅暂存，手动卸载", "不弹出卸载，可先导出安装包或自行卸载后再安装")
+}
+
+enum class ModRepackStage {
+    IDLE,
+    BACKING_UP,
+    PATCHING,
+    SIGNING,
+    UNINSTALLING,
+    AWAITING_UNINSTALL,
+    READY_TO_INSTALL,
+    INSTALLING,
+    SUCCEEDED,
+    FAILED
+}
+
+data class ModRepackState(
+    val stage: ModRepackStage = ModRepackStage.IDLE,
+    val progress: Float? = null,
+    val detail: String = "",
+    val hasPristineBackup: Boolean = false,
+    val backupVersionName: String? = null,
+    val backupSizeBytes: Long = 0L,
+    val installedUsesFlowstrapSignature: Boolean = false,
+    val hasStagedInstall: Boolean = false,
+    val stagedIsRestore: Boolean = false,
+    val stagedAssetCount: Int = 0,
+    val stagedSplitCount: Int = 0,
+    val stagedVersionName: String? = null
+) {
+    val isBusy: Boolean
+        get() = stage in setOf(
+            ModRepackStage.BACKING_UP,
+            ModRepackStage.PATCHING,
+            ModRepackStage.SIGNING,
+            ModRepackStage.UNINSTALLING,
+            ModRepackStage.INSTALLING
+        )
+}
+
 enum class EnginePreset(
     val id: String,
     val title: String,

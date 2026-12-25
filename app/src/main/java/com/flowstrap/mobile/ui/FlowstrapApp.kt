@@ -822,7 +822,7 @@ private fun HelperSetupSheetContent(
                     )
                 }
                 Text(
-                    text = "支持 Flags 同步、高刷、Mods、字体与好友监测",
+                    text = "支持免重装挂载 Mods / 字体、FPS 改写与好友监测（无 Root 可用重打包）",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

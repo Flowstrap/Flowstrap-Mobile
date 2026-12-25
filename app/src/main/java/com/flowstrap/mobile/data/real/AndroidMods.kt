@@ -16,6 +16,7 @@ internal class AndroidMods(
 ) : ModRepository {
     private val root = File(context.filesDir, "mods").apply { mkdirs() }
     private val presets = PresetAssets(context)
+    private val repackEngine = ApkRepackEngine(context, journal)
     private val lock = Mutex()
     private val catalogLock = Mutex()
     private val installed = MutableStateFlow<List<ModPack>>(emptyList())
@@ -23,6 +24,7 @@ internal class AndroidMods(
     private val activeDownload = MutableStateFlow<ModDownloadState?>(null)
     private val enabled = prefs.observe { it.enabledMods }
     override val downloadState = activeDownload.asStateFlow()
+    override val repackState = repackEngine.state
     override val localMods = combine(installed, enabled) { mods, ids -> mods.map { it.copy(enabled = it.id in ids) } }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
     override val catalogMods = combine(community, installed) { all, mods ->
@@ -36,7 +38,28 @@ internal class AndroidMods(
     override val soundPreset = prefs.observe { it.sound }
     override val cursorStyle = prefs.observe { it.cursor }
 
-    init { scope.launch { lock.withLock { scan() } } }
+    init {
+        scope.launch { lock.withLock { scan() } }
+        scope.launch {
+            runCatching { repackEngine.inspect(prefs.current.target) }
+        }
+        scope.launch {
+            prefs.observe { it.target }.collect { target ->
+                runCatching { repackEngine.inspect(target) }
+            }
+        }
+        scope.launch {
+            ApkInstallReceiver.events.collect { event ->
+                repackEngine.onInstallEvent(event, prefs.current.target)
+            }
+        }
+    }
+
+    override suspend fun refreshRepackState() {
+        withContext(Dispatchers.IO) {
+            runCatching { repackEngine.inspect(prefs.current.target) }
+        }
+    }
     private fun folder(id: String): File {
         require(id.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "无效的 Mod 标识" }
         return File(root, id)
@@ -220,21 +243,64 @@ internal class AndroidMods(
         prefs.update { it.copy(cursor = style) }
         "已选择${style.label}"
     }
-    private suspend fun rootAction(restore: Boolean): OpResult {
+    private suspend fun applyOrRestore(restore: Boolean, uninstallMode: RepackUninstallMode): OpResult {
         val result = modify {
-            check(helper.status.value.mode.canApplyMods) { "请先验证 Root 权限" }
             val snapshot = prefs.current
-            val assets = RootAssets(context, snapshot.target)
-            if (restore) assets.restore() else {
-                val packs = snapshot.enabledMods.map { File(folder(it), "resources") }
-                val files = assets.plan(packs, snapshot, presets)
-                check(helper.status.value.mode == PrivilegeMode.ROOT && prefs.current.target == snapshot.target) { "权限或客户端已更改" }
-                assets.apply(files)
+            if (helper.status.value.mode.canApplyMods) {
+                val assets = RootAssets(context, snapshot.target)
+                if (restore) assets.restore() else {
+                    val packs = snapshot.enabledMods.map { File(folder(it), "resources") }
+                    val files = assets.plan(packs, snapshot, presets)
+                    check(helper.status.value.mode == PrivilegeMode.ROOT && prefs.current.target == snapshot.target) { "权限或客户端已更改" }
+                    assets.apply(files)
+                }
+            } else {
+                if (restore) {
+                    repackEngine.prepareRestoreOriginal(snapshot.target, uninstallMode, helper)
+                } else {
+                    val packs = snapshot.enabledMods.map { File(folder(it), "resources") }
+                    repackEngine.buildAndApply(snapshot.target, packs, snapshot, presets, uninstallMode, helper)
+                }
             }
         }
         journal.log(result.message, if (result.success) "INFO" else "ERROR")
         return result
     }
-    override suspend fun applyAllToRoblox() = rootAction(false)
-    override suspend fun restoreOriginalFiles() = rootAction(true)
+
+    override suspend fun applyAllToRoblox(uninstallMode: RepackUninstallMode) = applyOrRestore(false, uninstallMode)
+    override suspend fun restoreOriginalFiles(uninstallMode: RepackUninstallMode) = applyOrRestore(true, uninstallMode)
+
+    override suspend fun triggerTargetUninstall(mode: RepackUninstallMode): OpResult {
+        val result = modify {
+            repackEngine.triggerUninstall(prefs.current.target, mode, helper)
+        }
+        journal.log(result.message, if (result.success) "INFO" else "ERROR")
+        return result
+    }
+
+    override suspend fun commitStagedRepackInstall(): OpResult {
+        val result = modify {
+            repackEngine.commitStagedInstall(prefs.current.target)
+        }
+        journal.log(result.message, if (result.success) "INFO" else "ERROR")
+        return result
+    }
+
+    override suspend fun exportRepackedPackage(document: String): OpResult {
+        val result = modify {
+            val snapshot = prefs.current
+            val packs = snapshot.enabledMods.map { File(folder(it), "resources") }
+            repackEngine.buildAndExport(snapshot.target, packs, snapshot, presets, document, docs)
+        }
+        journal.log(result.message, if (result.success) "INFO" else "ERROR")
+        return result
+    }
+
+    override suspend fun clearRepackBackup(): OpResult {
+        val result = modify {
+            repackEngine.clearBackup(prefs.current.target)
+        }
+        journal.log(result.message, if (result.success) "INFO" else "ERROR")
+        return result
+    }
 }

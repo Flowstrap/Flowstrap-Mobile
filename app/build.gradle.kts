@@ -84,6 +84,7 @@ dependencies {
     implementation(libs.shizuku.provider)
     implementation(libs.compress)
     implementation(libs.xz)
+    implementation(libs.apksig)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)

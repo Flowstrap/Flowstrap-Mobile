@@ -7,6 +7,7 @@ import com.flowstrap.mobile.domain.bridge.DocumentBridge
 import java.io.ByteArrayOutputStream
 import android.os.ParcelFileDescriptor
 import java.io.File
+import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -48,6 +49,26 @@ internal class Documents(private val context: Context) : DocumentBridge {
         } ?: error("无法验证导出的文件")
         check(readBack.contentEquals(bytes)) { "文件提供方未完整保存导出内容" }
         "JSON 已导出到所选位置"
+    }
+
+    fun writeStream(document: String, writer: (OutputStream) -> Unit) {
+        val target = uri(document)
+        var lastError: Exception? = null
+        for (mode in listOf("w", "wt")) {
+            try {
+                val descriptor = resolver.openFileDescriptor(target, mode)
+                requireNotNull(descriptor) { "无法写入目标文件" }
+                ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output ->
+                    writer(output)
+                    output.flush()
+                }
+                lastError = null
+                break
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        lastError?.let { throw it }
     }
 
     fun <T> withFile(value: String, limit: Long, action: (String, File) -> T): T {

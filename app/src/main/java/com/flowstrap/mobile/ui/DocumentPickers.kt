@@ -48,6 +48,34 @@ internal fun rememberFilePicker(onSelection: (String) -> Unit): () -> Unit {
 }
 
 @Composable
+internal fun rememberRepackExportPicker(
+    fileNameProvider: () -> String,
+    mimeTypeProvider: () -> String,
+    onSelection: (String) -> Unit
+): () -> Unit {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) result.data?.data?.let { onSelection(it.toString()) }
+    }
+    return {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(mimeTypeProvider())
+            .putExtra(Intent.EXTRA_TITLE, fileNameProvider())
+            .addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            )
+            .apply {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    putExtra(DocumentsContract.EXTRA_INITIAL_URI, downloadDirectoryUri())
+                }
+            }
+        picker.launch(intent)
+    }
+}
+
+@Composable
 internal fun rememberJsonPicker(vm: FlowstrapViewModel, backup: Boolean): JsonPicker {
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val open = rememberFilePicker { document ->
