@@ -571,6 +571,65 @@ class RealLogicTest {
             )
         }
     }
+
+    @Test
+    fun shellModeFpsScriptUsesGameSetFpsAndVerifiesPropertiesHonesty() {
+        val fps120 = buildWriteSettingsScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            byteSize = 64,
+            cap = 1,
+            user = 0,
+            root = false,
+            fpsCap = 120
+        )
+        assertTrue(fps120.contains("cmd game set --fps 120 'com.roblox.client'"))
+        assertTrue(fps120.contains("setprop debug.graphics.game_default_frame_rate.disabled true"))
+        assertTrue(fps120.contains("shell:fps:120"))
+        assertTrue(fps120.contains("shell:unlock"))
+        assertTrue(fps120.contains("shell:limited"))
+
+        val unlimited = buildWriteSettingsScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            byteSize = 64,
+            cap = 1,
+            user = 0,
+            root = false,
+            fpsCap = com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS
+        )
+        assertTrue(unlimited.contains("cmd game set --fps 0 'com.roblox.client'"))
+        assertTrue(unlimited.contains("cmd game mode performance 'com.roblox.client'"))
+        assertTrue(unlimited.contains("shell:unlock"))
+        assertTrue(unlimited.contains("shell:limited"))
+
+        val reset = buildWriteSettingsScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            byteSize = 32,
+            cap = 0,
+            user = 0,
+            root = false,
+            fpsCap = 0
+        )
+        assertTrue(reset.contains("cmd game set --fps 0 'com.roblox.client'"))
+        assertTrue(reset.contains("cmd game mode standard 'com.roblox.client'"))
+        assertTrue(reset.contains("shell:reset"))
+    }
+
+    @Test
+    fun helperStatusCanPatchAppDataOnlyForRootOrRootShizuku() {
+        val base = com.flowstrap.mobile.domain.model.HelperStatus(
+            mode = com.flowstrap.mobile.domain.model.PrivilegeMode.NONE,
+            helperRunning = false,
+            shizukuInstalled = true,
+            shizukuRunning = true
+        )
+        assertFalse(base.canPatchAppData)
+        assertFalse(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.ADB_HELPER, privilegedUid = 2000).canPatchAppData)
+        assertFalse(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.SHIZUKU, privilegedUid = 2000).canPatchAppData)
+        assertFalse(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.SHIZUKU, privilegedUid = null).canPatchAppData)
+        assertTrue(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.SHIZUKU, privilegedUid = 0).canPatchAppData)
+        assertTrue(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.ROOT, privilegedUid = 0).canPatchAppData)
+        assertTrue(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.ROOT, privilegedUid = null).canPatchAppData)
+    }
 }
 
 

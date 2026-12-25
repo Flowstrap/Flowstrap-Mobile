@@ -281,13 +281,35 @@ internal fun buildWriteSettingsScript(
         """.trimIndent()
     }
 
-    val capBlock = when (effectiveCap) {
-        1 -> {
-            """
-            setprop $CAP_DISABLED true 2>/dev/null || true
-            setprop $CAP_PERSIST_ENABLED false 2>/dev/null || true
-            cmd game reset '$pkg' 2>/dev/null || true
-            cmd game mode performance '$pkg' 2>/dev/null || true
+    val capBlock = if (root) {
+        when (effectiveCap) {
+            1 -> {
+                """
+                setprop $CAP_DISABLED true 2>/dev/null || true
+                setprop $CAP_PERSIST_ENABLED false 2>/dev/null || true
+                cmd game reset '$pkg' 2>/dev/null || true
+                cmd game mode performance '$pkg' 2>/dev/null || true
+                miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
+                if [ -n "${'$'}miui_ver" ]; then
+                    smart_fps=`settings get system is_smart_fps 2>/dev/null || true`
+                    miui_hz=`settings get secure miui_refresh_rate 2>/dev/null || true`
+                    if [ "${'$'}smart_fps" = '1' ] || [ "${'$'}miui_hz" = '60' ]; then
+                        oem_hint='miui60'
+                    fi
+                fi
+                """.trimIndent()
+            }
+            0 -> {
+                """
+                setprop $CAP_DISABLED false 2>/dev/null || true
+                setprop $CAP_PERSIST_ENABLED true 2>/dev/null || true
+                cmd game mode standard '$pkg' 2>/dev/null || true
+                """.trimIndent()
+            }
+            else -> ""
+        }
+    } else {
+        val miuiCheck = """
             miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
             if [ -n "${'$'}miui_ver" ]; then
                 smart_fps=`settings get system is_smart_fps 2>/dev/null || true`
@@ -296,16 +318,67 @@ internal fun buildWriteSettingsScript(
                     oem_hint='miui60'
                 fi
             fi
-            """.trimIndent()
+        """.trimIndent()
+        when {
+            fpsCap in 1..360 -> {
+                val unlockProps = if (effectiveCap == 1) {
+                    """
+                    setprop $CAP_DISABLED true 2>/dev/null || true
+                    setprop $CAP_PERSIST_ENABLED false 2>/dev/null || true
+                    """.trimIndent()
+                } else ""
+                val fallbackBlock = if (effectiveCap == 1) {
+                    """
+                    cmd game mode performance '$pkg' 2>/dev/null || true
+                    prop_ok=`getprop $CAP_DISABLED 2>/dev/null || true`
+                    if [ "${'$'}prop_ok" = 'true' ]; then
+                        fps_status='shell:unlock'
+                    else
+                        fps_status='shell:limited'
+                    fi
+                    """.trimIndent()
+                } else {
+                    "fps_status='shell:limited'"
+                }
+                """
+                $unlockProps
+                cmd game reset '$pkg' 2>/dev/null || true
+                if cmd game set --fps $fpsCap '$pkg' >/dev/null 2>&1; then
+                    fps_status='shell:fps:$fpsCap'
+                else
+                    $fallbackBlock
+                fi
+                ${if (effectiveCap == 1) miuiCheck else ""}
+                """.trimIndent()
+            }
+            fpsCap == EngineConfig.UNLIMITED_FPS || (fpsCap == 0 && effectiveCap == 1) -> {
+                """
+                setprop $CAP_DISABLED true 2>/dev/null || true
+                setprop $CAP_PERSIST_ENABLED false 2>/dev/null || true
+                cmd game set --fps 0 '$pkg' 2>/dev/null || true
+                cmd game reset '$pkg' 2>/dev/null || true
+                cmd game mode performance '$pkg' 2>/dev/null || true
+                prop_ok=`getprop $CAP_DISABLED 2>/dev/null || true`
+                if [ "${'$'}prop_ok" = 'true' ]; then
+                    fps_status='shell:unlock'
+                else
+                    fps_status='shell:limited'
+                fi
+                $miuiCheck
+                """.trimIndent()
+            }
+            effectiveCap == 0 -> {
+                """
+                setprop $CAP_DISABLED false 2>/dev/null || true
+                setprop $CAP_PERSIST_ENABLED true 2>/dev/null || true
+                cmd game set --fps 0 '$pkg' 2>/dev/null || true
+                cmd game reset '$pkg' 2>/dev/null || true
+                cmd game mode standard '$pkg' 2>/dev/null || true
+                fps_status='shell:reset'
+                """.trimIndent()
+            }
+            else -> ""
         }
-        0 -> {
-            """
-            setprop $CAP_DISABLED false 2>/dev/null || true
-            setprop $CAP_PERSIST_ENABLED true 2>/dev/null || true
-            cmd game mode standard '$pkg' 2>/dev/null || true
-            """.trimIndent()
-        }
-        else -> ""
     }
 
     return """
@@ -339,9 +412,17 @@ internal fun isTmpFlagsReadableByApps(expected: ByteArray): Boolean = runCatchin
     f.isFile && f.canRead() && f.readBytes().contentEquals(expected)
 }.getOrDefault(false)
 
-internal fun writeSettings(pkg: String, json: ByteArray, cap: Int, user: Int, root: Boolean, fpsCap: Int = extractTargetFps(json)): String {
-    val script = buildWriteSettingsScript(pkg, json.size, cap, user, root, fpsCap)
-    val result = shell(script, root, json)
+internal fun writeSettings(
+    pkg: String,
+    json: ByteArray,
+    cap: Int,
+    user: Int,
+    rootFs: Boolean,
+    useSu: Boolean = rootFs,
+    fpsCap: Int = extractTargetFps(json)
+): String {
+    val script = buildWriteSettingsScript(pkg, json.size, cap, user, rootFs, fpsCap)
+    val result = shell(script, root = useSu, input = json)
     return result.lineSequence().lastOrNull { it.startsWith("/") }?.trim() ?: TMP_FLAGS
 }
 
@@ -350,6 +431,8 @@ internal fun writeSettings(pkg: String, json: ByteArray, cap: Int, user: Int, ro
 class SettingsUserService : ISettingsHelper.Stub() {
     override fun destroy(): Unit = exitProcess(0)
     override fun uid(): Int = Process.myUid()
-    override fun sync(target: String, json: ByteArray, cap: Int, userId: Int): String =
-        writeSettings(target, json, cap, userId, root = false)
+    override fun sync(target: String, json: ByteArray, cap: Int, userId: Int, fpsCap: Int): String {
+        val isRoot = Process.myUid() == 0
+        return writeSettings(target, json, cap, userId, rootFs = isRoot, useSu = false, fpsCap = fpsCap)
+    }
 }

@@ -74,10 +74,11 @@ object AdbSettingsService {
                     SYNC -> {
                         val target = input.readUTF()
                         val cap = input.readInt()
+                        val fpsCap = input.readInt()
                         val length = input.readInt()
                         require(length in 2..ClientSettings.MAX_BYTES)
                         val bytes = ByteArray(length).also(input::readFully)
-                        try { out.writeUTF(writeSettings(target, bytes, cap, user, root = false)) }
+                        try { out.writeUTF(writeSettings(target, bytes, cap, user, rootFs = false, useSu = false, fpsCap = fpsCap)) }
                         catch (e: Exception) { out.writeUTF("error: ${e.message?.take(180)}") }
                     }
                     else -> return
@@ -109,7 +110,7 @@ object AdbSettingsService {
     }
     fun ping() = runCatching { call(PING) == "ready" }.getOrDefault(false)
     fun stop() = call(STOP) == "stopped"
-    fun sync(pkg: String, json: ByteArray, cap: Int) = call(SYNC) {
-        it.writeUTF(pkg); it.writeInt(cap); it.writeInt(json.size); it.write(json)
+    fun sync(pkg: String, json: ByteArray, cap: Int, fpsCap: Int = extractTargetFps(json)) = call(SYNC) {
+        it.writeUTF(pkg); it.writeInt(cap); it.writeInt(fpsCap); it.writeInt(json.size); it.write(json)
     }
 }

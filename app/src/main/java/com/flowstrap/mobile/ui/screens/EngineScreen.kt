@@ -226,7 +226,11 @@ fun EngineScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "写入 FramerateCap 并切至性能模式",
+                                text = if (state.helperStatus.canPatchAppData) {
+                                    "写入 FramerateCap 并解除系统 60Hz 限帧"
+                                } else {
+                                    "解除系统 60Hz 限帧与系统级帧率干预"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -247,6 +251,14 @@ fun EngineScreen(
                             title = "需要权限助手",
                             subtitle = "连接 Shizuku、ADB 或 Root 后可解除 60Hz 限帧",
                             actionLabel = "去配置",
+                            onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
+                        )
+                    } else if (!state.helperStatus.canPatchAppData) {
+                        PrivilegeBanner(
+                            mode = state.helperStatus.mode,
+                            title = "当前为 Shell 权限（UID 2000）",
+                            subtitle = "系统沙盒禁止访问 Roblox 私有配置，无法直接修改游戏内 FramerateCap；突破 60 帧需同时在游戏内调高上限，或改用 Root / Root 模式 Shizuku",
+                            actionLabel = "切换权限",
                             onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                         )
                     }

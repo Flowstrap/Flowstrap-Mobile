@@ -85,8 +85,12 @@ data class HelperStatus(
     val shizukuAuthorized: Boolean = false,
     val rootProvider: String? = null,
     val lastSyncedPath: String? = null,
-    val adbStartCommand: String = "adb shell sh /sdcard/Android/data/com.flowstrap.mobile/files/start_helper.sh"
-)
+    val adbStartCommand: String = "adb shell sh /sdcard/Android/data/com.flowstrap.mobile/files/start_helper.sh",
+    val privilegedUid: Int? = null
+) {
+    val canPatchAppData: Boolean
+        get() = mode == PrivilegeMode.ROOT || (mode == PrivilegeMode.SHIZUKU && privilegedUid == 0)
+}
 
 enum class EnginePreset(
     val id: String,

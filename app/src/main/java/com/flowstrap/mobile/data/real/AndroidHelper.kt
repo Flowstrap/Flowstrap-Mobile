@@ -41,9 +41,15 @@ internal class AndroidHelper(
         service = null
         state.update { if (it.mode == PrivilegeMode.SHIZUKU) it.idle() else it }
     }
-    private fun HelperStatus.idle() = copy(mode = PrivilegeMode.NONE, helperRunning = false, rootProvider = null, lastSyncedPath = null)
-    private fun HelperStatus.connected(mode: PrivilegeMode, provider: String? = null) =
-        copy(mode = mode, helperRunning = true, rootProvider = provider, lastSyncedPath = null)
+    private fun HelperStatus.idle() = copy(
+        mode = PrivilegeMode.NONE,
+        helperRunning = false,
+        rootProvider = null,
+        lastSyncedPath = null,
+        privilegedUid = null
+    )
+    private fun HelperStatus.connected(mode: PrivilegeMode, provider: String? = null, uid: Int? = null) =
+        copy(mode = mode, helperRunning = true, rootProvider = provider, lastSyncedPath = null, privilegedUid = uid)
     init {
         Shizuku.addBinderReceivedListenerSticky { scope.launch { refreshStatus() } }
         Shizuku.addBinderDeadListener { disconnected(); scope.launch { refreshStatus() } }
@@ -73,13 +79,13 @@ internal class AndroidHelper(
             val rememberRoot = helperPrefs.getBoolean("use_root", false)
             state.value = when {
                 next.mode == PrivilegeMode.ROOT -> next
-                rememberRoot -> probeRootProvider()?.let { next.connected(PrivilegeMode.ROOT, it) }
+                rememberRoot -> probeRootProvider()?.let { next.connected(PrivilegeMode.ROOT, it, uid = 0) }
                     ?: run {
                         helperPrefs.edit().putBoolean("use_root", false).apply()
                         next.idle()
                     }
                 next.mode == PrivilegeMode.SHIZUKU && next.shizukuAuthorized && service?.asBinder()?.isBinderAlive == true -> next
-                adbRunning -> if (next.mode == PrivilegeMode.ADB_HELPER) next else next.connected(PrivilegeMode.ADB_HELPER)
+                adbRunning -> if (next.mode == PrivilegeMode.ADB_HELPER) next else next.connected(PrivilegeMode.ADB_HELPER, uid = 2000)
                 else -> next.idle()
             }
             state.value
@@ -114,15 +120,16 @@ internal class AndroidHelper(
                 Shizuku.bindUserService(args, connection)
                 withTimeoutOrNull(12000) { ready.await() } ?: error("Shizuku 助手启动超时")
             }
-            check(active.uid() in setOf(0, 2000)) { "Shizuku 助手权限不足" }
-            state.value = state.value.connected(PrivilegeMode.SHIZUKU)
-            "Shizuku 用户服务已连接"
+            val uid = active.uid()
+            check(uid in setOf(0, 2000)) { "Shizuku 助手权限不足" }
+            state.value = state.value.connected(PrivilegeMode.SHIZUKU, uid = uid)
+            if (uid == 0) "Shizuku 已连接（Root · UID 0）" else "Shizuku 已连接（ADB · UID 2000）"
         } finally { pending = null }
     }
 
     override suspend fun verifyAdbHelper() = action {
         check(AdbSettingsService.ping()) { "未连接 ADB 助手，请执行本次安装对应的启动命令" }
-        state.value = state.value.connected(PrivilegeMode.ADB_HELPER)
+        state.value = state.value.connected(PrivilegeMode.ADB_HELPER, uid = 2000)
         "已验证 ADB 助手（Shell UID 2000）"
     }
 
@@ -134,7 +141,7 @@ internal class AndroidHelper(
             error("未获得 Root 授权，请检查 su 和管理器授权记录")
         }
         helperPrefs.edit().putBoolean("use_root", true).apply()
-        state.value = state.value.connected(PrivilegeMode.ROOT, provider)
+        state.value = state.value.connected(PrivilegeMode.ROOT, provider, uid = 0)
         "Root 已验证：$provider"
     }
 
@@ -154,9 +161,9 @@ internal class AndroidHelper(
         context.packageManager.getApplicationInfo(pkg, 0)
         val user = Process.myUid() / 100000
         val rawOutput = when (state.value.mode) {
-            PrivilegeMode.ROOT -> writeSettings(pkg, json, cap, user, root = true, fpsCap = fpsCap)
-            PrivilegeMode.SHIZUKU -> checkNotNull(service) { "Shizuku 已断开" }.sync(pkg, json, cap, user)
-            PrivilegeMode.ADB_HELPER -> AdbSettingsService.sync(pkg, json, cap)
+            PrivilegeMode.ROOT -> writeSettings(pkg, json, cap, user, rootFs = true, useSu = true, fpsCap = fpsCap)
+            PrivilegeMode.SHIZUKU -> checkNotNull(service) { "Shizuku 已断开" }.sync(pkg, json, cap, user, fpsCap)
+            PrivilegeMode.ADB_HELPER -> AdbSettingsService.sync(pkg, json, cap, fpsCap)
             PrivilegeMode.NONE -> error("权限助手已断开")
         }
         val parts = rawOutput.split('|')
@@ -172,11 +179,15 @@ internal class AndroidHelper(
                 " · FramerateCap=${fpsStatus.removePrefix("xml:")}"
             fpsStatus == "xml:missing" -> " · 未找到 GlobalBasicSettings_13.xml（请先进入一次游戏）"
             fpsStatus == "xml:failed" -> " · FramerateCap 写入校验失败"
+            fpsStatus.startsWith("shell:fps:") -> " · 系统帧率干预=${fpsStatus.removePrefix("shell:fps:")}（游戏内上限未改写）"
+            fpsStatus == "shell:unlock" -> " · 系统 60Hz 属性已解锁（游戏内上限未改写）"
+            fpsStatus == "shell:limited" -> " · Shell 无法改写 Roblox 帧率上限或系统属性"
+            fpsStatus == "shell:reset" -> " · 已重置系统帧率干预"
             else -> ""
         }
         val oemNote = if (oemHint == "miui60") " · 检测到 HyperOS/MIUI 60Hz 刷新率限制" else ""
         journal.log("已同步 $targetInfo$readNote$fpsNote$oemNote" + if (cap >= 0) " · 限帧解锁=${cap == 1}" else "")
-        val statusCode = if (!appReadable && state.value.mode != PrivilegeMode.ROOT) "unreadable" else fpsStatus
+        val statusCode = if (!appReadable && !state.value.canPatchAppData) "unreadable" else fpsStatus
         return@withLock if (oemHint.isNotBlank()) "$statusCode|$oemHint" else statusCode
     }
 }
