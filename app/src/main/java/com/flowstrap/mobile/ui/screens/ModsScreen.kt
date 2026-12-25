@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -38,8 +40,10 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -122,7 +126,9 @@ fun ModsScreen(
         },
         onSelection = viewModel::exportRepackedPackage
     )
-    var confirmAction by rememberSaveable { mutableStateOf<String?>(null) } // "apply" | "restore" | "uninstall"
+    var confirmAction by rememberSaveable { mutableStateOf<String?>(null) } // "apply" | "apply_direct" | "export" | "restore" | "uninstall"
+    var riskAcknowledgedSession by rememberSaveable { mutableStateOf(false) }
+    var dialogRiskChecked by rememberSaveable { mutableStateOf(false) }
     val canSilentUninstall = state.helperStatus.mode.canUnlockRefreshRate
     var selectedUninstallMode by remember {
         mutableStateOf(if (canSilentUninstall) RepackUninstallMode.AUTO_SILENT else RepackUninstallMode.SYSTEM_PROMPT)
@@ -171,13 +177,24 @@ fun ModsScreen(
                         repack = repack,
                         onOpenHelper = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
                         onApply = {
-                            if (repack.installedUsesFlowstrapSignature || state.selectedAppInfo?.installed != true) {
-                                viewModel.applyModsToRoblox(RepackUninstallMode.SYSTEM_PROMPT)
-                            } else {
+                            if (!repack.installedUsesFlowstrapSignature && state.selectedAppInfo?.installed == true) {
+                                dialogRiskChecked = false
                                 confirmAction = "apply"
+                            } else if (!riskAcknowledgedSession) {
+                                dialogRiskChecked = false
+                                confirmAction = "apply_direct"
+                            } else {
+                                viewModel.applyModsToRoblox(RepackUninstallMode.SYSTEM_PROMPT)
                             }
                         },
-                        onExport = pickExportDest,
+                        onExport = {
+                            if (!riskAcknowledgedSession) {
+                                dialogRiskChecked = false
+                                confirmAction = "export"
+                            } else {
+                                pickExportDest()
+                            }
+                        },
                         onRestore = {
                             if (repack.installedUsesFlowstrapSignature) {
                                 confirmAction = "restore"
@@ -609,80 +626,149 @@ fun ModsScreen(
     }
 
     confirmAction?.let { action ->
+        val requiresRiskCheck = action in setOf("apply", "apply_direct", "export")
+        val showUninstallModes = action in setOf("apply", "restore", "uninstall")
         val title = when (action) {
             "restore" -> "还原官方原版？"
             "uninstall" -> "选择卸载方式"
+            "export" -> "导出前风险确认"
+            "apply_direct" -> "重打包风险确认"
             else -> "首次切换为本地签名"
         }
         val notice = when (action) {
             "restore" -> "还原原版前需卸载当前自签名版（会清除本地登录状态）。"
             "uninstall" -> "请选择如何卸载当前 ${state.selectedTarget.shortName}："
+            "export" -> "即将生成并导出使用本地密钥重签名的 Roblox 安装包，请先确认已知晓风险。"
+            "apply_direct" -> "即将使用本地密钥重签名并覆盖安装 Roblox（不丢失登录态），请先确认已知晓风险。"
             else -> "首次应用需卸载官方原版并重装本地签名版（会清除登录态）。后续增删 Mod 或换字体可直接覆盖更新、不丢登录。\n\n仅替换资源（Mod / 字体 / 音效 / 光标），不会解锁游戏内 FPS；使用期间无法通过 Play 商店直接增量更新，部分设备可能无法使用 Google 快捷登录。"
         }
         val confirmText = when (action) {
             "restore" -> "继续还原"
             "uninstall" -> "开始卸载"
-            else -> "开始打包"
+            "export" -> "知晓并导出"
+            "apply_direct" -> "知晓并安装"
+            else -> "知晓并打包"
         }
         AlertDialog(
             onDismissRequest = { confirmAction = null },
             title = { Text(title) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
                         text = notice,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        text = "卸载方式",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    RepackUninstallMode.entries.forEach { mode ->
-                        val enabled = mode != RepackUninstallMode.AUTO_SILENT || canSilentUninstall
-                        val selected = selectedUninstallMode == mode
+                    if (requiresRiskCheck) {
                         Surface(
-                            onClick = { if (enabled) selectedUninstallMode = mode },
-                            enabled = enabled,
                             shape = RoundedCornerShape(14.dp),
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                RadioButton(
-                                    selected = selected,
-                                    onClick = { if (enabled) selectedUninstallMode = mode },
-                                    enabled = enabled
+                                Icon(
+                                    imageVector = Icons.Rounded.WarningAmber,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .size(18.dp)
                                 )
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
-                                        text = if (mode == RepackUninstallMode.AUTO_SILENT && !canSilentUninstall) {
-                                            "${mode.label}（需先连接 Shizuku / ADB）"
-                                        } else {
-                                            mode.label
-                                        },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        color = if (enabled) {
-                                            MaterialTheme.colorScheme.onSurface
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                        }
+                                        text = "封号与免责说明",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = mode.description,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = "重打包并更改 Roblox 安装包签名属于第三方修改行为，可能违反 Roblox 服务条款并触发反作弊或完整性检测，存在账号受限、临时或永久封禁等风险。Flowstrap 仅在设备本地提供文件处理，不对任何封号、数据丢失或无法更新承担责任，继续使用即代表你知情并自行承担全部后果。",
+                                        style = MaterialTheme.typography.bodySmall
                                     )
+                                }
+                            }
+                        }
+                        Surface(
+                            onClick = { dialogRiskChecked = !dialogRiskChecked },
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Checkbox(
+                                    checked = dialogRiskChecked,
+                                    onCheckedChange = { dialogRiskChecked = it }
+                                )
+                                Text(
+                                    text = "我已知晓上述封号及使用风险，愿意自行承担全部后果",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                    if (showUninstallModes) {
+                        Text(
+                            text = "卸载方式",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        RepackUninstallMode.entries.forEach { mode ->
+                            val enabled = mode != RepackUninstallMode.AUTO_SILENT || canSilentUninstall
+                            val selected = selectedUninstallMode == mode
+                            Surface(
+                                onClick = { if (enabled) selectedUninstallMode = mode },
+                                enabled = enabled,
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    RadioButton(
+                                        selected = selected,
+                                        onClick = { if (enabled) selectedUninstallMode = mode },
+                                        enabled = enabled
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = if (mode == RepackUninstallMode.AUTO_SILENT && !canSilentUninstall) {
+                                                "${mode.label}（需先连接 Shizuku / ADB）"
+                                            } else {
+                                                mode.label
+                                            },
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (enabled) {
+                                                MaterialTheme.colorScheme.onSurface
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                            }
+                                        )
+                                        Text(
+                                            text = mode.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -691,10 +777,16 @@ fun ModsScreen(
             },
             confirmButton = {
                 Button(
+                    enabled = !requiresRiskCheck || dialogRiskChecked,
                     onClick = {
                         val chosen = selectedUninstallMode
+                        if (requiresRiskCheck) {
+                            riskAcknowledgedSession = true
+                        }
                         confirmAction = null
                         when (action) {
+                            "export" -> pickExportDest()
+                            "apply_direct" -> viewModel.applyModsToRoblox(RepackUninstallMode.SYSTEM_PROMPT)
                             "restore" -> viewModel.restoreOriginalRobloxFiles(chosen)
                             "uninstall" -> viewModel.triggerRepackUninstall(chosen)
                             else -> viewModel.applyModsToRoblox(chosen)
@@ -1105,6 +1197,31 @@ private fun NonRootRepackCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.WarningAmber,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(top = 1.dp)
+                            .size(16.dp)
+                    )
+                    Text(
+                        text = "风险提示：免 Root 重打包会更改 Roblox 签名，可能违反服务条款并存在封号风险，后果需自行承担。",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
 
             AnimatedVisibility(
                 visible = repack.isBusy,
