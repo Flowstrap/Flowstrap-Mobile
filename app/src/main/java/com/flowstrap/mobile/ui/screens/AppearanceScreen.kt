@@ -86,6 +86,7 @@ import com.flowstrap.mobile.ui.components.ExpressiveListGroup
 import com.flowstrap.mobile.ui.components.ExpressiveListItem
 import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
 import com.flowstrap.mobile.ui.components.MonetReleaseBanner
+import com.flowstrap.mobile.ui.components.ReleaseNotesMarkdown
 import com.flowstrap.mobile.ui.components.StatusPill
 import com.flowstrap.mobile.ui.theme.TimePalette
 import com.flowstrap.mobile.ui.theme.isWallpaperDynamicColorSupported
@@ -591,11 +592,24 @@ fun AppearanceScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        Text(
-                            text = "更新说明：${upd.releaseNotes}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "更新说明",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                ReleaseNotesMarkdown(
+                                    markdown = upd.releaseNotes,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
 
                         if (upd.downloading) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

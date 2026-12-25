@@ -75,6 +75,7 @@ import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
 import com.flowstrap.mobile.ui.components.FriendMonitorHomeCard
 import com.flowstrap.mobile.ui.components.KpiShapeKind
 import com.flowstrap.mobile.ui.components.MonetReleaseBanner
+import com.flowstrap.mobile.ui.components.summarizeReleaseNotes
 import com.flowstrap.mobile.ui.components.OverlayQuickHomeCard
 import com.flowstrap.mobile.ui.components.ShapeKpiTile
 import com.flowstrap.mobile.ui.components.StatusPill
@@ -132,8 +133,11 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            val notesSummary = remember(state.updateState.releaseNotes) {
+                                summarizeReleaseNotes(state.updateState.releaseNotes)
+                            }
                             Text(
-                                text = state.updateState.releaseNotes,
+                                text = notesSummary,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,

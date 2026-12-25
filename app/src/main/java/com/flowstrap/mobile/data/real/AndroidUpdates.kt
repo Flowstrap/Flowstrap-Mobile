@@ -77,7 +77,7 @@ internal object ReleaseFeed {
                     ?.first().orEmpty()
             }
             require(hashPattern.matches(digest)) { "缺少有效的 APK SHA-256" }
-            return UpdateFile(tag, apk.string("browser_download_url"), digest.lowercase(), release.string("body").take(1800))
+            return UpdateFile(tag, apk.string("browser_download_url"), digest.lowercase(), release.string("body").take(6000))
         }
         return null
     }
