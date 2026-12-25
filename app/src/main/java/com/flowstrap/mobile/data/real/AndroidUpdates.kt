@@ -280,6 +280,18 @@ internal class AndroidUpdates(private val context: Context, private val prefs: P
                     }
                 }
                 check(apk.isFile) { "更新包不存在" }
+                val preferredInstaller = PreferredInstaller.resolveInstaller(context)
+                if (preferredInstaller != null) {
+                    val launched = runCatching {
+                        val intent = PreferredInstaller.buildInstallIntent(
+                            context, apk, "application/vnd.android.package-archive", preferredInstaller
+                        )
+                        withContext(Dispatchers.Main) { context.startActivity(intent) }
+                    }.isSuccess
+                    if (launched) {
+                        return@operation "已校验更新包，已调用 ${preferredInstaller.label} 安装"
+                    }
+                }
                 val permission = Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()
                 val intent = if (permission) {
                     Intent(AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))

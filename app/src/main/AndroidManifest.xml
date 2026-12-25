@@ -20,6 +20,26 @@
         <package android:name="me.weishu.kernelsu" />
         <package android:name="com.rifsxd.ksunext" />
         <package android:name="me.bmax.apatch" />
+        <!-- Preferred third-party installers on Chinese OEM ROMs -->
+        <package android:name="com.rosan.installer.x.revived" />
+        <package android:name="com.rosan.installer.x.revived.test" />
+        <package android:name="com.rosan.installer.x.revived.preview" />
+        <package android:name="com.rosan.installer.x" />
+        <package android:name="com.rosan.installer" />
+        <package android:name="io.github.muntashirakon.AppManager" />
+        <package android:name="io.github.muntashirakon.AppManager.debug" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.INSTALL_PACKAGE" />
+            <data android:scheme="content" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DELETE" />
+            <data android:scheme="package" />
+        </intent>
     </queries>
 
     <application

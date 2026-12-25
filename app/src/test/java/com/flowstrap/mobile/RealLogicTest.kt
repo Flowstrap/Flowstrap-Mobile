@@ -919,6 +919,90 @@ class RealLogicTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun preferredInstallerPrioritizesInstallerXRevivedAndSkipsChineseOemStockInstallers() {
+        val miui = com.flowstrap.mobile.data.real.InstallerCandidate(
+            packageName = "com.miui.packageinstaller",
+            activityName = "com.miui.packageinstaller.InstallStart",
+            label = "应用包管理组件",
+            isSystemApp = true
+        )
+        val stock = com.flowstrap.mobile.data.real.InstallerCandidate(
+            packageName = "com.android.packageinstaller",
+            activityName = "com.android.packageinstaller.InstallStart",
+            label = "Package Installer",
+            isSystemApp = true
+        )
+        val installerX = com.flowstrap.mobile.data.real.InstallerCandidate(
+            packageName = "com.rosan.installer.x",
+            activityName = "com.rosan.installer.ui.activity.InstallerActivity",
+            label = "InstallerX"
+        )
+        val installerXRevived = com.flowstrap.mobile.data.real.InstallerCandidate(
+            packageName = "com.rosan.installer.x.revived",
+            activityName = "com.rosan.installer.ui.activity.InstallerActivity",
+            label = "InstallerX Revived"
+        )
+        val customFork = com.flowstrap.mobile.data.real.InstallerCandidate(
+            packageName = "io.example.myinstaller",
+            activityName = "com.rosan.installer.ui.activity.InstallerActivity",
+            label = "InstallerX Custom"
+        )
+        val otherThirdParty = com.flowstrap.mobile.data.real.InstallerCandidate(
+            packageName = "com.example.custominstaller",
+            activityName = "com.example.custominstaller.InstallActivity",
+            label = "Custom Installer"
+        )
+
+        assertEquals(
+            installerXRevived,
+            com.flowstrap.mobile.data.real.PreferredInstaller.selectBestInstaller(
+                candidates = listOf(miui, stock, installerX, installerXRevived),
+                defaultPackage = "com.miui.packageinstaller",
+                isChineseOem = true
+            )
+        )
+        assertEquals(
+            installerX,
+            com.flowstrap.mobile.data.real.PreferredInstaller.selectBestInstaller(
+                candidates = listOf(miui, stock, installerX),
+                defaultPackage = "com.miui.packageinstaller",
+                isChineseOem = true
+            )
+        )
+        assertEquals(
+            customFork,
+            com.flowstrap.mobile.data.real.PreferredInstaller.selectBestInstaller(
+                candidates = listOf(miui, stock, customFork),
+                defaultPackage = "com.miui.packageinstaller",
+                isChineseOem = true
+            )
+        )
+        assertEquals(
+            null,
+            com.flowstrap.mobile.data.real.PreferredInstaller.selectBestInstaller(
+                candidates = listOf(miui, stock),
+                defaultPackage = "com.miui.packageinstaller",
+                isChineseOem = true
+            )
+        )
+        assertEquals(
+            otherThirdParty,
+            com.flowstrap.mobile.data.real.PreferredInstaller.selectBestInstaller(
+                candidates = listOf(miui, stock, otherThirdParty),
+                defaultPackage = "com.example.custominstaller",
+                isChineseOem = true
+            )
+        )
+
+        assertTrue(com.flowstrap.mobile.data.real.PreferredInstaller.isChineseOemBrand("Xiaomi", "Redmi") { "" })
+        assertTrue(com.flowstrap.mobile.data.real.PreferredInstaller.isChineseOemBrand("OPPO", "OnePlus") { "" })
+        assertTrue(com.flowstrap.mobile.data.real.PreferredInstaller.isChineseOemBrand("vivo", "iQOO") { "" })
+        assertTrue(com.flowstrap.mobile.data.real.PreferredInstaller.isChineseOemBrand("HUAWEI", "HUAWEI") { "" })
+        assertTrue(com.flowstrap.mobile.data.real.PreferredInstaller.isChineseOemBrand("HONOR", "HONOR") { "" })
+        assertFalse(com.flowstrap.mobile.data.real.PreferredInstaller.isChineseOemBrand("Google", "google") { "" })
+    }
 }
 
 

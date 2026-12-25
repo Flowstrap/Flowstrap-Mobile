@@ -1219,6 +1219,13 @@ private fun NonRootRepackCard(
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        repack.preferredInstallerName?.let { installerName ->
+                            StatusPill(
+                                text = "安装器：$installerName",
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                     }
                 }
                 TextButton(onClick = onOpenHelper) {

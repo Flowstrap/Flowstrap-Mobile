@@ -72,6 +72,11 @@ internal class ApkRepackEngine(
     private val _state = MutableStateFlow(ModRepackState())
     val state = _state.asStateFlow()
 
+    @Volatile
+    private var externalHandoffTarget: String? = null
+    @Volatile
+    private var externalHandoffBaseUpdateTime: Long = -1L
+
     private fun backupDir(target: RobloxTarget) = File(backupRoot, target.packageName)
     private fun stagedDir(target: RobloxTarget) = File(stagedRoot, target.packageName)
 
@@ -129,7 +134,51 @@ internal class ApkRepackEngine(
         val usesFlowstrap = installedSigner != null && installedSigner == localSignerSha
         val backup = readBackupManifest(target)
         val staged = readStagedManifest(target)
+        val preferredInstaller = PreferredInstaller.resolveInstaller(context)
         val prev = _state.value
+
+        if (staged != null && externalHandoffTarget == target.packageName) {
+            val installedUpdated = installed != null &&
+                (externalHandoffBaseUpdateTime < 0L || installed.lastUpdateTime > externalHandoffBaseUpdateTime)
+            if (!staged.isRestore && usesFlowstrap && installedUpdated) {
+                stagedDir(target).deleteRecursively()
+                externalHandoffTarget = null
+                externalHandoffBaseUpdateTime = -1L
+                val msg = "已通过 ${preferredInstaller?.label ?: "第三方安装器"} 安装完成"
+                journal.log(msg, "INFO")
+                return ModRepackState(
+                    stage = ModRepackStage.SUCCEEDED,
+                    progress = null,
+                    detail = msg,
+                    hasPristineBackup = backup != null,
+                    backupVersionName = backup?.versionName,
+                    backupSizeBytes = backup?.totalBytes ?: 0L,
+                    installedUsesFlowstrapSignature = true,
+                    hasStagedInstall = false,
+                    experimentalFpsUnlockEnabled = experimentalFpsUnlock,
+                    preferredInstallerName = preferredInstaller?.label
+                ).also { _state.value = it }
+            }
+            if (staged.isRestore && installed != null && !usesFlowstrap) {
+                stagedDir(target).deleteRecursively()
+                externalHandoffTarget = null
+                externalHandoffBaseUpdateTime = -1L
+                val msg = "已还原官方原版"
+                journal.log(msg, "INFO")
+                return ModRepackState(
+                    stage = ModRepackStage.SUCCEEDED,
+                    progress = null,
+                    detail = msg,
+                    hasPristineBackup = backup != null,
+                    backupVersionName = backup?.versionName,
+                    backupSizeBytes = backup?.totalBytes ?: 0L,
+                    installedUsesFlowstrapSignature = false,
+                    hasStagedInstall = false,
+                    experimentalFpsUnlockEnabled = experimentalFpsUnlock,
+                    preferredInstallerName = preferredInstaller?.label
+                ).also { _state.value = it }
+            }
+        }
 
         val nextStage = when {
             prev.isBusy -> prev.stage
@@ -161,7 +210,8 @@ internal class ApkRepackEngine(
             stagedAssetCount = staged?.assetCount ?: 0,
             stagedSplitCount = (staged?.apkFiles?.size ?: backup?.apkFiles?.size ?: 0),
             stagedVersionName = staged?.versionName ?: backup?.versionName,
-            experimentalFpsUnlockEnabled = experimentalFpsUnlock
+            experimentalFpsUnlockEnabled = experimentalFpsUnlock,
+            preferredInstallerName = preferredInstaller?.label
         ).also { _state.value = it }
     }
 
@@ -586,9 +636,13 @@ internal class ApkRepackEngine(
                     detail = "$readyDetail，请先卸载旧版 ${target.shortName}"
                 )
                 withContext(Dispatchers.Main) {
-                    val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(intent)
+                    val uninstaller = PreferredInstaller.resolveUninstaller(context)
+                    val preferredIntent = PreferredInstaller.buildUninstallIntent(pkg, uninstaller)
+                    runCatching { context.startActivity(preferredIntent) }.onFailure {
+                        val fallback = Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(fallback)
+                    }
                 }
                 "$readyDetail，卸载旧版后返回点「立即安装」"
             }
@@ -607,6 +661,63 @@ internal class ApkRepackEngine(
         val staged = readStagedManifest(target)
             ?: error("没有待安装的重打包，请先执行打包")
         val sDir = stagedDir(target)
+        val apkFiles = staged.apkFiles.map { File(sDir, it) }
+
+        val preferredInstaller = PreferredInstaller.resolveInstaller(context)
+        if (preferredInstaller != null) {
+            externalHandoffTarget = target.packageName
+            externalHandoffBaseUpdateTime = getInstalledInfo(target.packageName)?.lastUpdateTime ?: -1L
+            val handoffFile: File
+            val mimeType: String
+            if (apkFiles.size == 1) {
+                handoffFile = apkFiles.first()
+                mimeType = "application/vnd.android.package-archive"
+            } else {
+                val handoffDir = File(context.cacheDir, "repack-handoff").apply { mkdirs() }
+                handoffFile = File(handoffDir, "${target.packageName}.apks")
+                val buf = ByteArray(128 * 1024)
+                ZipOutputStream(handoffFile.outputStream()).use { zos ->
+                    apkFiles.forEach { file ->
+                        val crc = CRC32()
+                        file.inputStream().use { input ->
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                crc.update(buf, 0, n)
+                            }
+                        }
+                        val entry = ZipEntry(file.name).apply {
+                            method = ZipEntry.STORED
+                            size = file.length()
+                            compressedSize = file.length()
+                            this.crc = crc.value
+                        }
+                        zos.putNextEntry(entry)
+                        file.inputStream().use { it.copyTo(zos, 128 * 1024) }
+                        zos.closeEntry()
+                    }
+                }
+                mimeType = "application/octet-stream"
+            }
+            val handedOff = runCatching {
+                val intent = PreferredInstaller.buildInstallIntent(context, handoffFile, mimeType, preferredInstaller)
+                withContext(Dispatchers.Main) { context.startActivity(intent) }
+            }.isSuccess
+            if (handedOff) {
+                val msg = "已调用 ${preferredInstaller.label} 安装 ${target.shortName}"
+                _state.value = inspect(target).copy(
+                    stage = ModRepackStage.READY_TO_INSTALL,
+                    progress = null,
+                    detail = "已移交 ${preferredInstaller.label} 安装，完成后返回 Flowstrap"
+                )
+                journal.log(msg, "INFO")
+                return msg
+            } else {
+                externalHandoffTarget = null
+                externalHandoffBaseUpdateTime = -1L
+            }
+        }
+
         val needPermission = Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()
         if (needPermission) {
             _state.value = inspect(target).copy(
@@ -624,7 +735,6 @@ internal class ApkRepackEngine(
             return "请开启「允许安装未知应用」权限后返回点「立即安装」"
         }
 
-        val apkFiles = staged.apkFiles.map { File(sDir, it) }
         val totalBytes = apkFiles.sumOf { it.length() }
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
