@@ -1,0 +1,41 @@
+# Changelog
+
+## 0.1.0 (2026-12-25)
+
+
+### 新功能
+
+* **mobile:** add M3E floating game overlay HUD, Dynamic Island, and control panel ([36be1c5](https://github.com/Flowstrap/Flowstrap-Mobile/commit/36be1c56389c4ca688e31aa9f989acffe3060467))
+* **mobile:** add Quick Settings tile, temporary hide, and one-tap reopen notification for overlay ([9538e75](https://github.com/Flowstrap/Flowstrap-Mobile/commit/9538e7517d2869d564e4393aa9137a969fef747f))
+* **mobile:** add real BLAST/DRM FPS sampling and HyperOS Super Island unlock notification ([eefe950](https://github.com/Flowstrap/Flowstrap-Mobile/commit/eefe9504617711a783c4d8119300bec3aef9df26))
+* **mobile:** add Root-only Roblox friend request monitor with auto/manual accept ([37e7de8](https://github.com/Flowstrap/Flowstrap-Mobile/commit/37e7de85d42148134d850e1f14a147123d556f35))
+* **mods,theme:** 为 Mods/预设/更新接入国内镜像加速并修复自定义莫奈取色 ([1e38e40](https://github.com/Flowstrap/Flowstrap-Mobile/commit/1e38e40e0548154abb80d8438014c367cbf38092))
+* **mods:** 为社区 Mod、字体与音效下载增加实时进度条与状态横幅 ([e94101b](https://github.com/Flowstrap/Flowstrap-Mobile/commit/e94101b4ae2b718d01cb14de1382d26c0511d202))
+* **motion:** add Flowstrap mobile promo film ([88062ec](https://github.com/Flowstrap/Flowstrap-Mobile/commit/88062ecb52cb200ae689a3b5bbf9fa0d3719f63a))
+* **motion:** rebuild mobile promo transitions ([0651ebf](https://github.com/Flowstrap/Flowstrap-Mobile/commit/0651ebf02e5b06d26c447455dfbddd7cc2ffd6ba))
+* 初始化 Flowstrap Mobile（M3E UI、真实 Android 后端与 CI/Release 工作流） ([ca416c4](https://github.com/Flowstrap/Flowstrap-Mobile/commit/ca416c4c10f06c3b5ee1a797ac78de69384c2a25))
+
+
+### 问题修复
+
+* **ci:** 兼容含 CRLF/空白或 certutil 头尾的 ANDROID_KEYSTORE_BASE64 解码 ([32de446](https://github.com/Flowstrap/Flowstrap-Mobile/commit/32de446b3bee9662e1e67b3b1bd9bb905a5fa619))
+* **ci:** 移除步骤 if 中不合法的 secrets 表达式，改为脚本内判断 ([b0c1a20](https://github.com/Flowstrap/Flowstrap-Mobile/commit/b0c1a20e863105c398291467fb0c67097a2e303c))
+* **flags,engine:** 修复保存后「保存」按钮不消失，并实现引擎设置与 FastFlags 双向实时联动 ([2981ad8](https://github.com/Flowstrap/Flowstrap-Mobile/commit/2981ad862151fea082696fa8c872e48422cf27de))
+* **flags,fps:** 按 Voidstrap 规范输出原生 JSON 类型、禁用 Android VSync、强制冷启动并验证 SELinux 可读性 ([c75b118](https://github.com/Flowstrap/Flowstrap-Mobile/commit/c75b1187b975c2640a07a1e5b5f4201f74d1de85))
+* **fps:** 同步写入 GlobalBasicSettings_13.xml FramerateCap、exe/ClientSettings 与 Android 15 帧率解限 ([1021fc5](https://github.com/Flowstrap/Flowstrap-Mobile/commit/1021fc5873416f1bc1dbaa1a149938d866728671))
+* **mobile:** auto-hide overlay outside Roblox, dark Monet HUD pill, and fix island overlap ([0546f31](https://github.com/Flowstrap/Flowstrap-Mobile/commit/0546f31f83570f5bce80148892323d490001ad01))
+* **mobile:** pixel-center HUD pill, top-down Dynamic Island, and in-game Roblox UDMUX ping ([f0e0381](https://github.com/Flowstrap/Flowstrap-Mobile/commit/f0e03818d0239cef92e2ee9a03246a2d5d2972fe))
+* **mobile:** reliably unlock overlay touch-through via notification permission, Home button, and reactive sync ([001a767](https://github.com/Flowstrap/Flowstrap-Mobile/commit/001a767ab11091ccb5f50838468e7f2ac3ecf4d2))
+* **mobile:** use global mount namespace su -mm and patch signed FramerateCap XML ([659cce8](https://github.com/Flowstrap/Flowstrap-Mobile/commit/659cce8bbd56cd50539a6fd8c8272837ed3044c1))
+* **mods:** 改为非破坏性 APK 资源补丁与 Root 全局命名空间 bind-mount，自动停止旧进程消除退出/打开死循环 ([dfa0b05](https://github.com/Flowstrap/Flowstrap-Mobile/commit/dfa0b05551227c4caf1c24c8f3f4fe22190a3aa7))
+
+
+### 文档更新
+
+* **mobile:** align README with desktop and remove promo video source from repo ([60f588d](https://github.com/Flowstrap/Flowstrap-Mobile/commit/60f588d155e44a81469a2b5390ad36dda43b8896))
+* **readme:** 重置 Android 端 README 为 M3E Bento 卡片并接入自动刷新 ([ca876cf](https://github.com/Flowstrap/Flowstrap-Mobile/commit/ca876cf6d9b7c57a3df98592d303d4892e6ff87e))
+
+
+### 持续集成
+
+* **release:** 接入 Release Please 自动发版流程 ([a9c7ce7](https://github.com/Flowstrap/Flowstrap-Mobile/commit/a9c7ce7e15afefb4218d33726dc8777f3cb32843))
