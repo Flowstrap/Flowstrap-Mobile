@@ -439,7 +439,8 @@ fun PrivilegeBanner(
     subtitle: String,
     actionLabel: String,
     onAction: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    subtitleMaxLines: Int = 2
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val (containerColor, contentColor, badgeColor, icon) = when (mode) {
@@ -520,7 +521,7 @@ fun PrivilegeBanner(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = contentColor.copy(alpha = 0.82f),
-                    maxLines = 2,
+                    maxLines = subtitleMaxLines,
                     overflow = TextOverflow.Ellipsis
                 )
             }

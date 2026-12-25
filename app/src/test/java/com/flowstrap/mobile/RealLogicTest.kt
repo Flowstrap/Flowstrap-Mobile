@@ -629,6 +629,14 @@ class RealLogicTest {
         assertTrue(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.SHIZUKU, privilegedUid = 0).canPatchAppData)
         assertTrue(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.ROOT, privilegedUid = 0).canPatchAppData)
         assertTrue(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.ROOT, privilegedUid = null).canPatchAppData)
+
+        assertFalse(base.isNonRootShizuku)
+        assertFalse(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.ADB_HELPER, privilegedUid = 2000).isNonRootShizuku)
+        assertTrue(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.SHIZUKU, privilegedUid = 2000).isNonRootShizuku)
+        assertTrue(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.SHIZUKU, privilegedUid = null).isNonRootShizuku)
+        assertFalse(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.SHIZUKU, privilegedUid = 0).isNonRootShizuku)
+        assertFalse(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.ROOT, privilegedUid = 0).isNonRootShizuku)
+        assertFalse(base.copy(mode = com.flowstrap.mobile.domain.model.PrivilegeMode.ROOT, privilegedUid = null).isNonRootShizuku)
     }
 }
 

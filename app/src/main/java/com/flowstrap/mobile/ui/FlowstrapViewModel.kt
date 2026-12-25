@@ -505,6 +505,9 @@ class FlowstrapViewModel(
             }
             state.copy(engineDraft = next, profilesDraft = updatedProfiles)
         }
+        if (next.fpsCap > 0 && _uiState.value.helperStatus.isNonRootShizuku) {
+            notifyNonRootShizukuFpsLimitation()
+        }
     }
 
     fun updateEngine(transform: (EngineConfig) -> EngineConfig) {
@@ -515,6 +518,12 @@ class FlowstrapViewModel(
                 else profile.copy(flags = ClientSettings.syncEngineToFlags(next, profile.flags))
             }
             state.copy(engineDraft = next, profilesDraft = updatedProfiles)
+        }
+    }
+
+    fun notifyNonRootShizukuFpsLimitation() {
+        if (_uiState.value.helperStatus.isNonRootShizuku) {
+            postSnackbar("非 Root 的 Shizuku 无法修改游戏内 FPS，此项更改不会生效")
         }
     }
 

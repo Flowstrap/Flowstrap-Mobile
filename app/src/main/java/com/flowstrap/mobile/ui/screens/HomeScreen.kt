@@ -171,7 +171,11 @@ fun HomeScreen(
                             com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "无限制"
                             else -> "${state.engineDraft.fpsCap} FPS"
                         },
-                        hint = state.engineDraft.activePreset.title,
+                        hint = if (state.helperStatus.isNonRootShizuku && state.engineDraft.fpsCap > 0) {
+                            "非 Root Shizuku 不生效"
+                        } else {
+                            state.engineDraft.activePreset.title
+                        },
                         icon = Icons.Rounded.Speed,
                         shapeKind = KpiShapeKind.COOKIE,
                         containerColor = MaterialTheme.colorScheme.primaryContainer,

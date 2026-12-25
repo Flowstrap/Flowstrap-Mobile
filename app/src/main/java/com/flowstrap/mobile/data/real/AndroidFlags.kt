@@ -55,13 +55,11 @@ internal class AndroidFlags(
                     fpsStatus == "xml:failed" -> " · FramerateCap 写入失败"
                     fpsStatus == "xml:missing" && engineConfig.fpsCap > 0 -> " · 首次启动 Roblox 后将同步帧率"
                     fpsStatus.startsWith("shell:fps:") ->
-                        " · 系统帧率干预=${fpsStatus.removePrefix("shell:fps:")}（游戏内上限仍需在 Roblox 设置中调整或使用 Root）"
+                        " · 非 Root 模式修改游戏内 FPS 不会生效（仅应用系统级帧率干预）"
                     fpsStatus == "shell:unlock" && engineConfig.fpsCap > 0 ->
-                        " · 已解锁系统 60Hz（无法改写 Roblox 私有 FramerateCap，需同时在游戏内调高帧率或改用 Root）"
-                    fpsStatus == "shell:limited" && engineConfig.fpsCap > 0 ->
-                        " · Shell 权限无法直接改写 Roblox 帧率上限，请改用 Root 或 Root 模式 Shizuku"
-                    fpsStatus == "shell" && engineConfig.fpsCap > 0 ->
-                        " · 仅同步外部配置，修改游戏内帧率上限需要 Root"
+                        " · 已解锁系统 60Hz，非 Root 模式修改游戏内 FPS 不会生效"
+                    (fpsStatus == "shell:limited" || fpsStatus == "shell") && engineConfig.fpsCap > 0 ->
+                        " · 非 Root 模式修改游戏内 FPS 不会生效（需 Root 或 Root 模式 Shizuku）"
                     else -> ""
                 }
                 val miuiHint = if (oemHint == "miui60" && engineConfig.fpsCap > 60) {

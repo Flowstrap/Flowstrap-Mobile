@@ -90,6 +90,8 @@ data class HelperStatus(
 ) {
     val canPatchAppData: Boolean
         get() = mode == PrivilegeMode.ROOT || (mode == PrivilegeMode.SHIZUKU && privilegedUid == 0)
+    val isNonRootShizuku: Boolean
+        get() = mode == PrivilegeMode.SHIZUKU && !canPatchAppData
 }
 
 enum class EnginePreset(

@@ -123,7 +123,7 @@ internal class AndroidHelper(
             val uid = active.uid()
             check(uid in setOf(0, 2000)) { "Shizuku 助手权限不足" }
             state.value = state.value.connected(PrivilegeMode.SHIZUKU, uid = uid)
-            if (uid == 0) "Shizuku 已连接（Root · UID 0）" else "Shizuku 已连接（ADB · UID 2000）"
+            if (uid == 0) "Shizuku 已连接（Root · UID 0）" else "Shizuku 已连接（非 Root · 修改游戏内 FPS 不会生效）"
         } finally { pending = null }
     }
 

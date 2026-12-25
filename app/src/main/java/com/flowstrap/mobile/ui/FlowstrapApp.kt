@@ -707,10 +707,14 @@ private fun HelperSetupSheetContent(
                 }
                 Text(
                     text = when {
-                        helper.shizukuAuthorized -> "已授权，可直接连接"
-                        helper.shizukuRunning -> "运行中，等待授权"
-                        helper.shizukuInstalled -> "请先启动 Shizuku"
-                        else -> "未安装 Shizuku，可改用 ADB"
+                        helper.mode == PrivilegeMode.SHIZUKU && helper.canPatchAppData ->
+                            "已连接（Root · UID 0），支持同步 Flags 与修改 FPS"
+                        helper.isNonRootShizuku ->
+                            "已连接（非 Root · UID 2000），可同步白名单 Flags，修改游戏内 FPS 不会生效"
+                        helper.shizukuAuthorized -> "已授权，可直接连接；非 Root 模式修改游戏内 FPS 不会生效"
+                        helper.shizukuRunning -> "运行中，等待授权；非 Root 模式修改游戏内 FPS 不会生效"
+                        helper.shizukuInstalled -> "请先启动 Shizuku；非 Root 模式修改游戏内 FPS 不会生效"
+                        else -> "未安装 Shizuku，可改用 ADB；非 Root 模式修改游戏内 FPS 不会生效"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
