@@ -5,7 +5,7 @@
   <rect x="16" y="15" width="106" height="74" rx="16" fill="#DFECEF"/>
   <g transform="translate(30 27) scale(0.6250)" fill="none" stroke="#00687B" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#00687B"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></g>
   <text x="52" y="39" fill="#5E6E73" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12" font-weight="600">Star</text>
-  <text x="30" y="73" fill="#141D1F" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700">1</text>
+  <text x="30" y="73" fill="#141D1F" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700">0</text>
 
   <rect x="129" y="15" width="106" height="74" rx="16" fill="#DFECEF"/>
   <g transform="translate(143 27) scale(0.6250)" fill="none" stroke="#52567E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#52567E"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9M12 12v3"/></g>
