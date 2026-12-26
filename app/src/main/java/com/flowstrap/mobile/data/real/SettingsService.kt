@@ -479,6 +479,7 @@ internal fun markRobloxAsGame(
 internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): String {
     require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
     require(targetHz in 60..240) { "无效的刷新率：$targetHz" }
+    val minActiveHz = targetHz - 2
     return """
         miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
         if [ -z "${'$'}miui_ver" ]; then
@@ -497,8 +498,19 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
         fi
         cur=`settings get secure miui_refresh_rate 2>/dev/null || true`
         if [ "${'$'}cur" = '$targetHz' ]; then
-            echo 'ok:$targetHz'
-            exit 0
+            active_hz=`dumpsys display 2>/dev/null | grep 'DisplayDeviceInfo{' | head -n 1 | sed 's/.*renderFrameRate //; s/[., ].*//' || true`
+            case "${'$'}active_hz" in
+                ''|*[!0-9]*)
+                    echo 'ok:$targetHz'
+                    exit 0
+                    ;;
+                *)
+                    if [ "${'$'}active_hz" -ge $minActiveHz ]; then
+                        echo 'ok:$targetHz'
+                        exit 0
+                    fi
+                    ;;
+            esac
         fi
         if settings put secure miui_refresh_rate $targetHz 2>/dev/null; then
             echo 'miui:$targetHz'
@@ -525,7 +537,9 @@ internal fun boostRobloxDisplayRefreshRate(
  */
 internal object HyperOsRefreshGuard {
     private const val TICK_INTERVAL_MS = 2000L
+    private const val IDLE_TICK_INTERVAL_MS = 4000L
     private const val MAX_TICKS = 7200 // 4 hours max safety cap
+    private const val PERSISTENT_MAX_TICKS = 21600 // 12-24 hours safety cap
     private const val DEAD_STREAK_AFTER_ALIVE = 3
     private const val DEAD_STREAK_BEFORE_ALIVE = 15
 
@@ -535,8 +549,18 @@ internal object HyperOsRefreshGuard {
         currentGen.incrementAndGet()
     }
 
-    fun start(pkg: String, targetHz: Int, useSu: Boolean, runner: ShellRunner? = null): String {
+    fun start(
+        pkg: String,
+        targetHz: Int,
+        useSu: Boolean,
+        runner: ShellRunner? = null,
+        persistent: Boolean = false
+    ): String {
         require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
+        if (targetHz == 0) {
+            stop()
+            return "stopped"
+        }
         require(targetHz in 60..240) { "无效的刷新率：$targetHz" }
         val gen = currentGen.incrementAndGet()
         val initial = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu, runner).trim() }
@@ -544,23 +568,29 @@ internal object HyperOsRefreshGuard {
         if (initial == "skip:non_miui" || initial == "skip:denied") {
             return initial
         }
+        val maxTicks = if (persistent) PERSISTENT_MAX_TICKS else MAX_TICKS
         thread(isDaemon = true, name = "Flowstrap-HzGuard") {
             var sawAlive = initial != "skip:dead" && initial != "skip:error"
             var deadStreak = if (initial == "skip:dead") 1 else 0
-            for (tick in 0 until MAX_TICKS) {
+            var lastRes = initial
+            for (tick in 0 until maxTicks) {
+                val sleepMs = if (persistent && lastRes == "skip:dead") IDLE_TICK_INTERVAL_MS else TICK_INTERVAL_MS
                 try {
-                    Thread.sleep(TICK_INTERVAL_MS)
+                    Thread.sleep(sleepMs)
                 } catch (_: InterruptedException) {
                     return@thread
                 }
                 if (gen != currentGen.get()) return@thread
                 val res = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu, runner).trim() }
                     .getOrElse { "skip:error" }
+                lastRes = res
                 if (res == "skip:non_miui" || res == "skip:denied") return@thread
                 if (res == "skip:dead") {
-                    deadStreak++
-                    val limit = if (sawAlive) DEAD_STREAK_AFTER_ALIVE else DEAD_STREAK_BEFORE_ALIVE
-                    if (deadStreak >= limit) return@thread
+                    if (!persistent) {
+                        deadStreak++
+                        val limit = if (sawAlive) DEAD_STREAK_AFTER_ALIVE else DEAD_STREAK_BEFORE_ALIVE
+                        if (deadStreak >= limit) return@thread
+                    }
                 } else if (res != "skip:error") {
                     sawAlive = true
                     deadStreak = 0
@@ -588,5 +618,5 @@ class SettingsUserService : ISettingsHelper.Stub() {
     override fun markAsGame(target: String, apkPath: String): String =
         markRobloxAsGame(target, apkPath, useSu = false, isRootProcess = (Process.myUid() == 0))
     override fun boostDisplayRefreshRate(target: String, targetHz: Int): String =
-        HyperOsRefreshGuard.start(target, targetHz, useSu = false)
+        HyperOsRefreshGuard.start(target, targetHz, useSu = false, persistent = true)
 }

@@ -130,6 +130,30 @@ internal class AndroidTargets(
         return kotlin.math.round(picked).toInt().coerceIn(60, 240)
     }
 
+    internal fun syncHyperOsRefreshGuard(target: RobloxTarget = selectedTarget.value) {
+        val activeHelper = helper ?: return
+        val activeScope = scope ?: return
+        if (activeHelper.status.value.mode == PrivilegeMode.NONE) return
+        val engine = prefs.current.engine
+        val highFpsEnabled = engine.fpsCap > 60 ||
+            engine.fpsCap == EngineConfig.UNLIMITED_FPS ||
+            engine.unlockAndroid60HzCap
+        val desiredHz = if (highFpsEnabled) resolveDesiredDisplayHz(engine.fpsCap) else 0
+        boostJob?.cancel()
+        boostJob = activeScope.launch(Dispatchers.IO) {
+            val res = activeHelper.boostDisplayRefreshRate(target, desiredHz).trim()
+            when {
+                desiredHz == 0 -> Unit
+                res.startsWith("miui:") ->
+                    journal.log("已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）")
+                res.startsWith("ok:") ->
+                    journal.log("已启用 HyperOS 高刷守护（当前 ${res.removePrefix("ok:")}Hz）")
+                res == "skip:bg" || res == "skip:dead" ->
+                    journal.log("已启用 HyperOS 高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）")
+            }
+        }
+    }
+
     private fun scheduleHyperOsRefreshBoost(target: RobloxTarget) {
         val activeHelper = helper ?: return
         val activeScope = scope ?: return
@@ -146,8 +170,8 @@ internal class AndroidTargets(
                     journal.log("已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）")
                 res.startsWith("ok:") ->
                     journal.log("已启用 HyperOS 高刷守护（当前 ${res.removePrefix("ok:")}Hz）")
-                res == "skip:bg" ->
-                    journal.log("已启用 HyperOS 高刷守护（等待 Roblox 回到前台）")
+                res == "skip:bg" || res == "skip:dead" ->
+                    journal.log("已启用 HyperOS 高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）")
             }
         }
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import com.flowstrap.mobile.domain.bridge.*
 import com.flowstrap.mobile.overlay.AndroidOverlay
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 
 class RealFlowstrapBridge(context: Context) : FlowstrapMobileBridge {
     private val app = context.applicationContext
@@ -13,7 +14,8 @@ class RealFlowstrapBridge(context: Context) : FlowstrapMobileBridge {
     private val files = Documents(app)
     private val privileges = AndroidHelper(app, journal, scope)
     private val overlayImpl = AndroidOverlay(app, prefs, journal)
-    override val robloxTarget: RobloxTargetBridge = AndroidTargets(app, prefs, journal, overlayImpl, privileges, scope)
+    private val targetsImpl = AndroidTargets(app, prefs, journal, overlayImpl, privileges, scope)
+    override val robloxTarget: RobloxTargetBridge = targetsImpl
     override val helper: HelperBridge = privileges
     override val flags: FlagRepository = AndroidFlags(app, prefs, privileges, journal)
     override val mods: ModRepository = AndroidMods(app, prefs, files, privileges, journal, scope)
@@ -23,4 +25,17 @@ class RealFlowstrapBridge(context: Context) : FlowstrapMobileBridge {
     override val theme: ThemePreferencesStore = prefs
     override val backup: ConfigBackupBridge = prefs
     override val documents: DocumentBridge = files
+
+    init {
+        scope.launch {
+            val modeFlow = privileges.status.map { it.mode }.distinctUntilChanged()
+            val configFlow = prefs.observe { Triple(it.target, it.engine.fpsCap, it.engine.unlockAndroid60HzCap) }
+            combine(modeFlow, configFlow) { mode, (target, _, _) -> mode to target }
+                .collect { (mode, target) ->
+                    if (mode != com.flowstrap.mobile.domain.model.PrivilegeMode.NONE) {
+                        targetsImpl.syncHyperOsRefreshGuard(target)
+                    }
+                }
+        }
+    }
 }

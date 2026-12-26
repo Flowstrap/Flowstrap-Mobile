@@ -98,7 +98,7 @@ object AdbSettingsService {
                     BOOST_HZ -> {
                         val target = input.readUTF()
                         val targetHz = input.readInt()
-                        try { out.writeUTF(HyperOsRefreshGuard.start(target, targetHz, useSu = false)) }
+                        try { out.writeUTF(HyperOsRefreshGuard.start(target, targetHz, useSu = false, persistent = true)) }
                         catch (e: Exception) { out.writeUTF("error: ${e.message?.take(180)}") }
                     }
                     else -> return

@@ -1050,6 +1050,9 @@ class RealLogicTest {
         assertTrue(script.contains("pidof"))
         assertTrue(script.contains("skip:dead"))
         assertTrue(script.contains("dumpsys window displays"))
+        assertTrue(script.contains("DisplayDeviceInfo{"))
+        assertTrue(script.contains("renderFrameRate"))
+        assertTrue(script.contains("-ge 142"))
         assertTrue(script.contains("com.roblox.client"))
         assertTrue(script.contains("settings put secure miui_refresh_rate 144"))
 
@@ -1062,6 +1065,19 @@ class RealLogicTest {
         assertThrows(IllegalArgumentException::class.java) {
             com.flowstrap.mobile.data.real.buildBoostDisplayRefreshRateScript(RobloxTarget.GLOBAL.packageName, 999)
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildBoostDisplayRefreshRateScript(RobloxTarget.GLOBAL.packageName, 0)
+        }
+        assertEquals(
+            "stopped",
+            com.flowstrap.mobile.data.real.HyperOsRefreshGuard.start(
+                pkg = RobloxTarget.GLOBAL.packageName,
+                targetHz = 0,
+                useSu = false,
+                runner = { _, _, _ -> error("stop should not invoke runner") },
+                persistent = true
+            )
+        )
     }
 
     @Test

@@ -95,6 +95,7 @@ internal class AndroidHelper(
             val next = shizukuState()
             val adbRunning = AdbSettingsService.ping()
             val rememberRoot = helperPrefs.getBoolean("use_root", false)
+            val autoDisabled = helperPrefs.getBoolean("shizuku_auto_disabled", false)
             state.value = when {
                 next.mode == PrivilegeMode.ROOT -> next
                 rememberRoot -> probeRootProvider()?.let { next.connected(PrivilegeMode.ROOT, it, uid = 0) }
@@ -106,6 +107,17 @@ internal class AndroidHelper(
                     (service?.asBinder()?.isBinderAlive == true || (shizukuDirectMode && next.shizukuRunning)) -> next
                 adbRunning -> if (next.mode == PrivilegeMode.ADB_HELPER) next else next.connected(PrivilegeMode.ADB_HELPER, uid = 2000)
                 else -> next.idle()
+            }
+            if (state.value.mode == PrivilegeMode.NONE && !rememberRoot && !adbRunning &&
+                next.shizukuRunning && next.shizukuAuthorized && !autoDisabled
+            ) {
+                state.value = next
+                runCatching { connectShizukuLocked() }.onSuccess { msg ->
+                    journal.log("自动重连：$msg")
+                }.onFailure { err ->
+                    state.value = next.idle()
+                    journal.log("Shizuku 自动重连失败：${err.message ?: "未知原因"}", "ERROR")
+                }
             }
             state.value
         }
@@ -216,6 +228,10 @@ internal class AndroidHelper(
             } finally { Shizuku.removeRequestPermissionResultListener(listener) }
             state.value = shizukuState()
         }
+        connectShizukuLocked()
+    }
+
+    private suspend fun connectShizukuLocked(): String {
         val ready = CompletableDeferred<ISettingsHelper>()
         pending = ready
         try {
@@ -225,8 +241,9 @@ internal class AndroidHelper(
                 check(uid in setOf(0, 2000)) { "Shizuku 助手权限不足" }
                 shizukuDirectMode = false
                 shizukuDirectUid = null
+                helperPrefs.edit().putBoolean("shizuku_auto_disabled", false).apply()
                 state.value = state.value.connected(PrivilegeMode.SHIZUKU, uid = uid)
-                return@action if (uid == 0) "Shizuku 已连接（Root，UID 0）" else "Shizuku 已连接（非 Root，UID 2000）"
+                return if (uid == 0) "Shizuku 已连接（Root，UID 0）" else "Shizuku 已连接（非 Root，UID 2000）"
             }
 
             runCatching { Shizuku.bindUserService(args, connection) }
@@ -236,9 +253,10 @@ internal class AndroidHelper(
                 check(uid in setOf(0, 2000)) { "Shizuku 助手权限不足" }
                 shizukuDirectMode = false
                 shizukuDirectUid = null
+                helperPrefs.edit().putBoolean("shizuku_auto_disabled", false).apply()
                 state.value = state.value.connected(PrivilegeMode.SHIZUKU, uid = uid)
                 journal.log("Shizuku 已通过 UserService 连接（UID $uid）")
-                return@action if (uid == 0) "Shizuku 已连接（Root，UID 0）" else "Shizuku 已连接（非 Root，UID 2000）"
+                return if (uid == 0) "Shizuku 已连接（Root，UID 0）" else "Shizuku 已连接（非 Root，UID 2000）"
             }
 
             // HyperOS / MIUI compatibility fallback: UserServiceStarter can hang or crash on some OEM builds.
@@ -253,9 +271,10 @@ internal class AndroidHelper(
             service = null
             shizukuDirectMode = true
             shizukuDirectUid = uid
+            helperPrefs.edit().putBoolean("shizuku_auto_disabled", false).apply()
             state.value = state.value.connected(PrivilegeMode.SHIZUKU, uid = uid)
             journal.log("Shizuku UserService 超时，已切换直连兼容通道（UID $uid）")
-            if (uid == 0) "Shizuku 已连接（Root 兼容模式，UID 0）" else "Shizuku 已连接（非 Root 兼容模式，UID 2000）"
+            return if (uid == 0) "Shizuku 已连接（Root 兼容模式，UID 0）" else "Shizuku 已连接（非 Root 兼容模式，UID 2000）"
         } finally { pending = null }
     }
 
@@ -279,7 +298,7 @@ internal class AndroidHelper(
 
     override suspend fun stopHelper() = action {
         HyperOsRefreshGuard.stop()
-        helperPrefs.edit().putBoolean("use_root", false).apply()
+        helperPrefs.edit().putBoolean("use_root", false).putBoolean("shizuku_auto_disabled", true).apply()
         if (service != null) {
             runCatching { Shizuku.unbindUserService(args, connection, true) }
             service = null
@@ -382,9 +401,9 @@ internal class AndroidHelper(
     suspend fun boostDisplayRefreshRate(target: RobloxTarget, targetHz: Int): String = withContext(Dispatchers.IO) {
         val pkg = target.packageName
         when (state.value.mode) {
-            PrivilegeMode.ROOT -> runCatching { HyperOsRefreshGuard.start(pkg, targetHz, useSu = true) }.getOrElse { "skip:error" }
+            PrivilegeMode.ROOT -> runCatching { HyperOsRefreshGuard.start(pkg, targetHz, useSu = true, persistent = true) }.getOrElse { "skip:error" }
             PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
-                runCatching { HyperOsRefreshGuard.start(pkg, targetHz, useSu = false, runner = ::runViaShizukuDirect) }.getOrElse { "skip:error" }
+                runCatching { HyperOsRefreshGuard.start(pkg, targetHz, useSu = false, runner = ::runViaShizukuDirect, persistent = true) }.getOrElse { "skip:error" }
             } else {
                 runCatching { service?.boostDisplayRefreshRate(pkg, targetHz) ?: "none" }.getOrElse { "skip:error" }
             }
