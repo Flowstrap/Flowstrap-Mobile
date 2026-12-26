@@ -68,6 +68,7 @@ import com.flowstrap.mobile.ui.FlowstrapUiState
 import com.flowstrap.mobile.ui.FlowstrapViewModel
 import com.flowstrap.mobile.ui.components.EmptyStateCard
 import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
+import com.flowstrap.mobile.ui.components.LocalAdaptiveLayoutTier
 import com.flowstrap.mobile.ui.components.PrivilegeBanner
 import com.flowstrap.mobile.ui.components.StatusPill
 
@@ -79,6 +80,8 @@ fun FastFlagsScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
+    val layoutTier = LocalAdaptiveLayoutTier.current
+    val horizontalPadding = if (layoutTier.preferTwoColumns) 24.dp else 16.dp
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf(FlagCategory.ALL) }
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
@@ -106,8 +109,8 @@ fun FastFlagsScreen(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
+            start = horizontalPadding,
+            end = horizontalPadding,
             top = contentPadding.calculateTopPadding() + 12.dp,
             bottom = contentPadding.calculateBottomPadding() + 104.dp
         ),
@@ -167,40 +170,91 @@ fun FastFlagsScreen(
                         )
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    FilledTonalButton(
-                        onClick = { viewModel.openSheet(ActiveSheet.JSON_EDITOR) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp)
+                if (layoutTier.preferHorizontalRows) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Code,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("JSON 编辑")
+                        FilledTonalButton(
+                            onClick = { viewModel.openSheet(ActiveSheet.JSON_EDITOR) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Code,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("JSON 编辑", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = documents.open,
+                            enabled = !state.busy,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Text("导入 JSON", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = documents.save,
+                            enabled = !state.busy,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Text("导出合并设置", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.clearActiveProfileFlags() },
+                            enabled = activeFlags.isNotEmpty(),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteSweep,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("清空", maxLines = 1)
+                        }
                     }
-                    OutlinedButton(
-                        onClick = { viewModel.clearActiveProfileFlags() },
-                        enabled = activeFlags.isNotEmpty(),
-                        shape = RoundedCornerShape(16.dp)
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteSweep,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("清空")
+                        FilledTonalButton(
+                            onClick = { viewModel.openSheet(ActiveSheet.JSON_EDITOR) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Code,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("JSON 编辑")
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.clearActiveProfileFlags() },
+                            enabled = activeFlags.isNotEmpty(),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteSweep,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("清空")
+                        }
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = documents.open, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text("导入 JSON") }
-                    OutlinedButton(onClick = documents.save, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text("导出合并设置") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(onClick = documents.open, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text("导入 JSON") }
+                        OutlinedButton(onClick = documents.save, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text("导出合并设置") }
+                    }
                 }
             }
         }
@@ -283,24 +337,50 @@ fun FastFlagsScreen(
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            OutlinedTextField(
-                                value = quickAddKey,
-                                onValueChange = { quickAddKey = it },
-                                label = { Text("键名") },
-                                placeholder = { Text("DFIntTaskSchedulerTargetFps") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            OutlinedTextField(
-                                value = quickAddValue,
-                                onValueChange = { quickAddValue = it },
-                                label = { Text("值") },
-                                placeholder = { Text("True / 120") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp)
-                            )
+                            if (layoutTier.preferHorizontalRows) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = quickAddKey,
+                                        onValueChange = { quickAddKey = it },
+                                        label = { Text("键名") },
+                                        placeholder = { Text("DFIntTaskSchedulerTargetFps") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1.3f),
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    OutlinedTextField(
+                                        value = quickAddValue,
+                                        onValueChange = { quickAddValue = it },
+                                        label = { Text("值") },
+                                        placeholder = { Text("True / 120") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                }
+                            } else {
+                                OutlinedTextField(
+                                    value = quickAddKey,
+                                    onValueChange = { quickAddKey = it },
+                                    label = { Text("键名") },
+                                    placeholder = { Text("DFIntTaskSchedulerTargetFps") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                OutlinedTextField(
+                                    value = quickAddValue,
+                                    onValueChange = { quickAddValue = it },
+                                    label = { Text("值") },
+                                    placeholder = { Text("True / 120") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                            }
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -401,6 +481,30 @@ fun FastFlagsScreen(
                     }
                 )
             }
+        } else if (layoutTier.preferTwoColumns) {
+            items(
+                items = filteredFlags.chunked(2),
+                key = { row -> row.joinToString("|") { it.key } }
+            ) { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    row.forEach { entry ->
+                        FlagEntryCard(
+                            entry = entry,
+                            shape = RoundedCornerShape(22.dp),
+                            onEdit = { editingFlag = entry },
+                            onDelete = { viewModel.removeFlag(entry.key) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (row.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
         } else {
             itemsIndexed(
                 items = filteredFlags,
@@ -435,12 +539,13 @@ private fun FlagEntryCard(
     entry: FastFlagEntry,
     shape: Shape,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),

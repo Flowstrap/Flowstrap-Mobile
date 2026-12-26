@@ -94,6 +94,7 @@ import com.flowstrap.mobile.ui.components.EmptyStateCard
 import com.flowstrap.mobile.ui.components.ExpressiveListGroup
 import com.flowstrap.mobile.ui.components.ExpressiveListItem
 import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
+import com.flowstrap.mobile.ui.components.LocalAdaptiveLayoutTier
 import com.flowstrap.mobile.ui.components.PrivilegeBanner
 import com.flowstrap.mobile.ui.components.StatusPill
 import java.util.Locale
@@ -106,6 +107,8 @@ fun ModsScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
+    val layoutTier = LocalAdaptiveLayoutTier.current
+    val horizontalPadding = if (layoutTier.preferTwoColumns) 24.dp else 16.dp
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("全部") }
@@ -161,8 +164,8 @@ fun ModsScreen(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
+            start = horizontalPadding,
+            end = horizontalPadding,
             top = contentPadding.calculateTopPadding() + 12.dp,
             bottom = contentPadding.calculateBottomPadding() + 104.dp
         ),
@@ -335,6 +338,31 @@ fun ModsScreen(
                         }
                     )
                 }
+            } else if (layoutTier.preferTwoColumns) {
+                items(
+                    items = filteredCatalog.chunked(2),
+                    key = { row -> row.joinToString("|") { it.id } }
+                ) { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        row.forEach { mod ->
+                            val activeForThis = state.modDownload?.takeIf { it.modId == mod.id }
+                            CatalogModCard(
+                                mod = mod,
+                                downloadState = activeForThis,
+                                anyDownloading = state.modDownload != null,
+                                onDownload = { viewModel.downloadCatalogMod(mod.id) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (row.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
             } else {
                 items(filteredCatalog, key = { it.id }) { mod ->
                     val activeForThis = state.modDownload?.takeIf { it.modId == mod.id }
@@ -346,289 +374,59 @@ fun ModsScreen(
                     )
                 }
             }
-        } else {
-            // --- Tab 1: 已安装与字体 ---
-            // Local Mod Packs
-            item(key = "local_mods_section") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ExpressiveSectionHeader(
-                        title = "本地 Mod 包",
-                        subtitle = "已启用 ${state.enabledModsCount} / ${state.localMods.size}",
-                        trailing = {
-                            FilledTonalButton(
-                                onClick = pickPack,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.FileUpload,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text("导入压缩包")
-                            }
-                        }
-                    )
-
-                    if (state.localMods.isEmpty()) {
-                        EmptyStateCard(
-                            icon = Icons.Rounded.Extension,
-                            title = "暂无本地 Mod",
-                            subtitle = "可从社区下载，或导入本地 .zip / .7z 包",
-                            actionLabel = "选择压缩包",
-                            onAction = pickPack
-                        )
-                    } else {
-                        ExpressiveListGroup(
-                            items = state.localMods.map { mod ->
-                                { shape ->
-                                    val sizeLabel = String.format(Locale.US, "%.1f MB", mod.sizeMb)
-                                    val meta = buildString {
-                                        append("${mod.author} / ${mod.version} / $sizeLabel")
-                                        if (mod.hasConflict && !mod.conflictHint.isNullOrBlank()) {
-                                            append("\n冲突提示：${mod.conflictHint}")
-                                        }
-                                    }
-                                    ExpressiveListItem(
-                                        title = mod.name,
-                                        subtitle = meta,
-                                        shape = shape,
-                                        trailing = {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Switch(
-                                                    checked = mod.enabled,
-                                                    onCheckedChange = { enabled ->
-                                                        viewModel.toggleLocalMod(mod.id, enabled)
-                                                    }
-                                                )
-                                                IconButton(
-                                                    onClick = { viewModel.removeLocalMod(mod.id) },
-                                                    modifier = Modifier.size(36.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.DeleteOutline,
-                                                        contentDescription = "删除 Mod",
-                                                        tint = MaterialTheme.colorScheme.error,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-
-            // Quick Customize (Sound Preset + Cursor Style)
-            item(key = "quick_customize") {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
+        } else if (layoutTier.preferTwoColumns) {
+            item(key = "installed_and_fonts_two_col") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        ExpressiveSectionHeader(title = "音效与光标")
-
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.GraphicEq,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "音效预设",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                SoundPreset.entries.forEach { preset ->
-                                    val selected = state.soundPreset == preset
-                                    FilterChip(
-                                        selected = selected,
-                                        onClick = { viewModel.selectSoundPreset(preset) },
-                                        label = { Text(preset.label) },
-                                        leadingIcon = if (selected) {
-                                            {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Check,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                        } else null
-                                    )
-                                }
-                            }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Mouse,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "光标样式",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                CursorStyle.entries.forEach { style ->
-                                    val selected = state.cursorStyle == style
-                                    FilterChip(
-                                        selected = selected,
-                                        onClick = { viewModel.selectCursorStyle(style) },
-                                        label = { Text(style.label) },
-                                        leadingIcon = if (selected) {
-                                            {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Check,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                        } else null
-                                    )
-                                }
-                            }
-                        }
+                        LocalModsSection(
+                            state = state,
+                            viewModel = viewModel,
+                            onPickPack = pickPack
+                        )
+                        QuickCustomizeSection(
+                            state = state,
+                            viewModel = viewModel
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        GameFontsSection(
+                            state = state,
+                            viewModel = viewModel,
+                            onSelectFont = selectFont
+                        )
                     }
                 }
             }
+        } else {
+            // --- Tab 1: 已安装与字体 ---
+            item(key = "local_mods_section") {
+                LocalModsSection(
+                    state = state,
+                    viewModel = viewModel,
+                    onPickPack = pickPack
+                )
+            }
 
-            // Game Fonts section
+            item(key = "quick_customize") {
+                QuickCustomizeSection(
+                    state = state,
+                    viewModel = viewModel
+                )
+            }
+
             item(key = "game_fonts") {
-                val selectedFont = state.fontConfig.selectedFont
-                val previewFamily = when (selectedFont) {
-                    FontOption.JETBRAINS_MONO -> FontFamily.Monospace
-                    FontOption.INTER, FontOption.NOTO_SANS_SC -> FontFamily.SansSerif
-                    FontOption.DEFAULT, FontOption.LOCAL_CUSTOM -> FontFamily.Default
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ExpressiveSectionHeader(title = "游戏字体")
-
-                    // Scope segmented selector
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        FontScope.entries.forEachIndexed { index, scope ->
-                            SegmentedButton(
-                                selected = state.fontConfig.scope == scope,
-                                onClick = { viewModel.selectFontScope(scope) },
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = FontScope.entries.size
-                                ),
-                                label = { Text(scope.label) }
-                            )
-                        }
-                    }
-
-                    // Live Font Preview Card
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.FontDownload,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        text = selectedFont.label,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                                StatusPill(
-                                    text = state.fontConfig.scope.label,
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-
-                            Text(
-                                text = selectedFont.previewSample,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = previewFamily,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-
-                            state.fontConfig.customFontName?.let { fileName ->
-                                Text(
-                                    text = "本地字体文件：$fileName",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-
-                    // FontOption list
-                    ExpressiveListGroup(
-                        items = FontOption.entries.map { option ->
-                            { shape ->
-                                val isSelected = selectedFont == option
-                                ExpressiveListItem(
-                                    title = option.label,
-                                    subtitle = option.previewSample,
-                                    shape = shape,
-                                    leading = {
-                                        RadioButton(
-                                            selected = isSelected,
-                                            onClick = { selectFont(option) }
-                                        )
-                                    },
-                                    onClick = { selectFont(option) }
-                                )
-                            }
-                        }
-                    )
-                }
+                GameFontsSection(
+                    state = state,
+                    viewModel = viewModel,
+                    onSelectFont = selectFont
+                )
             }
         }
     }
@@ -928,13 +726,306 @@ private fun ActiveModDownloadBanner(download: ModDownloadState) {
     }
 }
 
+@Composable
+private fun LocalModsSection(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel,
+    onPickPack: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ExpressiveSectionHeader(
+            title = "本地 Mod 包",
+            subtitle = "已启用 ${state.enabledModsCount} / ${state.localMods.size}",
+            trailing = {
+                FilledTonalButton(
+                    onClick = onPickPack,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FileUpload,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("导入压缩包")
+                }
+            }
+        )
+
+        if (state.localMods.isEmpty()) {
+            EmptyStateCard(
+                icon = Icons.Rounded.Extension,
+                title = "暂无本地 Mod",
+                subtitle = "可从社区下载，或导入本地 .zip / .7z 包",
+                actionLabel = "选择压缩包",
+                onAction = onPickPack
+            )
+        } else {
+            ExpressiveListGroup(
+                items = state.localMods.map { mod ->
+                    { shape ->
+                        val sizeLabel = String.format(Locale.US, "%.1f MB", mod.sizeMb)
+                        val meta = buildString {
+                            append("${mod.author} / ${mod.version} / $sizeLabel")
+                            if (mod.hasConflict && !mod.conflictHint.isNullOrBlank()) {
+                                append("\n冲突提示：${mod.conflictHint}")
+                            }
+                        }
+                        ExpressiveListItem(
+                            title = mod.name,
+                            subtitle = meta,
+                            shape = shape,
+                            trailing = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Switch(
+                                        checked = mod.enabled,
+                                        onCheckedChange = { enabled ->
+                                            viewModel.toggleLocalMod(mod.id, enabled)
+                                        }
+                                    )
+                                    IconButton(
+                                        onClick = { viewModel.removeLocalMod(mod.id) },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = "删除 Mod",
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuickCustomizeSection(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            ExpressiveSectionHeader(title = "音效与光标")
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.GraphicEq,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "音效预设",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    SoundPreset.entries.forEach { preset ->
+                        val selected = state.soundPreset == preset
+                        FilterChip(
+                            selected = selected,
+                            onClick = { viewModel.selectSoundPreset(preset) },
+                            label = { Text(preset.label) },
+                            leadingIcon = if (selected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            } else null
+                        )
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Mouse,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "光标样式",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    CursorStyle.entries.forEach { style ->
+                        val selected = state.cursorStyle == style
+                        FilterChip(
+                            selected = selected,
+                            onClick = { viewModel.selectCursorStyle(style) },
+                            label = { Text(style.label) },
+                            leadingIcon = if (selected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            } else null
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GameFontsSection(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel,
+    onSelectFont: (FontOption) -> Unit
+) {
+    val selectedFont = state.fontConfig.selectedFont
+    val previewFamily = when (selectedFont) {
+        FontOption.JETBRAINS_MONO -> FontFamily.Monospace
+        FontOption.INTER, FontOption.NOTO_SANS_SC -> FontFamily.SansSerif
+        FontOption.DEFAULT, FontOption.LOCAL_CUSTOM -> FontFamily.Default
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ExpressiveSectionHeader(title = "游戏字体")
+
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            FontScope.entries.forEachIndexed { index, scope ->
+                SegmentedButton(
+                    selected = state.fontConfig.scope == scope,
+                    onClick = { viewModel.selectFontScope(scope) },
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index = index,
+                        count = FontScope.entries.size
+                    ),
+                    label = { Text(scope.label) }
+                )
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.FontDownload,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = selectedFont.label,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    StatusPill(
+                        text = state.fontConfig.scope.label,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+
+                Text(
+                    text = selectedFont.previewSample,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = previewFamily,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                state.fontConfig.customFontName?.let { fileName ->
+                    Text(
+                        text = "本地字体文件：$fileName",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
+        ExpressiveListGroup(
+            items = FontOption.entries.map { option ->
+                { shape ->
+                    val isSelected = selectedFont == option
+                    ExpressiveListItem(
+                        title = option.label,
+                        subtitle = option.previewSample,
+                        shape = shape,
+                        leading = {
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = { onSelectFont(option) }
+                            )
+                        },
+                        onClick = { onSelectFont(option) }
+                    )
+                }
+            }
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CatalogModCard(
     mod: CatalogMod,
     downloadState: ModDownloadState?,
     anyDownloading: Boolean,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val sizeLabel = String.format(Locale.US, "%.1f MB", mod.sizeMb)
     val isDownloadingThis = downloadState != null
@@ -946,7 +1037,7 @@ private fun CatalogModCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

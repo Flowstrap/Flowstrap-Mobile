@@ -86,6 +86,7 @@ import com.flowstrap.mobile.ui.components.CustomColorSwatchButton
 import com.flowstrap.mobile.ui.components.ExpressiveListGroup
 import com.flowstrap.mobile.ui.components.ExpressiveListItem
 import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
+import com.flowstrap.mobile.ui.components.LocalAdaptiveLayoutTier
 import com.flowstrap.mobile.ui.components.MonetReleaseBanner
 import com.flowstrap.mobile.ui.components.ReleaseNotesMarkdown
 import com.flowstrap.mobile.ui.components.StatusPill
@@ -102,6 +103,8 @@ fun AppearanceScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
+    val layoutTier = LocalAdaptiveLayoutTier.current
+    val horizontalPadding = if (layoutTier.preferTwoColumns) 24.dp else 16.dp
     val documents = rememberJsonPicker(viewModel, backup = true)
     val wallpaperSupported = isWallpaperDynamicColorSupported()
     var demoExpanded by rememberSaveable { mutableStateOf(false) }
@@ -109,16 +112,83 @@ fun AppearanceScreen(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
+            start = horizontalPadding,
+            end = horizontalPadding,
             top = contentPadding.calculateTopPadding() + 12.dp,
             bottom = contentPadding.calculateBottomPadding() + 104.dp
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. Monet Dynamic Color Section
-        item(key = "monet_section") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (layoutTier.preferTwoColumns) {
+            item(key = "appearance_two_col") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        MonetColorSection(
+                            state = state,
+                            viewModel = viewModel,
+                            wallpaperSupported = wallpaperSupported
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        UpdatesSection(state = state, viewModel = viewModel)
+                        DeviceAndPermissionsSection(state = state, viewModel = viewModel)
+                        BackupAndDebugSection(
+                            state = state,
+                            viewModel = viewModel,
+                            onExport = documents.save,
+                            onImport = documents.open,
+                            demoExpanded = demoExpanded,
+                            onToggleDemoExpanded = { demoExpanded = !demoExpanded }
+                        )
+                    }
+                }
+            }
+        } else {
+            item(key = "monet_section") {
+                MonetColorSection(
+                    state = state,
+                    viewModel = viewModel,
+                    wallpaperSupported = wallpaperSupported
+                )
+            }
+
+            item(key = "updates_section") {
+                UpdatesSection(state = state, viewModel = viewModel)
+            }
+
+            item(key = "device_permissions") {
+                DeviceAndPermissionsSection(state = state, viewModel = viewModel)
+            }
+
+            item(key = "backup_and_debug") {
+                BackupAndDebugSection(
+                    state = state,
+                    viewModel = viewModel,
+                    onExport = documents.save,
+                    onImport = documents.open,
+                    demoExpanded = demoExpanded,
+                    onToggleDemoExpanded = { demoExpanded = !demoExpanded }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MonetColorSection(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel,
+    wallpaperSupported: Boolean
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ExpressiveSectionHeader(title = "莫奈取色")
 
                 // 3-way ThemeSeedMode selector
@@ -582,12 +652,15 @@ fun AppearanceScreen(
                     }
                 }
             }
-        }
+}
 
-        // 2. Launcher Updates & Release Banner
-        item(key = "updates_section") {
-            val upd = state.updateState
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+@Composable
+private fun UpdatesSection(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel
+) {
+    val upd = state.updateState
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ExpressiveSectionHeader(title = "启动器更新")
 
                 MonetReleaseBanner(
@@ -728,22 +801,25 @@ fun AppearanceScreen(
                     }
                 }
             }
-        }
+}
 
-        // 3. Device & Permissions ExpressiveListGroup
-        item(key = "device_permissions") {
-            val selectedApp = state.selectedAppInfo
-            val targetSubtitle = if (selectedApp?.installed == true) {
-                "${state.selectedTarget.displayName} v${selectedApp.versionName ?: "未知"}"
-            } else {
-                "${state.selectedTarget.displayName}（未安装）"
-            }
-            val helperSubtitle = buildString {
-                append(state.helperStatus.mode.label)
-                state.helperStatus.rootProvider?.let { append(" ($it)") }
-            }
+@Composable
+private fun DeviceAndPermissionsSection(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel
+) {
+    val selectedApp = state.selectedAppInfo
+    val targetSubtitle = if (selectedApp?.installed == true) {
+        "${state.selectedTarget.displayName} v${selectedApp.versionName ?: "未知"}"
+    } else {
+        "${state.selectedTarget.displayName}（未安装）"
+    }
+    val helperSubtitle = buildString {
+        append(state.helperStatus.mode.label)
+        state.helperStatus.rootProvider?.let { append(" ($it)") }
+    }
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ExpressiveSectionHeader(title = "设备与权限")
                 ExpressiveListGroup(
                     items = listOf(
@@ -813,152 +889,158 @@ fun AppearanceScreen(
                     )
                 )
             }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BackupAndDebugSection(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel,
+    onExport: () -> Unit,
+    onImport: () -> Unit,
+    demoExpanded: Boolean,
+    onToggleDemoExpanded: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ExpressiveSectionHeader(
+            title = "备份",
+            subtitle = if (state.hasUnsavedChanges) "请先保存或重置修改" else "不含 Mod 与字体文件"
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FilledTonalButton(
+                onClick = onExport,
+                enabled = !state.busy && !state.hasUnsavedChanges,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ContentCopy,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("导出 JSON")
+            }
+            OutlinedButton(
+                onClick = onImport,
+                enabled = !state.busy && !state.hasUnsavedChanges,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.RestorePage,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("导入备份")
+            }
         }
 
-        // 4. Backup & Debug
-        item(key = "backup_and_debug") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ExpressiveSectionHeader(
-                    title = "备份",
-                    subtitle = if (state.hasUnsavedChanges) "请先保存或重置修改" else "不含 Mod 与字体文件"
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+        if (state.hasDemoControls) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    FilledTonalButton(
-                        onClick = documents.save,
-                        enabled = !state.busy && !state.hasUnsavedChanges,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggleDemoExpanded() },
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("导出 JSON")
-                    }
-                    OutlinedButton(
-                        onClick = documents.open,
-                        enabled = !state.busy && !state.hasUnsavedChanges,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.RestorePage,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("导入备份")
-                    }
-                }
-
-                if (state.hasDemoControls) {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { demoExpanded = !demoExpanded },
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            Icon(
+                                imageVector = Icons.Rounded.BugReport,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column {
+                                Text(
+                                    text = "UI 演示模拟",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "实时切换权限等级与客户端安装状态",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = if (demoExpanded) {
+                                Icons.Rounded.ExpandLess
+                            } else {
+                                Icons.Rounded.ExpandMore
+                            },
+                            contentDescription = if (demoExpanded) "收起" else "展开"
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = demoExpanded,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically()
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "模拟权限等级",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.BugReport,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.tertiary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Column {
-                                        Text(
-                                            text = "UI 演示模拟",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                        Text(
-                                            text = "实时切换权限等级与客户端安装状态",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    PrivilegeMode.entries.forEach { mode ->
+                                        FilterChip(
+                                            selected = state.helperStatus.mode == mode,
+                                            onClick = { viewModel.setSimulatedPrivilegeMode(mode) },
+                                            label = { Text(mode.shortLabel) }
                                         )
                                     }
                                 }
-                                Icon(
-                                    imageVector = if (demoExpanded) {
-                                        Icons.Rounded.ExpandLess
-                                    } else {
-                                        Icons.Rounded.ExpandMore
-                                    },
-                                    contentDescription = if (demoExpanded) "收起" else "展开"
-                                )
                             }
 
-                            AnimatedVisibility(
-                                visible = demoExpanded,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically()
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "模拟客户端安装状态",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                RobloxTarget.entries.forEach { target ->
+                                    val installed = state.installedApps
+                                        .firstOrNull { it.target == target }
+                                        ?.installed == true
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Text(
-                                            text = "模拟权限等级",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold
+                                            text = target.displayName,
+                                            style = MaterialTheme.typography.bodyMedium
                                         )
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            PrivilegeMode.entries.forEach { mode ->
-                                                FilterChip(
-                                                    selected = state.helperStatus.mode == mode,
-                                                    onClick = { viewModel.setSimulatedPrivilegeMode(mode) },
-                                                    label = { Text(mode.shortLabel) }
-                                                )
+                                        Switch(
+                                            checked = installed,
+                                            onCheckedChange = { checked ->
+                                                viewModel.setSimulatedAppInstalled(target, checked)
                                             }
-                                        }
-                                    }
-
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(
-                                            text = "模拟客户端安装状态",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold
                                         )
-                                        RobloxTarget.entries.forEach { target ->
-                                            val installed = state.installedApps
-                                                .firstOrNull { it.target == target }
-                                                ?.installed == true
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = target.displayName,
-                                                    style = MaterialTheme.typography.bodyMedium
-                                                )
-                                                Switch(
-                                                    checked = installed,
-                                                    onCheckedChange = { checked ->
-                                                        viewModel.setSimulatedAppInstalled(target, checked)
-                                                    }
-                                                )
-                                            }
-                                        }
                                     }
                                 }
                             }

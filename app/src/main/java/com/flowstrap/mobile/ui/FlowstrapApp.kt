@@ -83,6 +83,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,7 +114,9 @@ import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.RobloxTarget
 import com.flowstrap.mobile.ui.components.FloatingActionDock
 import com.flowstrap.mobile.ui.components.FlowstrapMark
+import com.flowstrap.mobile.ui.components.LocalAdaptiveLayoutTier
 import com.flowstrap.mobile.ui.components.StatusPill
+import com.flowstrap.mobile.ui.components.resolveAdaptiveLayoutTier
 import com.flowstrap.mobile.ui.screens.AppearanceScreen
 import com.flowstrap.mobile.ui.screens.EngineScreen
 import com.flowstrap.mobile.ui.screens.FastFlagsScreen
@@ -310,68 +313,71 @@ private fun AdaptiveMainShell(
                     bottom = innerPadding.calculateBottomPadding() + if (showDock) 104.dp else 20.dp
                 )
 
-                Box(modifier = Modifier.fillMaxSize()) {
-                    AnimatedContent(
-                        targetState = state.destination,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "MainDestinationContent"
-                    ) { destination ->
-                        when (destination) {
-                            MainDestination.HOME -> HomeScreen(
-                                state = state,
-                                viewModel = viewModel,
-                                contentPadding = screenContentPadding,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            MainDestination.ENGINE -> EngineScreen(
-                                state = state,
-                                viewModel = viewModel,
-                                contentPadding = screenContentPadding,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            MainDestination.FLAGS -> FastFlagsScreen(
-                                state = state,
-                                viewModel = viewModel,
-                                contentPadding = screenContentPadding,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            MainDestination.MODS -> ModsScreen(
-                                state = state,
-                                viewModel = viewModel,
-                                contentPadding = screenContentPadding,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            MainDestination.APPEARANCE -> AppearanceScreen(
-                                state = state,
-                                viewModel = viewModel,
-                                contentPadding = screenContentPadding,
-                                modifier = Modifier.fillMaxSize()
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val layoutTier = resolveAdaptiveLayoutTier(maxWidth.value)
+                    CompositionLocalProvider(LocalAdaptiveLayoutTier provides layoutTier) {
+                        AnimatedContent(
+                            targetState = state.destination,
+                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                            label = "MainDestinationContent"
+                        ) { destination ->
+                            when (destination) {
+                                MainDestination.HOME -> HomeScreen(
+                                    state = state,
+                                    viewModel = viewModel,
+                                    contentPadding = screenContentPadding,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                MainDestination.ENGINE -> EngineScreen(
+                                    state = state,
+                                    viewModel = viewModel,
+                                    contentPadding = screenContentPadding,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                MainDestination.FLAGS -> FastFlagsScreen(
+                                    state = state,
+                                    viewModel = viewModel,
+                                    contentPadding = screenContentPadding,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                MainDestination.MODS -> ModsScreen(
+                                    state = state,
+                                    viewModel = viewModel,
+                                    contentPadding = screenContentPadding,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                MainDestination.APPEARANCE -> AppearanceScreen(
+                                    state = state,
+                                    viewModel = viewModel,
+                                    contentPadding = screenContentPadding,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = showDock,
+                            enter = slideInVertically { it } + fadeIn(),
+                            exit = slideOutVertically { it } + fadeOut(),
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    bottom = innerPadding.calculateBottomPadding() + 12.dp
+                                )
+                                .let { mod ->
+                                    if (isExpanded) mod.navigationBarsPadding() else mod
+                                }
+                        ) {
+                            FloatingActionDock(
+                                hasUnsavedChanges = state.hasUnsavedChanges,
+                                isLaunching = state.isLaunching || state.busy,
+                                onReset = { viewModel.resetUnsavedChanges() },
+                                onSave = { viewModel.saveAllChanges() },
+                                onLaunch = { viewModel.launchRoblox(saveFirst = true) }
                             )
                         }
-                    }
-
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = showDock,
-                        enter = slideInVertically { it } + fadeIn(),
-                        exit = slideOutVertically { it } + fadeOut(),
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                bottom = innerPadding.calculateBottomPadding() + 12.dp
-                            )
-                            .let { mod ->
-                                if (isExpanded) mod.navigationBarsPadding() else mod
-                            }
-                    ) {
-                        FloatingActionDock(
-                            hasUnsavedChanges = state.hasUnsavedChanges,
-                            isLaunching = state.isLaunching || state.busy,
-                            onReset = { viewModel.resetUnsavedChanges() },
-                            onSave = { viewModel.saveAllChanges() },
-                            onLaunch = { viewModel.launchRoblox(saveFirst = true) }
-                        )
                     }
                 }
             }

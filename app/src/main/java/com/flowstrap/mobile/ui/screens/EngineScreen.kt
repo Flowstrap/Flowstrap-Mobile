@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,6 +62,7 @@ import com.flowstrap.mobile.ui.components.ExpressiveListGroup
 import com.flowstrap.mobile.ui.components.ExpressiveListItem
 import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
 import com.flowstrap.mobile.ui.components.FriendMonitorStudioCard
+import com.flowstrap.mobile.ui.components.LocalAdaptiveLayoutTier
 import com.flowstrap.mobile.ui.components.OverlaySettingsStudio
 import com.flowstrap.mobile.ui.components.PrivilegeBanner
 import com.flowstrap.mobile.ui.components.StatusPill
@@ -73,6 +76,8 @@ fun EngineScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
+    val layoutTier = LocalAdaptiveLayoutTier.current
+    val horizontalPadding = if (layoutTier.preferTwoColumns) 24.dp else 16.dp
     val engine = state.engineDraft
     val fpsPresets = listOf(
         0 to "默认",
@@ -89,493 +94,608 @@ fun EngineScreen(
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 8.dp,
             bottom = contentPadding.calculateBottomPadding() + 104.dp,
-            start = 16.dp,
-            end = 16.dp
+            start = horizontalPadding,
+            end = horizontalPadding
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. 2x2 One-Click Performance Presets Grid
+        // 1. One-Click Performance Presets Grid (1x4 on tablets, 2x2 on phones)
         item(key = "preset_header") {
             ExpressiveSectionHeader(title = "性能预设")
         }
 
         item(key = "preset_grid") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                EnginePreset.entries.chunked(2).forEach { rowPresets ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        rowPresets.forEach { preset ->
-                            EnginePresetCard(
-                                preset = preset,
-                                active = engine.activePreset == preset,
-                                onClick = { viewModel.applyEnginePreset(preset) },
-                                modifier = Modifier.weight(1f)
-                            )
+            if (layoutTier.preferHorizontalRows) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    EnginePreset.entries.forEach { preset ->
+                        EnginePresetCard(
+                            preset = preset,
+                            active = engine.activePreset == preset,
+                            onClick = { viewModel.applyEnginePreset(preset) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    EnginePreset.entries.chunked(2).forEach { rowPresets ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            rowPresets.forEach { preset ->
+                                EnginePresetCard(
+                                    preset = preset,
+                                    active = engine.activePreset == preset,
+                                    onClick = { viewModel.applyEnginePreset(preset) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        // 2. Frame Rate Cap Card
-        item(key = "fps_header") {
-            ExpressiveSectionHeader(title = "帧率与高刷")
-        }
-
-        item(key = "fps_card") {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+        // 2 & 3. Frame Rate + Graphics & Rendering (side-by-side on wide tablets)
+        if (layoutTier.preferTwoColumns) {
+            item(key = "fps_and_graphics_row") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = "帧率上限",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = when {
-                                    state.modRepackState.experimentalFpsUnlockEnabled -> "重打包解锁已开启，改完重新打包"
-                                    state.helperStatus.canPatchAppData ->
-                                        if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) "实际数值 9999 FPS" else "默认跟随系统"
-                                    else -> "免 Root 可在 Mods 页开启重打包解锁"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = when (engine.fpsCap) {
-                                0 -> "默认"
-                                EngineConfig.UNLIMITED_FPS -> "无限制"
-                                else -> "${engine.fpsCap} FPS"
-                            },
-                            maxLines = 1,
-                            softWrap = false,
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontFeatureSettings = "tnum"
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                        ExpressiveSectionHeader(title = "帧率与高刷")
+                        FrameRateSection(
+                            state = state,
+                            engine = engine,
+                            fpsPresets = fpsPresets,
+                            viewModel = viewModel
                         )
                     }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ExpressiveSectionHeader(title = "图形与渲染")
+                        GraphicsSection(
+                            engine = engine,
+                            viewModel = viewModel
+                        )
+                    }
+                }
+            }
+        } else {
+            item(key = "fps_header") {
+                ExpressiveSectionHeader(title = "帧率与高刷")
+            }
 
-                    Slider(
-                        value = if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) 240f else engine.fpsCap.toFloat().coerceIn(0f, 240f),
-                        onValueChange = { raw ->
-                            val next = raw.roundToInt().coerceIn(0, 240)
+            item(key = "fps_card") {
+                FrameRateSection(
+                    state = state,
+                    engine = engine,
+                    fpsPresets = fpsPresets,
+                    viewModel = viewModel
+                )
+            }
+
+            item(key = "graphics_header") {
+                ExpressiveSectionHeader(title = "图形与渲染")
+            }
+
+            item(key = "graphics_group") {
+                GraphicsSection(
+                    engine = engine,
+                    viewModel = viewModel
+                )
+            }
+        }
+
+        // 5 & 6. Floating Game Overlay Studio + Friend Request Monitor (side-by-side on wide tablets)
+        if (layoutTier.preferTwoColumns) {
+            item(key = "overlay_and_friends_row") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ExpressiveSectionHeader(title = "悬浮叠加层")
+                        OverlaySettingsStudio(
+                            themeConfig = state.themeConfig,
+                            timeSeedHex = state.currentTimeSeed.hex,
+                            config = state.overlayConfig,
+                            runtime = state.overlayRuntime,
+                            onToggleOverlay = { viewModel.toggleOverlay() },
+                            onRequestPermission = { viewModel.openOverlayPermissionSettings() },
+                            onUpdateConfig = { viewModel.updateOverlayConfig(it) },
+                            onToggleTouchLock = { viewModel.toggleOverlayTouchLock() },
+                            onPreviewNotice = { viewModel.previewOverlayNotice() }
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ExpressiveSectionHeader(title = "好友通知监测")
+                        FriendMonitorStudioCard(
+                            privilegeMode = state.helperStatus.mode,
+                            config = state.friendMonitorConfig,
+                            state = state.friendMonitorState,
+                            onOpenHelperSetup = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
+                            onUpdateConfig = { viewModel.updateFriendMonitorConfig(it) },
+                            onRefreshNow = { viewModel.refreshFriendRequestsNow() },
+                            onAcceptRequest = { viewModel.acceptFriendRequest(it) },
+                            onDeclineRequest = { viewModel.declineFriendRequest(it) }
+                        )
+                    }
+                }
+            }
+        } else {
+            item(key = "overlay_header") {
+                ExpressiveSectionHeader(title = "悬浮叠加层")
+            }
+
+            item(key = "overlay_studio") {
+                OverlaySettingsStudio(
+                    themeConfig = state.themeConfig,
+                    timeSeedHex = state.currentTimeSeed.hex,
+                    config = state.overlayConfig,
+                    runtime = state.overlayRuntime,
+                    onToggleOverlay = { viewModel.toggleOverlay() },
+                    onRequestPermission = { viewModel.openOverlayPermissionSettings() },
+                    onUpdateConfig = { viewModel.updateOverlayConfig(it) },
+                    onToggleTouchLock = { viewModel.toggleOverlayTouchLock() },
+                    onPreviewNotice = { viewModel.previewOverlayNotice() }
+                )
+            }
+
+            item(key = "friend_monitor_header") {
+                ExpressiveSectionHeader(title = "好友通知监测")
+            }
+
+            item(key = "friend_monitor_studio") {
+                FriendMonitorStudioCard(
+                    privilegeMode = state.helperStatus.mode,
+                    config = state.friendMonitorConfig,
+                    state = state.friendMonitorState,
+                    onOpenHelperSetup = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
+                    onUpdateConfig = { viewModel.updateFriendMonitorConfig(it) },
+                    onRefreshNow = { viewModel.refreshFriendRequestsNow() },
+                    onAcceptRequest = { viewModel.acceptFriendRequest(it) },
+                    onDeclineRequest = { viewModel.declineFriendRequest(it) }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FrameRateSection(
+    state: FlowstrapUiState,
+    engine: EngineConfig,
+    fpsPresets: List<Pair<Int, String>>,
+    viewModel: FlowstrapViewModel
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "帧率上限",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = when {
+                            state.modRepackState.experimentalFpsUnlockEnabled -> "重打包解锁已开启，改完重新打包"
+                            state.helperStatus.canPatchAppData ->
+                                if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) "实际数值 9999 FPS" else "默认跟随系统"
+                            else -> "免 Root 可在 Mods 页开启重打包解锁"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = when (engine.fpsCap) {
+                        0 -> "默认"
+                        EngineConfig.UNLIMITED_FPS -> "无限制"
+                        else -> "${engine.fpsCap} FPS"
+                    },
+                    maxLines = 1,
+                    softWrap = false,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFeatureSettings = "tnum"
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Slider(
+                value = if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) 240f else engine.fpsCap.toFloat().coerceIn(0f, 240f),
+                onValueChange = { raw ->
+                    val next = raw.roundToInt().coerceIn(0, 240)
+                    viewModel.updateEngine {
+                        it.copy(
+                            fpsCap = next,
+                            unlockAndroid60HzCap = if (next > 60) true else it.unlockAndroid60HzCap
+                        )
+                    }
+                },
+                valueRange = 0f..240f,
+                steps = 23,
+                onValueChangeFinished = {
+                    if (state.engineDraft.fpsCap > 0) {
+                        viewModel.notifyNonRootShizukuFpsLimitation()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                fpsPresets.forEach { (fpsValue, label) ->
+                    FilterChip(
+                        selected = engine.fpsCap == fpsValue,
+                        onClick = {
                             viewModel.updateEngine {
                                 it.copy(
-                                    fpsCap = next,
-                                    unlockAndroid60HzCap = if (next > 60) true else it.unlockAndroid60HzCap
+                                    fpsCap = fpsValue,
+                                    unlockAndroid60HzCap = if (fpsValue > 60) true else it.unlockAndroid60HzCap
                                 )
                             }
-                        },
-                        valueRange = 0f..240f,
-                        steps = 23,
-                        onValueChangeFinished = {
-                            if (state.engineDraft.fpsCap > 0) {
+                            if (fpsValue > 0) {
                                 viewModel.notifyNonRootShizukuFpsLimitation()
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        label = { Text(label) }
                     )
+                }
+            }
 
+            if (!state.helperStatus.canPatchAppData && !state.modRepackState.experimentalFpsUnlockEnabled) {
+                PrivilegeBanner(
+                    mode = state.helperStatus.mode,
+                    title = "如何解除游戏内帧率限制",
+                    subtitle = "免 Root 也能在 Mods 页开启实验性重打包解锁（有高封号风险），或使用 Root 直接修改 FramerateCap。",
+                    actionLabel = "去 Mods 页",
+                    onAction = { viewModel.navigateTo(MainDestination.MODS) },
+                    subtitleMaxLines = 4
+                )
+            }
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable {
+                        viewModel.updateEngine {
+                            it.copy(unlockAndroid60HzCap = !it.unlockAndroid60HzCap)
+                        }
+                    }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "解除系统 60Hz 限帧",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = if (state.helperStatus.canPatchAppData) {
+                            "写入 FramerateCap 并解除系统 60Hz 限帧"
+                        } else {
+                            "解除系统 60Hz 限帧与系统级帧率干预"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = engine.unlockAndroid60HzCap,
+                    onCheckedChange = { enabled ->
+                        viewModel.updateEngine {
+                            it.copy(unlockAndroid60HzCap = enabled)
+                        }
+                    }
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "将 Roblox 标记为游戏",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "写入系统游戏分类，方便游戏空间和高刷识别。Flowstrap 安装的包可直接写入，其他来源需要 Shizuku 或 Root。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                FilledTonalButton(
+                    onClick = { viewModel.markRobloxAsGame() },
+                    enabled = state.selectedAppInfo?.installed == true && !state.busy,
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("标记")
+                }
+            }
+
+            if (!state.helperStatus.mode.canUnlockRefreshRate) {
+                PrivilegeBanner(
+                    mode = state.helperStatus.mode,
+                    title = "需要权限助手",
+                    subtitle = "连接 Shizuku、ADB 或 Root 后可解除 60Hz 限帧",
+                    actionLabel = "去配置",
+                    onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GraphicsSection(
+    engine: EngineConfig,
+    viewModel: FlowstrapViewModel
+) {
+    ExpressiveListGroup(
+        items = listOf(
+            { shape ->
+                ExpressiveListItem(
+                    title = "Allowlist 兼容模式",
+                    subtitle = "与当前方案合并，非允许列表项可能被游戏忽略",
+                    shape = shape,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                    leading = {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Verified,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                )
+            },
+            { shape ->
+                SelectorGroupItem(
+                    title = "图形接口",
+                    subtitle = "现代设备推荐 Vulkan",
+                    shape = shape
+                ) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        fpsPresets.forEach { (fpsValue, label) ->
+                        GraphicsApi.entries.forEach { api ->
                             FilterChip(
-                                selected = engine.fpsCap == fpsValue,
+                                selected = engine.graphicsApi == api,
                                 onClick = {
-                                    viewModel.updateEngine {
-                                        it.copy(
-                                            fpsCap = fpsValue,
-                                            unlockAndroid60HzCap = if (fpsValue > 60) true else it.unlockAndroid60HzCap
-                                        )
-                                    }
-                                    if (fpsValue > 0) {
-                                        viewModel.notifyNonRootShizukuFpsLimitation()
-                                    }
+                                    viewModel.updateEngine { it.copy(graphicsApi = api) }
                                 },
-                                label = { Text(label) }
+                                label = { Text(api.label) }
                             )
                         }
-                    }
-
-                    if (!state.helperStatus.canPatchAppData && !state.modRepackState.experimentalFpsUnlockEnabled) {
-                        PrivilegeBanner(
-                            mode = state.helperStatus.mode,
-                            title = "如何解除游戏内帧率限制",
-                            subtitle = "免 Root 也能在 Mods 页开启实验性重打包解锁（有高封号风险），或使用 Root 直接修改 FramerateCap。",
-                            actionLabel = "去 Mods 页",
-                            onAction = { viewModel.navigateTo(MainDestination.MODS) },
-                            subtitleMaxLines = 4
-                        )
-                    }
-
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-                    )
-
-                    // Android-exclusive 60Hz unlock switch
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                viewModel.updateEngine {
-                                    it.copy(unlockAndroid60HzCap = !it.unlockAndroid60HzCap)
-                                }
-                            }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = "解除系统 60Hz 限帧",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = if (state.helperStatus.canPatchAppData) {
-                                    "写入 FramerateCap 并解除系统 60Hz 限帧"
-                                } else {
-                                    "解除系统 60Hz 限帧与系统级帧率干预"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = engine.unlockAndroid60HzCap,
-                            onCheckedChange = { enabled ->
-                                viewModel.updateEngine {
-                                    it.copy(unlockAndroid60HzCap = enabled)
-                                }
-                            }
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = "将 Roblox 标记为游戏",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "写入系统游戏分类，方便游戏空间和高刷识别。Flowstrap 安装的包可直接写入，其他来源需要 Shizuku 或 Root。",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        FilledTonalButton(
-                            onClick = { viewModel.markRobloxAsGame() },
-                            enabled = state.selectedAppInfo?.installed == true && !state.busy,
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text("标记")
-                        }
-                    }
-
-                    if (!state.helperStatus.mode.canUnlockRefreshRate) {
-                        PrivilegeBanner(
-                            mode = state.helperStatus.mode,
-                            title = "需要权限助手",
-                            subtitle = "连接 Shizuku、ADB 或 Root 后可解除 60Hz 限帧",
-                            actionLabel = "去配置",
-                            onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
-                        )
                     }
                 }
-            }
-        }
-
-        // 3. Graphics & Rendering ExpressiveListGroup
-        item(key = "graphics_header") {
-            ExpressiveSectionHeader(title = "图形与渲染")
-        }
-
-        item(key = "graphics_group") {
-            ExpressiveListGroup(
-                items = listOf(
-                    // Allowlist info banner strip
-                    { shape ->
-                        ExpressiveListItem(
-                            title = "Allowlist 兼容模式",
-                            subtitle = "与当前方案合并，非允许列表项可能被游戏忽略",
-                            shape = shape,
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
-                            leading = {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Verified,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSecondary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+            },
+            { shape ->
+                SelectorGroupItem(
+                    title = "光照技术",
+                    subtitle = "Voxel 更省性能，Future 观感更精细",
+                    shape = shape
+                ) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LightingTechnology.entries.forEach { tech ->
+                            FilterChip(
+                                selected = engine.lightingTechnology == tech,
+                                onClick = {
+                                    viewModel.updateEngine {
+                                        it.copy(lightingTechnology = tech)
                                     }
-                                }
-                            }
+                                },
+                                label = { Text(tech.label) }
+                            )
+                        }
+                    }
+                }
+            },
+            { shape ->
+                SelectorGroupItem(
+                    title = "纹理质量",
+                    subtitle = "调低可减少显存占用与掉帧",
+                    shape = shape
+                ) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        TextureQuality.entries.forEach { quality ->
+                            FilterChip(
+                                selected = engine.textureQuality == quality,
+                                onClick = {
+                                    viewModel.updateEngine {
+                                        it.copy(textureQuality = quality)
+                                    }
+                                },
+                                label = { Text(quality.label) }
+                            )
+                        }
+                    }
+                }
+            },
+            { shape ->
+                SelectorGroupItem(
+                    title = "抗锯齿 (MSAA)",
+                    subtitle = "关闭或自动可获得更稳帧率",
+                    shape = shape
+                ) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MsaaLevel.entries.forEach { level ->
+                            FilterChip(
+                                selected = engine.msaa == level,
+                                onClick = {
+                                    viewModel.updateEngine { it.copy(msaa = level) }
+                                },
+                                label = { Text(level.label) }
+                            )
+                        }
+                    }
+                }
+            },
+            { shape ->
+                ExpressiveListItem(
+                    title = "简化草地",
+                    subtitle = "缩短草丛渲染距离",
+                    shape = shape,
+                    leading = {
+                        Icon(
+                            imageVector = Icons.Rounded.Grass,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     },
-                    // Graphics API selector chips
-                    { shape ->
-                        SelectorGroupItem(
-                            title = "图形接口",
-                            subtitle = "现代设备推荐 Vulkan",
-                            shape = shape
-                        ) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                GraphicsApi.entries.forEach { api ->
-                                    FilterChip(
-                                        selected = engine.graphicsApi == api,
-                                        onClick = {
-                                            viewModel.updateEngine { it.copy(graphicsApi = api) }
-                                        },
-                                        label = { Text(api.label) }
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    // Lighting Technology selector chips
-                    { shape ->
-                        SelectorGroupItem(
-                            title = "光照技术",
-                            subtitle = "Voxel 更省性能，Future 观感更精细",
-                            shape = shape
-                        ) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                LightingTechnology.entries.forEach { tech ->
-                                    FilterChip(
-                                        selected = engine.lightingTechnology == tech,
-                                        onClick = {
-                                            viewModel.updateEngine {
-                                                it.copy(lightingTechnology = tech)
-                                            }
-                                        },
-                                        label = { Text(tech.label) }
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    // Texture Quality selector chips
-                    { shape ->
-                        SelectorGroupItem(
-                            title = "纹理质量",
-                            subtitle = "调低可减少显存占用与掉帧",
-                            shape = shape
-                        ) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                TextureQuality.entries.forEach { quality ->
-                                    FilterChip(
-                                        selected = engine.textureQuality == quality,
-                                        onClick = {
-                                            viewModel.updateEngine {
-                                                it.copy(textureQuality = quality)
-                                            }
-                                        },
-                                        label = { Text(quality.label) }
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    // MSAA selector chips
-                    { shape ->
-                        SelectorGroupItem(
-                            title = "抗锯齿 (MSAA)",
-                            subtitle = "关闭或自动可获得更稳帧率",
-                            shape = shape
-                        ) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                MsaaLevel.entries.forEach { level ->
-                                    FilterChip(
-                                        selected = engine.msaa == level,
-                                        onClick = {
-                                            viewModel.updateEngine { it.copy(msaa = level) }
-                                        },
-                                        label = { Text(level.label) }
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    // simplifyGrass
-                    { shape ->
-                        ExpressiveListItem(
-                            title = "简化草地",
-                            subtitle = "缩短草丛渲染距离",
-                            shape = shape,
-                            leading = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Grass,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            trailing = {
-                                Switch(
-                                    checked = engine.simplifyGrass,
-                                    onCheckedChange = { checked ->
-                                        viewModel.updateEngine {
-                                            it.copy(simplifyGrass = checked)
-                                        }
-                                    }
-                                )
-                            },
-                            onClick = {
+                    trailing = {
+                        Switch(
+                            checked = engine.simplifyGrass,
+                            onCheckedChange = { checked ->
                                 viewModel.updateEngine {
-                                    it.copy(simplifyGrass = !it.simplifyGrass)
+                                    it.copy(simplifyGrass = checked)
                                 }
                             }
                         )
                     },
-                    // greySky
-                    { shape ->
-                        ExpressiveListItem(
-                            title = "纯灰天空",
-                            subtitle = "替换天空盒为纯灰背景",
-                            shape = shape,
-                            leading = {
-                                Icon(
-                                    imageVector = Icons.Rounded.CloudOff,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            trailing = {
-                                Switch(
-                                    checked = engine.greySky,
-                                    onCheckedChange = { checked ->
-                                        viewModel.updateEngine { it.copy(greySky = checked) }
-                                    }
-                                )
-                            },
-                            onClick = {
-                                viewModel.updateEngine { it.copy(greySky = !it.greySky) }
-                            }
-                        )
-                    },
-                    // disableShadows
-                    { shape ->
-                        ExpressiveListItem(
-                            title = "禁用阴影",
-                            subtitle = "关闭实时阴影，降低发热",
-                            shape = shape,
-                            leading = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Contrast,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            trailing = {
-                                Switch(
-                                    checked = engine.disableShadows,
-                                    onCheckedChange = { checked ->
-                                        viewModel.updateEngine {
-                                            it.copy(disableShadows = checked)
-                                        }
-                                    }
-                                )
-                            },
-                            onClick = {
-                                viewModel.updateEngine {
-                                    it.copy(disableShadows = !it.disableShadows)
-                                }
-                            }
-                        )
+                    onClick = {
+                        viewModel.updateEngine {
+                            it.copy(simplifyGrass = !it.simplifyGrass)
+                        }
                     }
                 )
-            )
-        }
-        // 5. Floating Game Overlay Studio (Desktop-aligned)
-        item(key = "overlay_header") {
-            ExpressiveSectionHeader(title = "悬浮叠加层")
-        }
-
-        item(key = "overlay_studio") {
-            OverlaySettingsStudio(
-                themeConfig = state.themeConfig,
-                timeSeedHex = state.currentTimeSeed.hex,
-                config = state.overlayConfig,
-                runtime = state.overlayRuntime,
-                onToggleOverlay = { viewModel.toggleOverlay() },
-                onRequestPermission = { viewModel.openOverlayPermissionSettings() },
-                onUpdateConfig = { viewModel.updateOverlayConfig(it) },
-                onToggleTouchLock = { viewModel.toggleOverlayTouchLock() },
-                onPreviewNotice = { viewModel.previewOverlayNotice() }
-            )
-        }
-
-        // 6. Real-time Friend Request Monitor (Root-only)
-        item(key = "friend_monitor_header") {
-            ExpressiveSectionHeader(title = "好友通知监测")
-        }
-
-        item(key = "friend_monitor_studio") {
-            FriendMonitorStudioCard(
-                privilegeMode = state.helperStatus.mode,
-                config = state.friendMonitorConfig,
-                state = state.friendMonitorState,
-                onOpenHelperSetup = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
-                onUpdateConfig = { viewModel.updateFriendMonitorConfig(it) },
-                onRefreshNow = { viewModel.refreshFriendRequestsNow() },
-                onAcceptRequest = { viewModel.acceptFriendRequest(it) },
-                onDeclineRequest = { viewModel.declineFriendRequest(it) }
-            )
-        }
-    }
+            },
+            { shape ->
+                ExpressiveListItem(
+                    title = "纯灰天空",
+                    subtitle = "替换天空盒为纯灰背景",
+                    shape = shape,
+                    leading = {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudOff,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    trailing = {
+                        Switch(
+                            checked = engine.greySky,
+                            onCheckedChange = { checked ->
+                                viewModel.updateEngine { it.copy(greySky = checked) }
+                            }
+                        )
+                    },
+                    onClick = {
+                        viewModel.updateEngine { it.copy(greySky = !it.greySky) }
+                    }
+                )
+            },
+            { shape ->
+                ExpressiveListItem(
+                    title = "禁用阴影",
+                    subtitle = "关闭实时阴影，降低发热",
+                    shape = shape,
+                    leading = {
+                        Icon(
+                            imageVector = Icons.Rounded.Contrast,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    trailing = {
+                        Switch(
+                            checked = engine.disableShadows,
+                            onCheckedChange = { checked ->
+                                viewModel.updateEngine {
+                                    it.copy(disableShadows = checked)
+                                }
+                            }
+                        )
+                    },
+                    onClick = {
+                        viewModel.updateEngine {
+                            it.copy(disableShadows = !it.disableShadows)
+                        }
+                    }
+                )
+            }
+        )
+    )
 }
 
 @Composable

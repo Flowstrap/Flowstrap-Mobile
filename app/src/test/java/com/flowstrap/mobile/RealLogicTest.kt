@@ -1126,6 +1126,48 @@ class RealLogicTest {
             )
         }
     }
+
+    @Test
+    fun adaptiveLayoutTierMapsCompactMediumAndExpandedWidths() {
+        assertEquals(
+            com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.COMPACT,
+            com.flowstrap.mobile.ui.components.resolveAdaptiveLayoutTier(360f)
+        )
+        assertEquals(
+            com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.COMPACT,
+            com.flowstrap.mobile.ui.components.resolveAdaptiveLayoutTier(412f)
+        )
+        assertEquals(
+            com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.COMPACT,
+            com.flowstrap.mobile.ui.components.resolveAdaptiveLayoutTier(659f)
+        )
+        assertEquals(
+            com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.MEDIUM,
+            com.flowstrap.mobile.ui.components.resolveAdaptiveLayoutTier(660f)
+        )
+        assertEquals(
+            com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.MEDIUM,
+            com.flowstrap.mobile.ui.components.resolveAdaptiveLayoutTier(696f)
+        )
+        assertEquals(
+            com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.MEDIUM,
+            com.flowstrap.mobile.ui.components.resolveAdaptiveLayoutTier(819f)
+        )
+        assertEquals(
+            com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.EXPANDED,
+            com.flowstrap.mobile.ui.components.resolveAdaptiveLayoutTier(820f)
+        )
+        assertEquals(
+            com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.EXPANDED,
+            com.flowstrap.mobile.ui.components.resolveAdaptiveLayoutTier(1083f)
+        )
+        assertFalse(com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.COMPACT.preferHorizontalRows)
+        assertFalse(com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.COMPACT.preferTwoColumns)
+        assertTrue(com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.MEDIUM.preferHorizontalRows)
+        assertFalse(com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.MEDIUM.preferTwoColumns)
+        assertTrue(com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.EXPANDED.preferHorizontalRows)
+        assertTrue(com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.EXPANDED.preferTwoColumns)
+    }
 }
 
 

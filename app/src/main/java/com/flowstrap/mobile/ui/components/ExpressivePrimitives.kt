@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +59,23 @@ import com.flowstrap.mobile.domain.model.PrivilegeMode
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+enum class AdaptiveLayoutTier {
+    COMPACT,
+    MEDIUM,
+    EXPANDED;
+
+    val preferHorizontalRows: Boolean get() = this != COMPACT
+    val preferTwoColumns: Boolean get() = this == EXPANDED
+}
+
+fun resolveAdaptiveLayoutTier(contentWidthDp: Float): AdaptiveLayoutTier = when {
+    contentWidthDp >= 820f -> AdaptiveLayoutTier.EXPANDED
+    contentWidthDp >= 660f -> AdaptiveLayoutTier.MEDIUM
+    else -> AdaptiveLayoutTier.COMPACT
+}
+
+val LocalAdaptiveLayoutTier = staticCompositionLocalOf { AdaptiveLayoutTier.COMPACT }
 
 @Composable
 fun ExpressiveSectionHeader(
