@@ -427,4 +427,18 @@ internal class AndroidHelper(
         }
         if (raw.isBlank()) emptyList() else parseRecentPlacesOutput(raw)
     }
+
+    suspend fun captureScreenshot(fileName: String): String = withContext(Dispatchers.IO) {
+        require(SCREENSHOT_FILENAME_REGEX.matches(fileName)) { "无效的截图文件名" }
+        when (state.value.mode) {
+            PrivilegeMode.ROOT -> captureScreenshotViaShell(fileName, useSu = true)
+            PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
+                captureScreenshotViaShell(fileName, useSu = false, runner = ::runViaShizukuDirect)
+            } else {
+                checkNotNull(service) { "Shizuku 已断开" }.captureScreenshot(fileName)
+            }
+            PrivilegeMode.ADB_HELPER -> AdbSettingsService.captureScreenshot(fileName)
+            PrivilegeMode.NONE -> error("未连接权限助手")
+        }
+    }
 }

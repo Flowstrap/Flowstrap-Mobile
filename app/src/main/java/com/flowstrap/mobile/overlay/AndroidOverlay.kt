@@ -26,7 +26,12 @@ internal class AndroidOverlay(
 ) : OverlayBridge {
     private val noticeSeq = AtomicLong(1L)
     override val config: StateFlow<OverlayConfig> = prefs.observe { it.overlay }
-    private val runtime = MutableStateFlow(OverlayRuntimeState(hasPermission = canDrawOverlays()))
+    private val runtime = MutableStateFlow(
+        OverlayRuntimeState(
+            hasPermission = canDrawOverlays(),
+            screenshotAccessibilityEnabled = FlowstrapScreenshotAccessibilityService.isEnabled(context)
+        )
+    )
     override val runtimeState: StateFlow<OverlayRuntimeState> = runtime.asStateFlow()
 
     private fun canDrawOverlays(): Boolean =
@@ -34,7 +39,14 @@ internal class AndroidOverlay(
 
     override fun refreshPermission(): Boolean {
         val granted = canDrawOverlays()
-        runtime.update { it.copy(hasPermission = granted, touchLocked = config.value.touchThroughLocked) }
+        val accEnabled = FlowstrapScreenshotAccessibilityService.isEnabled(context)
+        runtime.update {
+            it.copy(
+                hasPermission = granted,
+                screenshotAccessibilityEnabled = accEnabled,
+                touchLocked = config.value.touchThroughLocked
+            )
+        }
         return granted
     }
 
@@ -153,6 +165,12 @@ internal class AndroidOverlay(
     }
 
     internal fun markServiceRunning(isRunning: Boolean) {
-        runtime.update { it.copy(running = isRunning, hasPermission = canDrawOverlays()) }
+        runtime.update {
+            it.copy(
+                running = isRunning,
+                hasPermission = canDrawOverlays(),
+                screenshotAccessibilityEnabled = FlowstrapScreenshotAccessibilityService.isEnabled(context)
+            )
+        }
     }
 }

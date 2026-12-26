@@ -658,8 +658,8 @@ class GameOverlayService : Service() {
                             detachDrawer()
                             scope.launch {
                                 delay(220)
-                                val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
-                                val res = OverlayTelemetry.captureScreenshot(this@GameOverlayService, hasRoot)
+                                val helper = bridge.helper as? com.flowstrap.mobile.data.real.AndroidHelper
+                                val res = OverlayTelemetry.captureScreenshot(this@GameOverlayService, helper)
                                 bridge.overlay.postNotice(
                                     title = if (res.success) "截图已保存" else "无法截图",
                                     subtitle = res.message,

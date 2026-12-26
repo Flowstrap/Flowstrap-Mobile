@@ -41,6 +41,7 @@ object AdbSettingsService {
     private const val UNINSTALL = 4
     private const val MARK_GAME = 5
     private const val BOOST_HZ = 6
+    private const val CAPTURE_SCREENSHOT = 7
     private var request: DataOutputStream? = null
     private var response: DataInputStream? = null
 
@@ -101,6 +102,11 @@ object AdbSettingsService {
                         try { out.writeUTF(HyperOsRefreshGuard.start(target, targetHz, useSu = false, persistent = true)) }
                         catch (e: Exception) { out.writeUTF("error: ${e.message?.take(180)}") }
                     }
+                    CAPTURE_SCREENSHOT -> {
+                        val fileName = input.readUTF()
+                        try { out.writeUTF(captureScreenshotViaShell(fileName, useSu = false)) }
+                        catch (e: Exception) { out.writeUTF("error: ${e.message?.take(180)}") }
+                    }
                     else -> return
                 }
                 out.flush()
@@ -118,7 +124,7 @@ object AdbSettingsService {
             input.readUTF()
         }
         thread(isDaemon = true, name = "Flowstrap-ADB") { task.run() }
-        val result = try { task.get(if (code == SYNC || code == UNINSTALL || code == MARK_GAME || code == BOOST_HZ) 25L else 3L, TimeUnit.SECONDS) }
+        val result = try { task.get(if (code == SYNC || code == UNINSTALL || code == MARK_GAME || code == BOOST_HZ || code == CAPTURE_SCREENSHOT) 25L else 3L, TimeUnit.SECONDS) }
         catch (e: Exception) { disconnect(); error("ADB 助手失去连接，请重新执行启动命令") }
         if (code == STOP) disconnect()
         check(!result.startsWith("error:")) { result.substringAfter(": ") }
@@ -136,4 +142,5 @@ object AdbSettingsService {
     fun uninstallTarget(pkg: String) = call(UNINSTALL) { it.writeUTF(pkg) }
     fun markAsGame(pkg: String, apkPath: String) = call(MARK_GAME) { it.writeUTF(pkg); it.writeUTF(apkPath) }
     fun boostDisplayRefreshRate(pkg: String, targetHz: Int) = call(BOOST_HZ) { it.writeUTF(pkg); it.writeInt(targetHz) }
+    fun captureScreenshot(fileName: String) = call(CAPTURE_SCREENSHOT) { it.writeUTF(fileName) }
 }

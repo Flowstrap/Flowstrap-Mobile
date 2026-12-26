@@ -662,7 +662,33 @@ internal fun readRobloxRecentPlaces(
     return runner?.invoke(script, byteArrayOf(), 10L) ?: shell(script, root = useSu, seconds = 10)
 }
 
-/** Binder only exposes the fixed settings, uninstall, game-hint, refresh-rate and recent-place log operations, not a general purpose shell. */
+internal val SCREENSHOT_FILENAME_REGEX = Regex("""Flowstrap_\d{8}_\d{6}\.png""")
+
+internal fun buildCaptureScreenshotScript(fileName: String): String {
+    require(SCREENSHOT_FILENAME_REGEX.matches(fileName)) { "无效的截图文件名" }
+    return """
+        dir='/sdcard/Pictures/Flowstrap'
+        [ ! -L "${'$'}dir" ] || { echo '截图目录异常'; exit 1; }
+        mkdir -p "${'$'}dir"
+        out="${'$'}dir/$fileName"
+        [ ! -L "${'$'}out" ] && [ ! -d "${'$'}out" ] || { echo '截图路径异常'; exit 1; }
+        screencap -p "${'$'}out"
+        chmod 0644 "${'$'}out" 2>/dev/null || true
+        [ -s "${'$'}out" ] || { echo '截图文件为空'; exit 1; }
+        echo "${'$'}out"
+    """.trimIndent()
+}
+
+internal fun captureScreenshotViaShell(
+    fileName: String,
+    useSu: Boolean,
+    runner: ShellRunner? = null
+): String {
+    val script = buildCaptureScreenshotScript(fileName)
+    return runner?.invoke(script, byteArrayOf(), 20L) ?: shell(script, root = useSu, seconds = 20)
+}
+
+/** Binder only exposes the fixed settings, uninstall, game-hint, refresh-rate, recent-place and screenshot operations, not a general purpose shell. */
 @Keep
 class SettingsUserService : ISettingsHelper.Stub() {
     override fun destroy(): Unit {
@@ -684,4 +710,6 @@ class SettingsUserService : ISettingsHelper.Stub() {
         if (Process.myUid() != 0) return ""
         return runCatching { readRobloxRecentPlaces(target, userId, useSu = false) }.getOrDefault("")
     }
+    override fun captureScreenshot(fileName: String): String =
+        captureScreenshotViaShell(fileName, useSu = false)
 }

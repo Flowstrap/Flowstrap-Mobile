@@ -1228,6 +1228,34 @@ class RealLogicTest {
         assertTrue(ReleaseFeed.newer("0.1.3", "0.1.2+daily.71.1.2026-12-27"))
         assertFalse(ReleaseFeed.newer("0.1.2", "0.1.2+daily.70.1.2026-12-27"))
     }
+
+    @Test
+    fun captureScreenshotScriptValidatesStrictFilenameAllowlist() {
+        val script = com.flowstrap.mobile.data.real.buildCaptureScreenshotScript("Flowstrap_20261227_043000.png")
+        assertTrue(script.contains("/sdcard/Pictures/Flowstrap"))
+        assertTrue(script.contains("screencap -p"))
+        assertTrue(script.contains("Flowstrap_20261227_043000.png"))
+
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildCaptureScreenshotScript("../evil.png")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildCaptureScreenshotScript("a;rm -rf /")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildCaptureScreenshotScript("test.png")
+        }
+
+        val result = com.flowstrap.mobile.data.real.captureScreenshotViaShell(
+            fileName = "Flowstrap_20261227_043000.png",
+            useSu = false,
+            runner = { captured, _, _ ->
+                assertTrue(captured.contains("Flowstrap_20261227_043000.png"))
+                "/sdcard/Pictures/Flowstrap/Flowstrap_20261227_043000.png"
+            }
+        )
+        assertEquals("/sdcard/Pictures/Flowstrap/Flowstrap_20261227_043000.png", result)
+    }
 }
 
 

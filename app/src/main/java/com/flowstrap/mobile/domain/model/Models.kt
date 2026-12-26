@@ -441,6 +441,7 @@ data class OverlayNotice(
 
 data class OverlayRuntimeState(
     val hasPermission: Boolean = false,
+    val screenshotAccessibilityEnabled: Boolean = false,
     val running: Boolean = false,
     val touchLocked: Boolean = false,
     val fps: Int? = null,

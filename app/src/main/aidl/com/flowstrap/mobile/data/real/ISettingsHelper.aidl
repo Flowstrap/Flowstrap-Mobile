@@ -8,4 +8,5 @@ interface ISettingsHelper {
     String markAsGame(String target, String apkPath) = 4;
     String boostDisplayRefreshRate(String target, int targetHz) = 5;
     String readRecentPlaces(String target, int userId) = 6;
+    String captureScreenshot(String fileName) = 7;
 }

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Flowstrap</string>
+    <string name="accessibility_screenshot_label">Flowstrap 免 Root 截图</string>
+    <string name="accessibility_screenshot_description">仅用于响应悬浮叠加层中的一键截图操作，不读取屏幕文字或输入内容。</string>
 </resources>

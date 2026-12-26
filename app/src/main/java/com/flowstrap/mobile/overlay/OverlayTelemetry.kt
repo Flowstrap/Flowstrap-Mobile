@@ -8,8 +8,11 @@ import android.media.MediaScannerConnection
 import android.os.BatteryManager
 import android.os.Environment
 import android.view.Display
+import android.os.Build
+import com.flowstrap.mobile.data.real.AndroidHelper
 import com.flowstrap.mobile.data.real.shell
 import com.flowstrap.mobile.domain.model.OpResult
+import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.RobloxTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -475,28 +478,34 @@ internal object OverlayTelemetry {
             FpsSample(readDisplayRefreshRate(context), isRealGameFps = false, robloxRunning = false, robloxForeground = true)
         }
 
-    suspend fun captureScreenshot(context: Context, hasRoot: Boolean): OpResult = withContext(Dispatchers.IO) {
-        if (!hasRoot) {
-            return@withContext OpResult(false, "一键截图需要 Root 权限（或使用系统电源+音量减截图）")
+    suspend fun captureScreenshot(context: Context, helper: AndroidHelper?): OpResult = withContext(Dispatchers.IO) {
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(Date())
+        val fileName = "Flowstrap_$stamp.png"
+        val mode = helper?.status?.value?.mode ?: PrivilegeMode.NONE
+
+        if (helper != null && mode != PrivilegeMode.NONE) {
+            val shellAttempt = runCatching {
+                helper.captureScreenshot(fileName)
+                val outFile = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                    "Flowstrap/$fileName"
+                )
+                MediaScannerConnection.scanFile(context, arrayOf(outFile.absolutePath), arrayOf("image/png"), null)
+                OpResult(true, "已保存至 Pictures/Flowstrap/$fileName（${mode.shortLabel}）")
+            }
+            if (shellAttempt.isSuccess) {
+                return@withContext shellAttempt.getOrThrow()
+            }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !FlowstrapScreenshotAccessibilityService.isEnabled(context)) {
+                val e = shellAttempt.exceptionOrNull()
+                return@withContext OpResult(false, "截图失败：${e?.message?.take(80) ?: "未知错误"}")
+            }
         }
-        runCatching {
-            val dir = File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                "Flowstrap"
-            )
-            val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(Date())
-            val outFile = File(dir, "Flowstrap_$stamp.png")
-            val script = """
-                mkdir -p '${dir.absolutePath}'
-                screencap -p '${outFile.absolutePath}'
-                chmod 0644 '${outFile.absolutePath}' 2>/dev/null || true
-                [ -s '${outFile.absolutePath}' ]
-            """.trimIndent()
-            shell(script, root = true, seconds = 10)
-            MediaScannerConnection.scanFile(context, arrayOf(outFile.absolutePath), arrayOf("image/png"), null)
-            OpResult(true, "已保存至 Pictures/Flowstrap/${outFile.name}")
-        }.getOrElse { e ->
-            OpResult(false, "截图失败：${e.message?.take(80) ?: "未知错误"}")
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && FlowstrapScreenshotAccessibilityService.isEnabled(context)) {
+            return@withContext FlowstrapScreenshotAccessibilityService.captureToGallery(context, fileName)
         }
+
+        OpResult(false, "请连接 Shizuku / ADB，或在引擎页叠加层设置中开启免 Root 无障碍截图")
     }
 }
