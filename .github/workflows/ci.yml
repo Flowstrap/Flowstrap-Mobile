@@ -57,7 +57,11 @@ jobs:
           else
             VERSION="${BASE_VERSION}+pr.${GITHUB_RUN_NUMBER}.${DAY}"
           fi
-          VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          EPOCH_NOW=$(date -u +%s)
+          VERSION_CODE=$((EPOCH_NOW - 1735689600))
+          if [ "${VERSION_CODE}" -lt 10000 ]; then
+            VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))
+          fi
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
           echo "version_code=${VERSION_CODE}" >> "${GITHUB_OUTPUT}"
 

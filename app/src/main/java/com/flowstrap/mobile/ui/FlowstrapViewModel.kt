@@ -408,12 +408,20 @@ class FlowstrapViewModel(
             try {
                 val state = _uiState.value
                 val needsSync = state.helperStatus.mode.canSyncFlags && (state.activeFlags.isNotEmpty() || state.engineDraft != EngineConfig())
+                var syncWarning: String? = null
                 if (saveFirst && (state.hasUnsavedChanges || needsSync)) {
                     val save = save(state)
-                    if (!save.success) { postSnackbar(save.message); return@task }
+                    if (!save.success) {
+                        if (!state.hasUnsavedChanges && !placeIdOrUrl.isNullOrBlank()) {
+                            syncWarning = save.message
+                        } else {
+                            postSnackbar(save.message)
+                            return@task
+                        }
+                    }
                 }
                 val result = bridge.robloxTarget.launchRoblox(placeIdOrUrl)
-                postSnackbar(result.message)
+                postSnackbar(if (syncWarning != null) "${result.message}（同步跳过：$syncWarning）" else result.message)
             } finally { _uiState.update { it.copy(isLaunching = false) } }
         }
     }

@@ -16,10 +16,115 @@ import com.flowstrap.mobile.domain.parsePlaceId
 import com.flowstrap.mobile.domain.parseRobloxDeepLink
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
+
+internal object RobloxExperienceLookup {
+    private val ALLOWED_HOSTS = setOf(
+        "apis.roblox.com",
+        "develop.roblox.com",
+        "games.roblox.com",
+        "economy.roblox.com"
+    )
+    private const val MAX_BYTES = 256 * 1024
+    private const val TIMEOUT_MS = 5000
+    private val cache = ConcurrentHashMap<String, String>()
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private fun cleanTitle(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        val cleaned = raw.trim().filter { !it.isISOControl() }.take(96)
+        return cleaned.takeIf { it.isNotEmpty() }
+    }
+
+    internal fun parseUniverseId(body: String): Long? = runCatching {
+        json.parseToJsonElement(body).jsonObject["universeId"]?.jsonPrimitive?.longOrNull?.takeIf { it > 0L }
+    }.getOrNull()
+
+    internal fun parseUniverseTitle(body: String, expectedId: Long): String? = runCatching {
+        val obj = json.parseToJsonElement(body).jsonObject
+        if (obj["id"]?.jsonPrimitive?.longOrNull != expectedId) return null
+        cleanTitle(obj["name"]?.jsonPrimitive?.content)
+    }.getOrNull()
+
+    internal fun parseGamesTitle(body: String, expectedId: Long): String? = runCatching {
+        val data = json.parseToJsonElement(body).jsonObject["data"]?.jsonArray ?: return null
+        val item = data.firstOrNull { it.jsonObject["id"]?.jsonPrimitive?.longOrNull == expectedId }?.jsonObject
+            ?: return null
+        cleanTitle(item["name"]?.jsonPrimitive?.content)
+    }.getOrNull()
+
+    internal fun parseAssetTitle(body: String, expectedPlaceId: Long): String? = runCatching {
+        val obj = json.parseToJsonElement(body).jsonObject
+        if (obj["AssetId"]?.jsonPrimitive?.longOrNull != expectedPlaceId) return null
+        if (obj["AssetTypeId"]?.jsonPrimitive?.longOrNull != 9L) return null
+        cleanTitle(obj["Name"]?.jsonPrimitive?.content)
+    }.getOrNull()
+
+    private fun getJson(urlString: String): String? {
+        val url = runCatching { URL(urlString) }.getOrNull() ?: return null
+        if (url.protocol != "https" || url.host.lowercase(Locale.ROOT) !in ALLOWED_HOSTS || url.userInfo != null || url.port != -1) {
+            return null
+        }
+        return runCatching {
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
+                requestMethod = "GET"
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("User-Agent", "Flowstrap-Mobile/0.1")
+            }
+            try {
+                if (conn.responseCode != 200) return@runCatching null
+                conn.inputStream.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        if (out.size() + n > MAX_BYTES) return@runCatching null
+                        out.write(buf, 0, n)
+                    }
+                    out.toString(Charsets.UTF_8.name())
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
+    }
+
+    suspend fun resolveTitle(placeId: String): String? = withContext(Dispatchers.IO) {
+        val placeLong = placeId.toLongOrNull()?.takeIf { it > 0L } ?: return@withContext null
+        cache[placeId]?.let { return@withContext it }
+
+        val universeId = getJson("https://apis.roblox.com/universes/v1/places/$placeLong/universe")
+            ?.let(::parseUniverseId)
+        val title = (if (universeId != null) {
+            getJson("https://develop.roblox.com/v1/universes/$universeId")
+                ?.let { parseUniverseTitle(it, universeId) }
+                ?: getJson("https://games.roblox.com/v1/games?universeIds=$universeId")
+                    ?.let { parseGamesTitle(it, universeId) }
+        } else null) ?: getJson("https://economy.roblox.com/v2/assets/$placeLong/details")
+            ?.let { parseAssetTitle(it, placeLong) }
+
+        if (!title.isNullOrBlank()) {
+            cache[placeId] = title
+        }
+        title
+    }
+}
 
 internal class LaunchJournal {
     val entries = MutableStateFlow<List<LaunchLogEntry>>(emptyList())
@@ -64,7 +169,92 @@ internal class AndroidTargets(
             } catch (_: PackageManager.NameNotFoundException) {
                 InstalledAppInfo(target, false, null, null)
             }
-        }.also { apps.value = it }
+        }.also { apps.value = it }.also {
+            scope?.launch(Dispatchers.IO) { runCatching { syncRecentFromLogs() } }
+        }
+    }
+
+    private fun formatPlayedTime(timestampMs: Long): String {
+        val date = if (timestampMs > 0L) Date(timestampMs) else Date()
+        return SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(date)
+    }
+
+    private fun resolveMissingTitlesAsync(placeIds: List<String>) {
+        val activeScope = scope ?: return
+        val targets = placeIds.distinct().take(12)
+        if (targets.isEmpty()) return
+        activeScope.launch(Dispatchers.IO) {
+            val resolved = mutableMapOf<String, String>()
+            for (placeId in targets) {
+                val title = RobloxExperienceLookup.resolveTitle(placeId)
+                if (!title.isNullOrBlank()) {
+                    resolved[placeId] = title
+                }
+            }
+            if (resolved.isNotEmpty()) {
+                prefs.update { settings ->
+                    settings.copy(recent = settings.recent.map { item ->
+                        val nextTitle = resolved[item.placeId]
+                        if (nextTitle != null && item.title == "体验 ${item.placeId}") {
+                            item.copy(title = nextTitle)
+                        } else item
+                    })
+                }
+            }
+        }
+    }
+
+    internal suspend fun syncRecentFromLogs(target: RobloxTarget = selectedTarget.value) {
+        val activeHelper = helper ?: return
+        if (!activeHelper.status.value.canPatchAppData) return
+        val events = activeHelper.readRecentPlaces(target)
+        if (events.isEmpty()) return
+        val unresolved = mutableListOf<String>()
+        prefs.update { settings ->
+            val byId = settings.recent.associateBy { it.placeId }.toMutableMap()
+            val merged = mutableListOf<RecentExperience>()
+            val seen = mutableSetOf<String>()
+            for (ev in events) {
+                if (!seen.add(ev.placeId)) continue
+                val existing = byId.remove(ev.placeId)
+                val title = existing?.title?.takeIf { it.isNotBlank() } ?: "体验 ${ev.placeId}"
+                if (title == "体验 ${ev.placeId}") unresolved += ev.placeId
+                merged += RecentExperience(
+                    placeId = ev.placeId,
+                    title = title,
+                    subtitle = target.shortName,
+                    lastPlayed = if (ev.timestampMs > 0L) formatPlayedTime(ev.timestampMs) else existing?.lastPlayed ?: formatPlayedTime(0L),
+                    pinned = existing?.pinned == true
+                )
+            }
+            for (rest in settings.recent) {
+                if (rest.placeId in byId) {
+                    if (rest.title == "体验 ${rest.placeId}") unresolved += rest.placeId
+                    merged += rest
+                }
+            }
+            settings.copy(recent = merged.sortedByDescending { it.pinned }.take(50))
+        }
+        resolveMissingTitlesAsync(unresolved)
+    }
+
+    private fun resolveLaunchIntent(target: RobloxTarget, place: String?, deepLink: String?): Intent? {
+        if (place != null) {
+            val candidates = listOf(
+                "roblox://experiences/start?placeId=$place",
+                "roblox://placeId=$place",
+                "https://www.roblox.com/games/start?placeId=$place"
+            )
+            for (uri in candidates) {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(target.packageName)
+                if (intent.resolveActivity(pm) != null) return intent
+            }
+            return Intent(Intent.ACTION_VIEW, Uri.parse(candidates.first())).setPackage(target.packageName)
+        }
+        if (deepLink != null) {
+            return Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).setPackage(target.packageName)
+        }
+        return pm.getLaunchIntentForPackage(target.packageName)
     }
 
     override suspend fun selectTarget(target: RobloxTarget) = prefs.update { it.copy(target = target) }
@@ -81,11 +271,7 @@ internal class AndroidTargets(
             val info = refreshInstalledApps().first { it.target == target }
             check(info.installed) { "未安装${target.displayName}" }
             journal.log("${target.shortName} ${info.versionName} (${info.abi})")
-            val intent = when {
-                place != null -> Intent(Intent.ACTION_VIEW, Uri.parse("roblox://experiences/start?placeId=$place")).setPackage(target.packageName)
-                deepLink != null -> Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).setPackage(target.packageName)
-                else -> pm.getLaunchIntentForPackage(target.packageName)
-            }
+            val intent = resolveLaunchIntent(target, place, deepLink)
             requireNotNull(intent) { "此客户端没有可用的启动入口" }
             journal.log(when {
                 place != null -> "请求体验 $place"
@@ -101,12 +287,18 @@ internal class AndroidTargets(
                 }
             }
             if (place != null) {
+                var needsLookup = false
                 prefs.update { settings ->
                     val old = settings.recent.find { it.placeId == place }
-                    val item = RecentExperience(place, old?.title ?: "体验 $place", target.shortName,
-                        SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date()), old?.pinned == true)
+                    val title = old?.title ?: "体验 $place"
+                    needsLookup = title == "体验 $place"
+                    val item = RecentExperience(place, title, target.shortName,
+                        formatPlayedTime(0L), old?.pinned == true)
                     val recent = listOf(item) + settings.recent.filterNot { it.placeId == place }
                     settings.copy(recent = recent.sortedByDescending { it.pinned }.take(50))
+                }
+                if (needsLookup) {
+                    resolveMissingTitlesAsync(listOf(place))
                 }
             }
             "已向 ${target.displayName} 发送启动请求"
@@ -177,7 +369,8 @@ internal class AndroidTargets(
     }
 
     override suspend fun togglePinExperience(placeId: String) = prefs.update { s ->
-        s.copy(recent = s.recent.map { if (it.placeId == placeId) it.copy(pinned = !it.pinned) else it })
+        val updated = s.recent.map { if (it.placeId == placeId) it.copy(pinned = !it.pinned) else it }
+        s.copy(recent = updated.sortedByDescending { it.pinned })
     }
     override suspend fun clearRecentExperiences() = prefs.update { s -> s.copy(recent = s.recent.filter { it.pinned }) }
 }

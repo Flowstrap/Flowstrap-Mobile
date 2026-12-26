@@ -467,7 +467,11 @@ fun HomeScreen(
                 EmptyStateCard(
                     icon = Icons.Rounded.History,
                     title = "暂无游玩记录",
-                    subtitle = "直连或启动体验后会显示在这里"
+                    subtitle = if (state.helperStatus.canPatchAppData) {
+                        "在 Roblox 中进入体验会自动记录，也可通过上方快速直连添加"
+                    } else {
+                        "免 Root 无法读取游戏内记录，通过上方快速直连或分享游戏链接后会记录在这里"
+                    }
                 )
             } else if (layoutTier.preferTwoColumns && state.recentExperiences.size >= 2) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -1168,6 +1168,66 @@ class RealLogicTest {
         assertTrue(com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.EXPANDED.preferHorizontalRows)
         assertTrue(com.flowstrap.mobile.ui.components.AdaptiveLayoutTier.EXPANDED.preferTwoColumns)
     }
+
+    @Test
+    fun parsePlaceIdAndRecentPlacesLogAndReleaseFeedOrdering() {
+        assertEquals("6516141723", com.flowstrap.mobile.domain.parsePlaceId("6516141723"))
+        assertEquals("6516141723", com.flowstrap.mobile.domain.parsePlaceId("roblox://experiences/start?placeId=6516141723"))
+        assertEquals("6516141723", com.flowstrap.mobile.domain.parsePlaceId("roblox://placeId=6516141723"))
+        assertEquals(
+            "6516141723",
+            com.flowstrap.mobile.domain.parsePlaceId("来看看这个游戏 https://www.roblox.com/games/6516141723/Doors。")
+        )
+        assertEquals(null, com.flowstrap.mobile.domain.parsePlaceId("https://evil.example.com/games/6516141723/Fake"))
+
+        val script = com.flowstrap.mobile.data.real.buildReadRecentPlacesScript(RobloxTarget.GLOBAL.packageName, 0)
+        assertTrue(script.contains("/data/user/0/com.roblox.client/files/appData/logs"))
+        assertTrue(script.contains("*_Player_*.log"))
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildReadRecentPlacesScript("com.evil.app", 0)
+        }
+
+        val logRaw = """
+            2026-12-26T10:00:00.000Z,1.0,abc,6 [FLog::Output] ! Joining game '11111111-2222-3333-4444-555555555555' place 189707 at 128.116.1.1
+            2026-12-26T10:05:00.000Z,2.0,abc,6 [FLog::GameJoinLoadTime] Report game_join_loadtime: placeid:6516141723, universeid:2440500124
+            2026-12-26T10:10:00.000Z,3.0,abc,6 [FLog::Output] ! Joining game 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' place 189707 at 128.116.1.2
+        """.trimIndent()
+        val parsed = com.flowstrap.mobile.data.real.parseRecentPlacesOutput(logRaw)
+        assertEquals(2, parsed.size)
+        assertEquals("189707", parsed[0].placeId)
+        assertEquals("6516141723", parsed[1].placeId)
+
+        assertEquals(
+            2440500124L,
+            com.flowstrap.mobile.data.real.RobloxExperienceLookup.parseUniverseId("""{"universeId":2440500124}""")
+        )
+        assertEquals(
+            "DOORS",
+            com.flowstrap.mobile.data.real.RobloxExperienceLookup.parseUniverseTitle(
+                """{"id":2440500124,"name":"DOORS"}""",
+                2440500124L
+            )
+        )
+        assertEquals(
+            "DOORS",
+            com.flowstrap.mobile.data.real.RobloxExperienceLookup.parseGamesTitle(
+                """{"data":[{"id":2440500124,"name":"DOORS"}]}""",
+                2440500124L
+            )
+        )
+        assertEquals(
+            "Doors Lobby",
+            com.flowstrap.mobile.data.real.RobloxExperienceLookup.parseAssetTitle(
+                """{"AssetId":6516141723,"AssetTypeId":9,"Name":"Doors Lobby"}""",
+                6516141723L
+            )
+        )
+
+        assertTrue(ReleaseFeed.newer("0.1.2+daily.70.1.2026-12-27", "0.1.2"))
+        assertTrue(ReleaseFeed.newer("0.1.2+daily.71.1.2026-12-27", "0.1.2+daily.70.1.2026-12-27"))
+        assertTrue(ReleaseFeed.newer("0.1.3", "0.1.2+daily.71.1.2026-12-27"))
+        assertFalse(ReleaseFeed.newer("0.1.2", "0.1.2+daily.70.1.2026-12-27"))
+    }
 }
 
 

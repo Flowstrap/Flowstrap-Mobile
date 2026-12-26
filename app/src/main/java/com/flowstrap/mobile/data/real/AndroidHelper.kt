@@ -411,4 +411,20 @@ internal class AndroidHelper(
             PrivilegeMode.NONE -> "none"
         }
     }
+
+    suspend fun readRecentPlaces(target: RobloxTarget): List<RecentPlaceLogEvent> = withContext(Dispatchers.IO) {
+        if (!state.value.canPatchAppData) return@withContext emptyList()
+        val pkg = target.packageName
+        val user = Process.myUid() / 100000
+        val raw = when (state.value.mode) {
+            PrivilegeMode.ROOT -> runCatching { readRobloxRecentPlaces(pkg, user, useSu = true) }.getOrDefault("")
+            PrivilegeMode.SHIZUKU -> if (shizukuDirectMode && shizukuDirectUid == 0) {
+                runCatching { readRobloxRecentPlaces(pkg, user, useSu = false, runner = ::runViaShizukuDirect) }.getOrDefault("")
+            } else {
+                runCatching { service?.readRecentPlaces(pkg, user).orEmpty() }.getOrDefault("")
+            }
+            else -> ""
+        }
+        if (raw.isBlank()) emptyList() else parseRecentPlacesOutput(raw)
+    }
 }

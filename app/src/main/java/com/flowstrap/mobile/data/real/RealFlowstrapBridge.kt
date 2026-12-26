@@ -37,5 +37,15 @@ class RealFlowstrapBridge(context: Context) : FlowstrapMobileBridge {
                     }
                 }
         }
+        scope.launch {
+            privileges.status
+                .map { it.canPatchAppData }
+                .distinctUntilChanged()
+                .collect { canRead ->
+                    if (canRead) {
+                        runCatching { targetsImpl.syncRecentFromLogs() }
+                    }
+                }
+        }
     }
 }

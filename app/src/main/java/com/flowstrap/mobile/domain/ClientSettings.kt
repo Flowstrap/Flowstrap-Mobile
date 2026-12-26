@@ -4,24 +4,47 @@ import com.flowstrap.mobile.domain.model.*
 import kotlinx.serialization.json.*
 import java.net.URI
 
+private val SHARE_LINK_REGEX = Regex("""(https?://[^\s]*roblox\.com[^\s]*|roblox://[^\s]+)""", RegexOption.IGNORE_CASE)
+
 /** Only recognized Roblox game links are converted to a new, package-scoped intent. */
 fun parsePlaceId(input: String): String? {
     val text = input.trim()
     fun valid(id: String?) = id?.takeIf { it.matches(Regex("[1-9][0-9]{0,18}")) && it.toLongOrNull() != null }
-    valid(text)?.let { return it }
-    val uri = runCatching { URI(text) }.getOrNull() ?: return null
-    val host = uri.host?.lowercase() ?: return null
-    if (uri.userInfo != null || uri.port != -1) return null
-    when (uri.scheme?.lowercase()) {
-        "http", "https" -> {
-            if (host != "roblox.com" && !host.endsWith(".roblox.com")) return null
-            Regex("^/(?:[a-z]{2}(?:-[a-z]{2})?/)?games/([0-9]+)(?:/|$)", RegexOption.IGNORE_CASE)
-                .find(uri.path)?.let { return valid(it.groupValues[1]) }
+    fun parseSingle(raw: String): String? {
+        valid(raw)?.let { return it }
+        val uri = runCatching { URI(raw) }.getOrNull() ?: return null
+        if (uri.userInfo != null || uri.port != -1) return null
+        val host = uri.host?.lowercase()
+        when (uri.scheme?.lowercase()) {
+            "http", "https" -> {
+                if (host == null || (host != "roblox.com" && !host.endsWith(".roblox.com"))) return null
+                Regex("^/(?:[a-z]{2}(?:-[a-z]{2})?/)?games/([0-9]+)(?:/|$)", RegexOption.IGNORE_CASE)
+                    .find(uri.path)?.let { return valid(it.groupValues[1]) }
+            }
+            "roblox" -> {
+                if (host == "experiences" && uri.path == "/start") {
+                    return valid(uri.rawQuery?.split('&')?.singleOrNull { it.startsWith("placeId=", true) }?.substringAfter('='))
+                }
+                val authority = uri.rawAuthority.orEmpty()
+                if (authority.startsWith("placeId=", ignoreCase = true)) {
+                    val value = authority.substringAfter('=').substringBefore('&').substringBefore('/')
+                    return valid(value)
+                }
+                return null
+            }
+            else -> return null
         }
-        "roblox" -> if (host != "experiences" || uri.path != "/start") return null
-        else -> return null
+        return valid(uri.rawQuery?.split('&')?.singleOrNull { it.startsWith("placeId=", true) }?.substringAfter('='))
     }
-    return valid(uri.rawQuery?.split('&')?.singleOrNull { it.startsWith("placeId=", true) }?.substringAfter('='))
+    parseSingle(text)?.let { return it }
+    if (text.any { it.isWhitespace() }) {
+        val candidate = SHARE_LINK_REGEX.find(text)?.value
+            ?.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}', '>', '。', '，', '！', '？', '》', '】')
+        if (!candidate.isNullOrEmpty() && candidate != text) {
+            return parseSingle(candidate)
+        }
+    }
+    return null
 }
 
 private val BLOCKED_DEEP_LINK_KEYS = setOf(

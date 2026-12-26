@@ -182,7 +182,11 @@ internal class AndroidUpdates(private val context: Context, private val prefs: P
         val installed = pm.getPackageInfo(context.packageName, flags)
         fun signers(p: PackageInfo) = if (Build.VERSION.SDK_INT >= 28) p.signingInfo?.apkContentsSigners?.toSet() else p.signatures?.toSet()
         require(info.packageName == context.packageName && !signers(info).isNullOrEmpty() && signers(info) == signers(installed)) { "APK 包名或签名不匹配" }
-        require(PackageInfoCompat.getLongVersionCode(info) > PackageInfoCompat.getLongVersionCode(installed)) { "APK 的版本号未递增" }
+        val candidateCode = PackageInfoCompat.getLongVersionCode(info)
+        val installedCode = PackageInfoCompat.getLongVersionCode(installed)
+        require(candidateCode > installedCode) {
+            "更新包版本号（$candidateCode）未高于当前版本（$installedCode），无法覆盖安装"
+        }
     }
 
     private fun cachedApk(item: UpdateFile, folder: File): File? {

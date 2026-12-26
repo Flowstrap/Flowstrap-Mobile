@@ -7,4 +7,5 @@ interface ISettingsHelper {
     String uninstallTarget(String target, int userId) = 3;
     String markAsGame(String target, String apkPath) = 4;
     String boostDisplayRefreshRate(String target, int targetHz) = 5;
+    String readRecentPlaces(String target, int userId) = 6;
 }

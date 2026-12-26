@@ -601,7 +601,68 @@ internal object HyperOsRefreshGuard {
     }
 }
 
-/** Binder only exposes the fixed settings, uninstall, game-hint and refresh-rate operations, not a general purpose shell. */
+internal data class RecentPlaceLogEvent(val placeId: String, val timestampMs: Long)
+
+private val JOINING_PLACE_REGEX = Regex("""\[FLog::Output\]\s*!\s*Joining game '[0-9a-fA-F-]+' place ([1-9][0-9]{0,18})\b""")
+private val LOADTIME_PLACE_REGEX = Regex("""placeid:\s*([1-9][0-9]{0,18})\b""", RegexOption.IGNORE_CASE)
+
+internal fun buildReadRecentPlacesScript(pkg: String, user: Int): String {
+    require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999) { "不支持的目标包名" }
+    val primaryLogs = "/data/user/$user/$pkg/files/appData/logs"
+    val fallbackLogs = if (user == 0) "/data/data/$pkg/files/appData/logs" else ""
+    return """
+        logs=''
+        if [ -d '$primaryLogs' ] && [ ! -L '$primaryLogs' ]; then
+            logs='$primaryLogs'
+        elif [ -n '$fallbackLogs' ] && [ -d '$fallbackLogs' ] && [ ! -L '$fallbackLogs' ]; then
+            logs='$fallbackLogs'
+        fi
+        [ -n "${'$'}logs" ] || exit 0
+        files=`ls -t "${'$'}logs"/*_Player_*.log 2>/dev/null | head -n 3 || true`
+        [ -n "${'$'}files" ] || exit 0
+        for f in ${'$'}files; do
+            if [ -f "${'$'}f" ] && [ ! -L "${'$'}f" ]; then
+                grep -E '\[FLog::Output\] ! Joining game |\[FLog::GameJoinLoadTime\] Report game_join_loadtime:' "${'$'}f" 2>/dev/null || true
+            fi
+        done | tail -n 120
+    """.trimIndent()
+}
+
+internal fun parseRecentPlacesOutput(raw: String): List<RecentPlaceLogEvent> {
+    val latestByPlace = LinkedHashMap<String, Long>()
+    for (line in raw.lineSequence()) {
+        val trimmed = line.trim()
+        if (trimmed.isEmpty()) continue
+        val placeId = JOINING_PLACE_REGEX.find(trimmed)?.groupValues?.getOrNull(1)
+            ?: LOADTIME_PLACE_REGEX.find(trimmed)?.groupValues?.getOrNull(1)
+            ?: continue
+        if (placeId.toLongOrNull() == null) continue
+        val comma = trimmed.indexOf(',')
+        val tsMs = if (comma > 0) {
+            runCatching { java.time.Instant.parse(trimmed.substring(0, comma)).toEpochMilli() }.getOrDefault(0L)
+        } else 0L
+        val prev = latestByPlace[placeId]
+        if (prev == null || tsMs >= prev) {
+            latestByPlace[placeId] = tsMs
+        }
+    }
+    return latestByPlace.entries
+        .map { RecentPlaceLogEvent(it.key, it.value) }
+        .sortedByDescending { it.timestampMs }
+        .take(15)
+}
+
+internal fun readRobloxRecentPlaces(
+    pkg: String,
+    user: Int,
+    useSu: Boolean,
+    runner: ShellRunner? = null
+): String {
+    val script = buildReadRecentPlacesScript(pkg, user)
+    return runner?.invoke(script, byteArrayOf(), 10L) ?: shell(script, root = useSu, seconds = 10)
+}
+
+/** Binder only exposes the fixed settings, uninstall, game-hint, refresh-rate and recent-place log operations, not a general purpose shell. */
 @Keep
 class SettingsUserService : ISettingsHelper.Stub() {
     override fun destroy(): Unit {
@@ -619,4 +680,8 @@ class SettingsUserService : ISettingsHelper.Stub() {
         markRobloxAsGame(target, apkPath, useSu = false, isRootProcess = (Process.myUid() == 0))
     override fun boostDisplayRefreshRate(target: String, targetHz: Int): String =
         HyperOsRefreshGuard.start(target, targetHz, useSu = false, persistent = true)
+    override fun readRecentPlaces(target: String, userId: Int): String {
+        if (Process.myUid() != 0) return ""
+        return runCatching { readRobloxRecentPlaces(target, userId, useSu = false) }.getOrDefault("")
+    }
 }

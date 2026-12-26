@@ -74,7 +74,11 @@ jobs:
           TAG: ${{ needs.release-please.outputs.tag_name }}
           VERSION: ${{ needs.release-please.outputs.version }}
         run: |
-          VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          EPOCH_NOW=$(date -u +%s)
+          VERSION_CODE=$((EPOCH_NOW - 1735689600))
+          if [ "${VERSION_CODE}" -lt 10000 ]; then
+            VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))
+          fi
           PRERELEASE="false"
           if [[ "${VERSION}" == *alpha* || "${VERSION}" == *beta* || "${VERSION}" == *rc* || "${VERSION}" == *daily* ]]; then
             PRERELEASE="true"
