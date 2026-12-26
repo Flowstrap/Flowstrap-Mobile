@@ -88,28 +88,28 @@ class MockFlowstrapBridge(
             RecentExperience(
                 placeId = "2753915549",
                 title = "Blox Fruits",
-                subtitle = "动作冒险 · 国际服",
+                subtitle = "动作冒险",
                 lastPlayed = "18 分钟前",
                 pinned = true
             ),
             RecentExperience(
                 placeId = "6516141723",
                 title = "DOORS 👁️",
-                subtitle = "恐怖解谜 · 推荐开启 Future 光照",
+                subtitle = "恐怖解谜，推荐 Future 光照",
                 lastPlayed = "昨天 22:14",
                 pinned = true
             ),
             RecentExperience(
                 placeId = "286090429",
                 title = "Arsenal",
-                subtitle = "高帧竞技 · 推荐 120 FPS",
+                subtitle = "射击竞技，推荐 120 帧",
                 lastPlayed = "3 天前",
                 pinned = false
             ),
             RecentExperience(
                 placeId = "920587237",
                 title = "Adopt Me!",
-                subtitle = "休闲社交 · 省电流畅",
+                subtitle = "休闲社交",
                 lastPlayed = "1 周前",
                 pinned = false
             )

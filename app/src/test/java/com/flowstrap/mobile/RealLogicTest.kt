@@ -1063,6 +1063,53 @@ class RealLogicTest {
             com.flowstrap.mobile.data.real.buildBoostDisplayRefreshRateScript(RobloxTarget.GLOBAL.packageName, 999)
         }
     }
+
+    @Test
+    fun shellRunnerInjectionPreservesAllowlistAndReturnParsing() {
+        val sampleJson = """{"DFIntTaskSchedulerTargetFps":120}""".toByteArray()
+        var capturedWriteScript = ""
+        val writeResult = com.flowstrap.mobile.data.real.writeSettings(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            json = sampleJson,
+            cap = 1,
+            user = 0,
+            rootFs = false,
+            useSu = false,
+            fpsCap = 120,
+            runner = { script, input, _ ->
+                capturedWriteScript = script
+                assertTrue(input.contentEquals(sampleJson))
+                "/data/local/tmp/ClientAppSettings.json|shell:fps:120|miui60"
+            }
+        )
+        assertTrue(capturedWriteScript.contains("com.roblox.client"))
+        assertEquals("/data/local/tmp/ClientAppSettings.json|shell:fps:120|miui60", writeResult)
+
+        var boostCalled = false
+        val boostResult = com.flowstrap.mobile.data.real.boostRobloxDisplayRefreshRate(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            targetHz = 120,
+            useSu = false,
+            runner = { script, _, _ ->
+                boostCalled = true
+                assertTrue(script.contains("settings put secure miui_refresh_rate 120"))
+                "miui:120"
+            }
+        )
+        assertTrue(boostCalled)
+        assertEquals("miui:120", boostResult)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.writeSettings(
+                pkg = "com.example.other",
+                json = sampleJson,
+                cap = 1,
+                user = 0,
+                rootFs = false,
+                runner = { _, _, _ -> error("should not invoke runner") }
+            )
+        }
+    }
 }
 
 

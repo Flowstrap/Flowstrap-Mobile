@@ -835,7 +835,7 @@ class GameOverlayService : Service() {
                 if (enteredRoblox && cfg.showIslandNotices) {
                     overlay.postNotice(
                         title = "叠加层已就绪",
-                        subtitle = "轻触展开面板 · 拖动调整位置",
+                        subtitle = "轻触展开面板，拖动调整位置",
                         badge = target.shortName
                     )
                 }

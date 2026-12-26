@@ -545,8 +545,14 @@ class FlowstrapViewModel(
     }
 
     fun notifyNonRootShizukuFpsLimitation() {
-        if (_uiState.value.helperStatus.isNonRootShizuku) {
-            postSnackbar("非 Root 的 Shizuku 无法修改游戏内 FPS，此项更改不会生效")
+        val state = _uiState.value
+        if (state.helperStatus.isNonRootShizuku) {
+            val msg = if (state.modRepackState.experimentalFpsUnlockEnabled) {
+                "已开启重打包解锁，改完后请到 Mods 页重新打包生效"
+            } else {
+                "免 Root 修改游戏内 FPS 需到 Mods 页开启重打包解锁，或改用 Root"
+            }
+            postSnackbar(msg)
         }
     }
 
@@ -953,7 +959,7 @@ class FlowstrapViewModel(
     fun previewOverlayNotice() {
         bridge.overlay.postNotice(
             title = "灵动岛预览",
-            subtitle = "FPS · Ping · 通知将在此显示",
+            subtitle = "帧率、延迟和游戏通知会在这里显示",
             badge = "M3E"
         )
     }

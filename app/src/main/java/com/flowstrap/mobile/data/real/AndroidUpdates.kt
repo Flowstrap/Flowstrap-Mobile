@@ -122,7 +122,7 @@ internal object ReleaseFeed {
 
 internal class AndroidUpdates(private val context: Context, private val prefs: Preferences, scope: CoroutineScope) : AppUpdateBridge {
     private fun initial(channel: AppUpdateChannel) = AppUpdateState(channel, BuildConfig.VERSION_NAME,
-        "v${BuildConfig.VERSION_NAME} · ${BuildConfig.VERSION_CODE}", null, false, releaseNotes = "尚未检查此频道")
+        "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", null, false, releaseNotes = "尚未检查此频道")
     private val state = MutableStateFlow(initial(prefs.current.channel))
     override val updateState = state.asStateFlow()
     private var selected: UpdateFile? = null
@@ -220,7 +220,7 @@ internal class AndroidUpdates(private val context: Context, private val prefs: P
             String.format("%.1f MB", doneMb)
         }
         val mode = if (stats.threads > 1) "${stats.threads} 线程" else "单线程"
-        return "${stats.routeLabel} · $mode · $sizeText · $speedText"
+        return "${stats.routeLabel}，$mode，$sizeText，$speedText"
     }
 
     override suspend fun downloadAndInstallUpdate() = operation {

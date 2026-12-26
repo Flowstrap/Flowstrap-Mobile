@@ -7,6 +7,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
+import android.os.ParcelFileDescriptor
 import android.os.Process
 import com.flowstrap.mobile.BuildConfig
 import com.flowstrap.mobile.domain.bridge.HelperBridge
@@ -15,7 +16,14 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import moe.shizuku.server.IShizukuService
 import rikka.shizuku.Shizuku
+import rikka.shizuku.ShizukuProvider
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlin.concurrent.thread
 
 internal class AndroidHelper(
     private val context: Context, private val journal: LaunchJournal, private val scope: CoroutineScope
@@ -27,20 +35,28 @@ internal class AndroidHelper(
     private val state = MutableStateFlow(HelperStatus(PrivilegeMode.NONE, false, false, false, adbStartCommand = adb))
     override val status = state.asStateFlow()
     private val args = Shizuku.UserServiceArgs(ComponentName(context, SettingsUserService::class.java))
-        .daemon(false).processNameSuffix("settings").version(BuildConfig.VERSION_CODE)
+        .daemon(false)
+        .processNameSuffix("settings")
+        .version(BuildConfig.VERSION_CODE)
     @Volatile private var service: ISettingsHelper? = null
+    @Volatile private var shizukuDirectMode = false
+    @Volatile private var shizukuDirectUid: Int? = null
     @Volatile private var pending: CompletableDeferred<ISettingsHelper>? = null
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
             val remote = ISettingsHelper.Stub.asInterface(binder)
             service = remote
+            shizukuDirectMode = false
             pending?.complete(remote)
             binder.linkToDeath({ disconnected() }, 0)
         }
         override fun onServiceDisconnected(name: ComponentName) = disconnected()
     }
     private fun disconnected() {
+        HyperOsRefreshGuard.stop()
         service = null
+        shizukuDirectMode = false
+        shizukuDirectUid = null
         state.update { if (it.mode == PrivilegeMode.SHIZUKU) it.idle() else it }
     }
     private fun HelperStatus.idle() = copy(
@@ -86,7 +102,8 @@ internal class AndroidHelper(
                         helperPrefs.edit().putBoolean("use_root", false).apply()
                         next.idle()
                     }
-                next.mode == PrivilegeMode.SHIZUKU && next.shizukuAuthorized && service?.asBinder()?.isBinderAlive == true -> next
+                next.mode == PrivilegeMode.SHIZUKU && next.shizukuAuthorized &&
+                    (service?.asBinder()?.isBinderAlive == true || (shizukuDirectMode && next.shizukuRunning)) -> next
                 adbRunning -> if (next.mode == PrivilegeMode.ADB_HELPER) next else next.connected(PrivilegeMode.ADB_HELPER, uid = 2000)
                 else -> next.idle()
             }
@@ -100,32 +117,145 @@ internal class AndroidHelper(
         return result
     }
 
+    private fun runViaShizukuDirect(script: String, input: ByteArray, seconds: Long): String {
+        val binder = Shizuku.getBinder()?.takeIf { it.isBinderAlive } ?: error("Shizuku 服务已断开")
+        val shizuku = IShizukuService.Stub.asInterface(binder)
+        val remote = shizuku.newProcess(arrayOf("/system/bin/sh", "-c", script), null, null)
+            ?: error("Shizuku 直连进程启动失败")
+        val work = FutureTask {
+            val outBytes = ByteArrayOutputStream()
+            val errBytes = ByteArrayOutputStream()
+            val outThread = thread(isDaemon = true, name = "Flowstrap-ShzOut") {
+                runCatching {
+                    ParcelFileDescriptor.AutoCloseInputStream(remote.inputStream).use { it.copyTo(outBytes) }
+                }
+            }
+            val errThread = thread(isDaemon = true, name = "Flowstrap-ShzErr") {
+                runCatching {
+                    ParcelFileDescriptor.AutoCloseInputStream(remote.errorStream).use { it.copyTo(errBytes) }
+                }
+            }
+            runCatching {
+                ParcelFileDescriptor.AutoCloseOutputStream(remote.outputStream).use {
+                    if (input.isNotEmpty()) it.write(input)
+                }
+            }
+            val exitCode = remote.waitFor()
+            outThread.join(2000L)
+            errThread.join(2000L)
+            val combined = buildString {
+                append(outBytes.toString(Charsets.UTF_8.name()))
+                val errText = errBytes.toString(Charsets.UTF_8.name())
+                if (errText.isNotBlank()) {
+                    if (isNotEmpty()) append('\n')
+                    append(errText)
+                }
+            }.trim()
+            check(exitCode == 0) { combined.takeLast(220).ifBlank { "Shizuku 命令执行失败（$exitCode）" } }
+            combined
+        }
+        thread(isDaemon = true, name = "Flowstrap-ShzExec") { work.run() }
+        return try {
+            work.get(seconds, TimeUnit.SECONDS)
+        } catch (_: TimeoutException) {
+            error("Shizuku 命令执行超时")
+        } catch (e: java.util.concurrent.ExecutionException) {
+            throw IllegalStateException(e.cause?.message, e.cause)
+        } finally {
+            runCatching { remote.destroy() }
+        }
+    }
+
+    private suspend fun awaitShizukuBinder(): Boolean {
+        if (Shizuku.pingBinder()) return true
+        runCatching { ShizukuProvider.requestBinderForNonProviderProcess(context) }
+        repeat(10) {
+            delay(150L)
+            if (Shizuku.pingBinder()) return true
+        }
+        return false
+    }
+
     override suspend fun requestShizukuAuthorization() = action {
+        if (!Shizuku.pingBinder()) {
+            awaitShizukuBinder()
+        }
         state.value = shizukuState()
-        check(state.value.shizukuRunning) { if (state.value.shizukuInstalled) "请先启动 Shizuku 服务" else "未检测到 Shizuku，请先安装并启动" }
+        check(state.value.shizukuRunning) {
+            if (state.value.shizukuInstalled) "请先启动 Shizuku 服务" else "未检测到 Shizuku，请先安装并启动"
+        }
         if (!state.value.shizukuAuthorized) {
+            val rationale = runCatching { Shizuku.shouldShowRequestPermissionRationale() }.getOrDefault(false)
+            check(!rationale) {
+                "Shizuku 授权已被拒绝或系统拦截，请点「打开 Shizuku」→「已授权应用」手动开启 Flowstrap"
+            }
             val granted = CompletableDeferred<Boolean>()
             val listener = Shizuku.OnRequestPermissionResultListener { code, result ->
                 if (code == 100) granted.complete(result == PackageManager.PERMISSION_GRANTED)
             }
             Shizuku.addRequestPermissionResultListener(listener)
             try {
-                Shizuku.requestPermission(100)
-                check(withTimeoutOrNull(60000) { granted.await() } == true) { "未获得 Shizuku 授权" }
+                withContext(Dispatchers.Main) {
+                    Shizuku.requestPermission(100)
+                }
+                val ok = withTimeoutOrNull(20000L) {
+                    while (isActive) {
+                        if (granted.isCompleted) return@withTimeoutOrNull granted.await()
+                        val polled = runCatching {
+                            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+                        }.getOrDefault(false)
+                        if (polled) return@withTimeoutOrNull true
+                        delay(500L)
+                    }
+                    false
+                }
+                check(ok != null) {
+                    "未弹出 Shizuku 授权窗，请点「打开 Shizuku」手动授权，或在系统权限中允许 Shizuku「后台弹出界面」"
+                }
+                check(ok) { "未获得 Shizuku 授权" }
             } finally { Shizuku.removeRequestPermissionResultListener(listener) }
             state.value = shizukuState()
         }
         val ready = CompletableDeferred<ISettingsHelper>()
         pending = ready
         try {
-            val active = service?.takeIf { it.asBinder().isBinderAlive } ?: run {
-                Shizuku.bindUserService(args, connection)
-                withTimeoutOrNull(12000) { ready.await() } ?: error("Shizuku 助手启动超时")
+            val active = service?.takeIf { it.asBinder().isBinderAlive }
+            if (active != null) {
+                val uid = active.uid()
+                check(uid in setOf(0, 2000)) { "Shizuku 助手权限不足" }
+                shizukuDirectMode = false
+                shizukuDirectUid = null
+                state.value = state.value.connected(PrivilegeMode.SHIZUKU, uid = uid)
+                return@action if (uid == 0) "Shizuku 已连接（Root，UID 0）" else "Shizuku 已连接（非 Root，UID 2000）"
             }
-            val uid = active.uid()
-            check(uid in setOf(0, 2000)) { "Shizuku 助手权限不足" }
+
+            runCatching { Shizuku.bindUserService(args, connection) }
+            val bound = withTimeoutOrNull(5000L) { ready.await() }
+            if (bound != null) {
+                val uid = bound.uid()
+                check(uid in setOf(0, 2000)) { "Shizuku 助手权限不足" }
+                shizukuDirectMode = false
+                shizukuDirectUid = null
+                state.value = state.value.connected(PrivilegeMode.SHIZUKU, uid = uid)
+                journal.log("Shizuku 已通过 UserService 连接（UID $uid）")
+                return@action if (uid == 0) "Shizuku 已连接（Root，UID 0）" else "Shizuku 已连接（非 Root，UID 2000）"
+            }
+
+            // HyperOS / MIUI compatibility fallback: UserServiceStarter can hang or crash on some OEM builds.
+            runCatching { Shizuku.unbindUserService(args, connection, true) }
+            val probedUid = runCatching {
+                runViaShizukuDirect("id -u", byteArrayOf(), 8L).lineSequence().firstOrNull()?.trim()?.toIntOrNull()
+            }.getOrNull()
+            check(probedUid in setOf(0, 2000)) {
+                "Shizuku 助手启动超时，且直连通道不可用（请在系统设置中允许 Shizuku 自启动与无限制省电）"
+            }
+            val uid = probedUid!!
+            service = null
+            shizukuDirectMode = true
+            shizukuDirectUid = uid
             state.value = state.value.connected(PrivilegeMode.SHIZUKU, uid = uid)
-            if (uid == 0) "Shizuku 已连接（Root · UID 0）" else "Shizuku 已连接（非 Root · 修改游戏内 FPS 不会生效）"
+            journal.log("Shizuku UserService 超时，已切换直连兼容通道（UID $uid）")
+            if (uid == 0) "Shizuku 已连接（Root 兼容模式，UID 0）" else "Shizuku 已连接（非 Root 兼容模式，UID 2000）"
         } finally { pending = null }
     }
 
@@ -151,9 +281,11 @@ internal class AndroidHelper(
         HyperOsRefreshGuard.stop()
         helperPrefs.edit().putBoolean("use_root", false).apply()
         if (service != null) {
-            Shizuku.unbindUserService(args, connection, true)
+            runCatching { Shizuku.unbindUserService(args, connection, true) }
             service = null
         }
+        shizukuDirectMode = false
+        shizukuDirectUid = null
         if (AdbSettingsService.ping()) check(AdbSettingsService.stop()) { "无法停止 ADB 助手" }
         state.value = state.value.idle()
         "已断开助手，未更改系统的长期授权"
@@ -165,7 +297,12 @@ internal class AndroidHelper(
         val user = Process.myUid() / 100000
         val rawOutput = when (state.value.mode) {
             PrivilegeMode.ROOT -> writeSettings(pkg, json, cap, user, rootFs = true, useSu = true, fpsCap = fpsCap)
-            PrivilegeMode.SHIZUKU -> checkNotNull(service) { "Shizuku 已断开" }.sync(pkg, json, cap, user, fpsCap)
+            PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
+                val isRoot = shizukuDirectUid == 0
+                writeSettings(pkg, json, cap, user, rootFs = isRoot, useSu = false, fpsCap = fpsCap, runner = ::runViaShizukuDirect)
+            } else {
+                checkNotNull(service) { "Shizuku 已断开" }.sync(pkg, json, cap, user, fpsCap)
+            }
             PrivilegeMode.ADB_HELPER -> AdbSettingsService.sync(pkg, json, cap, fpsCap)
             PrivilegeMode.NONE -> error("权限助手已断开")
         }
@@ -176,20 +313,20 @@ internal class AndroidHelper(
         val appReadable = isTmpFlagsReadableByApps(json)
         state.update { it.copy(lastSyncedPath = outputPath.ifBlank { TMP_FLAGS }) }
         val targetInfo = if (outputPath != TMP_FLAGS && outputPath.isNotBlank()) "$TMP_FLAGS 和 $outputPath" else TMP_FLAGS
-        val readNote = if (appReadable) " · SELinux 可读验证通过" else " · 警告：普通应用无法读取 $TMP_FLAGS"
+        val readNote = if (appReadable) "，SELinux 可读" else "，普通应用无法读取 $TMP_FLAGS"
         val fpsNote = when {
             fpsStatus.startsWith("xml:") && fpsStatus != "xml:missing" && fpsStatus != "xml:failed" ->
-                " · FramerateCap=${fpsStatus.removePrefix("xml:")}"
-            fpsStatus == "xml:missing" -> " · 未找到 GlobalBasicSettings_13.xml（请先进入一次游戏）"
-            fpsStatus == "xml:failed" -> " · FramerateCap 写入校验失败"
-            fpsStatus.startsWith("shell:fps:") -> " · 系统帧率干预=${fpsStatus.removePrefix("shell:fps:")}（游戏内上限未改写）"
-            fpsStatus == "shell:unlock" -> " · 系统 60Hz 属性已解锁（游戏内上限未改写）"
-            fpsStatus == "shell:limited" -> " · Shell 无法改写 Roblox 帧率上限或系统属性"
-            fpsStatus == "shell:reset" -> " · 已重置系统帧率干预"
+                "，FramerateCap=${fpsStatus.removePrefix("xml:")}"
+            fpsStatus == "xml:missing" -> "，未找到 GlobalBasicSettings_13.xml（先打开一次游戏）"
+            fpsStatus == "xml:failed" -> "，FramerateCap 写入失败"
+            fpsStatus.startsWith("shell:fps:") -> "，系统帧率干预=${fpsStatus.removePrefix("shell:fps:")}"
+            fpsStatus == "shell:unlock" -> "，已解除系统 60Hz 限帧"
+            fpsStatus == "shell:limited" -> "，Shell 无法修改游戏内帧率上限"
+            fpsStatus == "shell:reset" -> "，已恢复系统默认帧率"
             else -> ""
         }
-        val oemNote = if (oemHint == "miui60") " · 检测到 HyperOS/MIUI 60Hz 刷新率限制" else ""
-        journal.log("已同步 $targetInfo$readNote$fpsNote$oemNote" + if (cap >= 0) " · 限帧解锁=${cap == 1}" else "")
+        val oemNote = if (oemHint == "miui60") "，检测到 HyperOS 60Hz 限制" else ""
+        journal.log("已同步 $targetInfo$readNote$fpsNote$oemNote" + if (cap >= 0) "，限帧解锁=${cap == 1}" else "")
         val statusCode = if (!appReadable && !state.value.canPatchAppData) "unreadable" else fpsStatus
         return@withLock if (oemHint.isNotBlank()) "$statusCode|$oemHint" else statusCode
     }
@@ -198,7 +335,11 @@ internal class AndroidHelper(
         val pkg = target.packageName
         val user = Process.myUid() / 100000
         when (state.value.mode) {
-            PrivilegeMode.SHIZUKU -> checkNotNull(service) { "Shizuku 已断开" }.uninstallTarget(pkg, user)
+            PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
+                uninstallRobloxPackage(pkg, user, useSu = false, runner = ::runViaShizukuDirect)
+            } else {
+                checkNotNull(service) { "Shizuku 已断开" }.uninstallTarget(pkg, user)
+            }
             PrivilegeMode.ADB_HELPER -> AdbSettingsService.uninstallTarget(pkg)
             PrivilegeMode.ROOT -> uninstallRobloxPackage(pkg, user, useSu = true)
             PrivilegeMode.NONE -> error("未连接 Shizuku / ADB 助手")
@@ -226,7 +367,11 @@ internal class AndroidHelper(
         }
         val apkPath = context.applicationInfo.sourceDir
         when (state.value.mode) {
-            PrivilegeMode.SHIZUKU -> checkNotNull(service) { "Shizuku 已断开" }.markAsGame(pkg, apkPath)
+            PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
+                markRobloxAsGame(pkg, apkPath, useSu = false, isRootProcess = (shizukuDirectUid == 0), runner = ::runViaShizukuDirect)
+            } else {
+                checkNotNull(service) { "Shizuku 已断开" }.markAsGame(pkg, apkPath)
+            }
             PrivilegeMode.ADB_HELPER -> AdbSettingsService.markAsGame(pkg, apkPath)
             PrivilegeMode.ROOT -> markRobloxAsGame(pkg, apkPath, useSu = true, isRootProcess = true)
             PrivilegeMode.NONE -> error("此客户端非 Flowstrap 安装，请先连接 Shizuku、ADB 或 Root")
@@ -238,7 +383,11 @@ internal class AndroidHelper(
         val pkg = target.packageName
         when (state.value.mode) {
             PrivilegeMode.ROOT -> runCatching { HyperOsRefreshGuard.start(pkg, targetHz, useSu = true) }.getOrElse { "skip:error" }
-            PrivilegeMode.SHIZUKU -> runCatching { service?.boostDisplayRefreshRate(pkg, targetHz) ?: "none" }.getOrElse { "skip:error" }
+            PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
+                runCatching { HyperOsRefreshGuard.start(pkg, targetHz, useSu = false, runner = ::runViaShizukuDirect) }.getOrElse { "skip:error" }
+            } else {
+                runCatching { service?.boostDisplayRefreshRate(pkg, targetHz) ?: "none" }.getOrElse { "skip:error" }
+            }
             PrivilegeMode.ADB_HELPER -> runCatching { AdbSettingsService.boostDisplayRefreshRate(pkg, targetHz) }.getOrElse { "skip:error" }
             PrivilegeMode.NONE -> "none"
         }

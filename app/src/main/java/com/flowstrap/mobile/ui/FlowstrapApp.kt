@@ -597,7 +597,7 @@ private fun TargetAppSheetContent(
                         )
                         Text(
                             text = if (installed) {
-                                "v${info?.versionName ?: "未知"} · ${info?.abi ?: "arm64-v8a"}"
+                                "v${info?.versionName ?: "未知"} (${info?.abi ?: "arm64-v8a"})"
                             } else {
                                 "未安装"
                             },
@@ -653,16 +653,16 @@ private fun HelperSetupSheetContent(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "权限助手",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "同步 Flags、解锁高刷与应用 Mods",
+                    text = "同步 FastFlags 与系统高刷（Mods 可免权限重打包）",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -710,13 +710,13 @@ private fun HelperSetupSheetContent(
                 Text(
                     text = when {
                         helper.mode == PrivilegeMode.SHIZUKU && helper.canPatchAppData ->
-                            "已连接（Root · UID 0），支持同步 Flags 与修改 FPS"
+                            "已连接（Root），可同步 Flags 和直接改帧率"
                         helper.isNonRootShizuku ->
-                            "已连接（非 Root · UID 2000），可同步白名单 Flags，修改游戏内 FPS 不会生效"
-                        helper.shizukuAuthorized -> "已授权，可直接连接；非 Root 模式修改游戏内 FPS 不会生效"
-                        helper.shizukuRunning -> "运行中，等待授权；非 Root 模式修改游戏内 FPS 不会生效"
-                        helper.shizukuInstalled -> "请先启动 Shizuku；非 Root 模式修改游戏内 FPS 不会生效"
-                        else -> "未安装 Shizuku，可改用 ADB；非 Root 模式修改游戏内 FPS 不会生效"
+                            "已连接（非 Root），可同步白名单 Flags 并维持系统高刷；改游戏内帧率请用 Root 或 Mods 页重打包"
+                        helper.shizukuAuthorized -> "已授权，可直接连接"
+                        helper.shizukuRunning -> "运行中，等待授权。若小米系统未弹出窗口，请点「打开 Shizuku」手动授权，或在权限中允许「后台弹出界面」"
+                        helper.shizukuInstalled -> "请先启动 Shizuku"
+                        else -> "未安装 Shizuku，可改用 ADB 或直接在 Mods 页重打包"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -850,7 +850,7 @@ private fun HelperSetupSheetContent(
                     )
                 }
                 Text(
-                    text = "支持免重装挂载 Mods / 字体、FPS 改写与好友监测（无 Root 可用重打包）",
+                    text = "免重装挂载 Mods 和字体、直接改帧率、好友请求监测",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

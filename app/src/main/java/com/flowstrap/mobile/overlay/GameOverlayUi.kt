@@ -495,7 +495,7 @@ internal fun OverlayControlPanel(
                             else -> "${engine.fpsCap} FPS"
                         }
                         Text(
-                            text = "${target.displayName} · $fpsLabel · $activeFlagsCount 项 Flags",
+                            text = "${target.displayName}，$fpsLabel，$activeFlagsCount 项 Flags",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -525,7 +525,7 @@ internal fun OverlayControlPanel(
                             Text(
                                 text = when {
                                     runtime.inGameServer && !runtime.serverEndpoint.isNullOrBlank() ->
-                                        "已连接服务器 · ${runtime.serverEndpoint}"
+                                        "已连接服务器 ${runtime.serverEndpoint}"
                                     runtime.inGameServer -> "已加入体验服务器"
                                     runtime.robloxRunning -> "Roblox 大厅（等待加入体验）"
                                     else -> "悬浮监控就绪"
@@ -564,7 +564,7 @@ internal fun OverlayControlPanel(
                                 modifier = Modifier.weight(1f)
                             )
                             TelemetryTile(
-                                label = "温度 · 电量",
+                                label = "温度 / 电量",
                                 value = buildString {
                                     append(runtime.batteryTempC?.let { String.format(Locale.ROOT, "%.1f°", it) } ?: "--")
                                     runtime.batteryPercent?.let { append(" $it%") }

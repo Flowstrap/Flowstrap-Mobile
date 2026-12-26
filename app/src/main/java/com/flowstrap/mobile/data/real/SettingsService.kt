@@ -413,6 +413,8 @@ internal fun isTmpFlagsReadableByApps(expected: ByteArray): Boolean = runCatchin
     f.isFile && f.canRead() && f.readBytes().contentEquals(expected)
 }.getOrDefault(false)
 
+internal typealias ShellRunner = (script: String, input: ByteArray, seconds: Long) -> String
+
 internal fun writeSettings(
     pkg: String,
     json: ByteArray,
@@ -420,14 +422,20 @@ internal fun writeSettings(
     user: Int,
     rootFs: Boolean,
     useSu: Boolean = rootFs,
-    fpsCap: Int = extractTargetFps(json)
+    fpsCap: Int = extractTargetFps(json),
+    runner: ShellRunner? = null
 ): String {
     val script = buildWriteSettingsScript(pkg, json.size, cap, user, rootFs, fpsCap)
-    val result = shell(script, root = useSu, input = json)
+    val result = runner?.invoke(script, json, 20L) ?: shell(script, root = useSu, input = json)
     return result.lineSequence().lastOrNull { it.startsWith("/") }?.trim() ?: TMP_FLAGS
 }
 
-internal fun uninstallRobloxPackage(pkg: String, user: Int, useSu: Boolean): String {
+internal fun uninstallRobloxPackage(
+    pkg: String,
+    user: Int,
+    useSu: Boolean,
+    runner: ShellRunner? = null
+): String {
     require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999)
     val script = """
         out=`pm uninstall --user $user '$pkg' 2>&1 || true`
@@ -440,7 +448,7 @@ internal fun uninstallRobloxPackage(pkg: String, user: Int, useSu: Boolean): Str
             *) echo "${'$'}out"; exit 1 ;;
         esac
     """.trimIndent()
-    return shell(script, root = useSu, seconds = 25)
+    return runner?.invoke(script, byteArrayOf(), 25L) ?: shell(script, root = useSu, seconds = 25)
 }
 
 internal fun buildMarkAsGameScript(pkg: String, apkPath: String, asShellViaSu: Boolean): String {
@@ -457,9 +465,15 @@ internal fun buildMarkAsGameScript(pkg: String, apkPath: String, asShellViaSu: B
     return if (asShellViaSu) "su 2000 -c \"$inner\"" else inner
 }
 
-internal fun markRobloxAsGame(pkg: String, apkPath: String, useSu: Boolean, isRootProcess: Boolean = useSu): String {
+internal fun markRobloxAsGame(
+    pkg: String,
+    apkPath: String,
+    useSu: Boolean,
+    isRootProcess: Boolean = useSu,
+    runner: ShellRunner? = null
+): String {
     val script = buildMarkAsGameScript(pkg, apkPath, asShellViaSu = isRootProcess)
-    return shell(script, root = useSu, seconds = 20)
+    return runner?.invoke(script, byteArrayOf(), 20L) ?: shell(script, root = useSu, seconds = 20)
 }
 
 internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): String {
@@ -494,9 +508,14 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
     """.trimIndent()
 }
 
-internal fun boostRobloxDisplayRefreshRate(pkg: String, targetHz: Int, useSu: Boolean): String {
+internal fun boostRobloxDisplayRefreshRate(
+    pkg: String,
+    targetHz: Int,
+    useSu: Boolean,
+    runner: ShellRunner? = null
+): String {
     val script = buildBoostDisplayRefreshRateScript(pkg, targetHz)
-    return shell(script, root = useSu, seconds = 10)
+    return runner?.invoke(script, byteArrayOf(), 10L) ?: shell(script, root = useSu, seconds = 10)
 }
 
 /**
@@ -516,11 +535,11 @@ internal object HyperOsRefreshGuard {
         currentGen.incrementAndGet()
     }
 
-    fun start(pkg: String, targetHz: Int, useSu: Boolean): String {
+    fun start(pkg: String, targetHz: Int, useSu: Boolean, runner: ShellRunner? = null): String {
         require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
         require(targetHz in 60..240) { "无效的刷新率：$targetHz" }
         val gen = currentGen.incrementAndGet()
-        val initial = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu).trim() }
+        val initial = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu, runner).trim() }
             .getOrElse { "skip:error" }
         if (initial == "skip:non_miui" || initial == "skip:denied") {
             return initial
@@ -535,7 +554,7 @@ internal object HyperOsRefreshGuard {
                     return@thread
                 }
                 if (gen != currentGen.get()) return@thread
-                val res = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu).trim() }
+                val res = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu, runner).trim() }
                     .getOrElse { "skip:error" }
                 if (res == "skip:non_miui" || res == "skip:denied") return@thread
                 if (res == "skip:dead") {

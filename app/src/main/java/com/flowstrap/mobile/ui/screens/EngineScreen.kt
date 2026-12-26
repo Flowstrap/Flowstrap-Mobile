@@ -54,6 +54,7 @@ import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.TextureQuality
 import com.flowstrap.mobile.ui.ActiveSheet
 import com.flowstrap.mobile.ui.FlowstrapUiState
+import com.flowstrap.mobile.domain.model.MainDestination
 import com.flowstrap.mobile.ui.FlowstrapViewModel
 import com.flowstrap.mobile.ui.components.ExpressiveListGroup
 import com.flowstrap.mobile.ui.components.ExpressiveListItem
@@ -136,9 +137,12 @@ fun EngineScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             Text(
                                 text = "帧率上限",
                                 style = MaterialTheme.typography.titleMedium,
@@ -146,17 +150,13 @@ fun EngineScreen(
                             )
                             Text(
                                 text = when {
-                                    state.helperStatus.isNonRootShizuku -> "非 Root 的 Shizuku 修改此项不会生效"
-                                    state.helperStatus.mode == PrivilegeMode.ADB_HELPER -> "ADB 助手无法直接修改游戏内 FPS"
-                                    engine.fpsCap == EngineConfig.UNLIMITED_FPS -> "实际数值 9999 FPS"
-                                    else -> "默认跟随系统策略"
+                                    state.modRepackState.experimentalFpsUnlockEnabled -> "重打包解锁已开启，改完重新打包"
+                                    state.helperStatus.canPatchAppData ->
+                                        if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) "实际数值 9999 FPS" else "默认跟随系统"
+                                    else -> "免 Root 可在 Mods 页开启重打包解锁"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (state.helperStatus.isNonRootShizuku) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
@@ -165,6 +165,8 @@ fun EngineScreen(
                                 EngineConfig.UNLIMITED_FPS -> "无限制"
                                 else -> "${engine.fpsCap} FPS"
                             },
+                            maxLines = 1,
+                            softWrap = false,
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 fontFeatureSettings = "tnum"
                             ),
@@ -217,22 +219,13 @@ fun EngineScreen(
                         }
                     }
 
-                    if (state.helperStatus.isNonRootShizuku) {
+                    if (!state.helperStatus.canPatchAppData && !state.modRepackState.experimentalFpsUnlockEnabled) {
                         PrivilegeBanner(
                             mode = state.helperStatus.mode,
-                            title = "非 Root Shizuku 修改 FPS 不会生效",
-                            subtitle = "受系统沙盒限制，无法改写 Roblox 私有 FramerateCap。白名单 FastFlags 仍可生效，修改游戏内 FPS 需改用 Root 或 Root 模式 Shizuku。",
-                            actionLabel = "切换权限",
-                            onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
-                            subtitleMaxLines = 4
-                        )
-                    } else if (state.helperStatus.mode.canUnlockRefreshRate && !state.helperStatus.canPatchAppData) {
-                        PrivilegeBanner(
-                            mode = state.helperStatus.mode,
-                            title = "ADB 助手无法修改游戏内 FPS",
-                            subtitle = "Shell 权限无法改写 Roblox 私有 FramerateCap，仅可同步白名单 FastFlags 与尝试解除系统 60Hz 限帧。",
-                            actionLabel = "切换权限",
-                            onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
+                            title = "如何解除游戏内帧率限制",
+                            subtitle = "免 Root 也能在 Mods 页开启实验性重打包解锁（有高封号风险），或使用 Root 直接修改 FramerateCap。",
+                            actionLabel = "去 Mods 页",
+                            onAction = { viewModel.navigateTo(MainDestination.MODS) },
                             subtitleMaxLines = 4
                         )
                     }
@@ -301,7 +294,7 @@ fun EngineScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "写入系统游戏分类，便于游戏空间与高刷识别（Flowstrap 安装的包可免特权直写；其他来源需 Shizuku / Root）",
+                                text = "写入系统游戏分类，方便游戏空间和高刷识别。Flowstrap 安装的包可直接写入，其他来源需要 Shizuku 或 Root。",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

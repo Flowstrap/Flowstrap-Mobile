@@ -194,7 +194,7 @@ internal class AndroidMods(
                 onBytes = { downloaded, total ->
                     activeDownload.value = ModDownloadState(
                         modId = "preset_font_${config.selectedFont.id}",
-                        modName = "字体 · ${config.selectedFont.label}",
+                        modName = "字体 ${config.selectedFont.label}",
                         stage = ModDownloadStage.DOWNLOADING,
                         progress = if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else null,
                         downloadedBytes = downloaded,
@@ -204,7 +204,7 @@ internal class AndroidMods(
                 onVerifying = {
                     activeDownload.value = ModDownloadState(
                         modId = "preset_font_${config.selectedFont.id}",
-                        modName = "字体 · ${config.selectedFont.label}",
+                        modName = "字体 ${config.selectedFont.label}",
                         stage = ModDownloadStage.VERIFYING,
                         progress = null
                     )
@@ -223,7 +223,7 @@ internal class AndroidMods(
                 onBytes = { downloaded, total ->
                     activeDownload.value = ModDownloadState(
                         modId = "preset_sound_${preset.name}",
-                        modName = "音效 · ${preset.label}",
+                        modName = "音效 ${preset.label}",
                         stage = ModDownloadStage.DOWNLOADING,
                         progress = if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else null,
                         downloadedBytes = downloaded,
@@ -233,7 +233,7 @@ internal class AndroidMods(
                 onVerifying = {
                     activeDownload.value = ModDownloadState(
                         modId = "preset_sound_${preset.name}",
-                        modName = "音效 · ${preset.label}",
+                        modName = "音效 ${preset.label}",
                         stage = ModDownloadStage.VERIFYING,
                         progress = null
                     )

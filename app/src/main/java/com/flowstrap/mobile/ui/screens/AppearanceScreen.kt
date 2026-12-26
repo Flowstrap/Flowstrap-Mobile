@@ -192,7 +192,7 @@ fun AppearanceScreen(
                                     )
                                 }
                                 Text(
-                                    text = "跟随系统壁纸与主题色自动更新，桌面主题图标与应用内色阶同步变换。",
+                                    text = "跟随壁纸自动换色",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -253,7 +253,7 @@ fun AppearanceScreen(
                                     )
                                     Column {
                                         Text(
-                                            text = "当前时段 · ${state.currentTimePeriod.name}",
+                                            text = "当前时段：${state.currentTimePeriod.name}",
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -360,7 +360,7 @@ fun AppearanceScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "固定莫奈主色 · $matchedName",
+                                    text = "固定莫奈主色：$matchedName",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -682,7 +682,7 @@ fun AppearanceScreen(
                                 )
                                 Text(
                                     text = upd.downloadStatus?.let {
-                                        "正在下载 ${(upd.downloadProgress * 100).toInt()}% · $it"
+                                        "正在下载 ${(upd.downloadProgress * 100).toInt()}%，$it"
                                     } ?: "正在下载更新 ${(upd.downloadProgress * 100).toInt()}%",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
@@ -734,13 +734,13 @@ fun AppearanceScreen(
         item(key = "device_permissions") {
             val selectedApp = state.selectedAppInfo
             val targetSubtitle = if (selectedApp?.installed == true) {
-                "${state.selectedTarget.displayName} · v${selectedApp.versionName ?: "未知"}"
+                "${state.selectedTarget.displayName} v${selectedApp.versionName ?: "未知"}"
             } else {
-                "${state.selectedTarget.displayName} · 未检测到安装"
+                "${state.selectedTarget.displayName}（未安装）"
             }
             val helperSubtitle = buildString {
                 append(state.helperStatus.mode.label)
-                state.helperStatus.rootProvider?.let { append(" · $it") }
+                state.helperStatus.rootProvider?.let { append(" ($it)") }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

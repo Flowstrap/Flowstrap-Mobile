@@ -171,10 +171,12 @@ fun HomeScreen(
                             com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "无限制"
                             else -> "${state.engineDraft.fpsCap} FPS"
                         },
-                        hint = if (state.helperStatus.isNonRootShizuku && state.engineDraft.fpsCap > 0) {
-                            "非 Root Shizuku 不生效"
-                        } else {
-                            state.engineDraft.activePreset.title
+                        hint = when {
+                            state.engineDraft.fpsCap > 0 && state.modRepackState.experimentalFpsUnlockEnabled ->
+                                "重打包解锁"
+                            state.engineDraft.fpsCap > 0 && !state.helperStatus.canPatchAppData ->
+                                "需重打包或 Root"
+                            else -> state.engineDraft.activePreset.title
                         },
                         icon = Icons.Rounded.Speed,
                         shapeKind = KpiShapeKind.COOKIE,
@@ -216,7 +218,7 @@ fun HomeScreen(
                     ShapeKpiTile(
                         label = "权限助手",
                         value = state.helperStatus.mode.shortLabel,
-                        hint = if (state.helperStatus.helperRunning) "服务运行中" else "点击配置",
+                        hint = if (state.helperStatus.helperRunning) "已连接" else "点击配置",
                         icon = Icons.Rounded.VerifiedUser,
                         shapeKind = KpiShapeKind.ARCH,
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -398,7 +400,7 @@ fun HomeScreen(
                         { shape ->
                             ExpressiveListItem(
                                 title = exp.title,
-                                subtitle = "${exp.subtitle} · ID ${exp.placeId} · ${exp.lastPlayed}",
+                                subtitle = "${exp.subtitle}，ID ${exp.placeId}，${exp.lastPlayed}",
                                 shape = shape,
                                 leading = {
                                     Surface(
@@ -471,8 +473,8 @@ private fun HeroLaunchCard(
         val info = state.selectedAppInfo
         when {
             info == null -> Unit
-            !info.installed -> append(" · 未安装")
-            !info.versionName.isNullOrBlank() -> append(" · v${info.versionName}")
+            !info.installed -> append("（未安装）")
+            !info.versionName.isNullOrBlank() -> append(" v${info.versionName}")
         }
     }
 
@@ -487,7 +489,7 @@ private fun HeroLaunchCard(
         com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "无限制帧率"
         else -> "${state.engineDraft.fpsCap} FPS"
     }
-    val configSummary = "$fpsSummary · ${state.engineDraft.graphicsApi.label} · ${state.activeFlags.size} 项 Flags"
+    val configSummary = "$fpsSummary，${state.engineDraft.graphicsApi.label}，${state.activeFlags.size} 项 Flags"
 
     Surface(
         shape = RoundedCornerShape(28.dp),

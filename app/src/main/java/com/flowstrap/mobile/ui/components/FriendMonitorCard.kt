@@ -143,7 +143,7 @@ fun FriendMonitorHomeCard(
                     }
                     Text(
                         text = buildString {
-                            state.accountName?.let { append("@$it · ") }
+                            state.accountName?.let { append("@$it ") }
                             if (state.autoAcceptedCount > 0) {
                                 append("已自动同意 ${state.autoAcceptedCount} 人")
                             } else if (state.lastError != null) {
@@ -326,7 +326,7 @@ fun FriendMonitorStudioCard(
                                     state.lastCheckedLabel?.let { append("上次检查 $it") }
                                         ?: append("尚未检查")
                                     if (state.autoAcceptedCount > 0) {
-                                        append(" · 已自动同意 ${state.autoAcceptedCount} 人")
+                                        append("，已自动同意 ${state.autoAcceptedCount} 人")
                                     }
                                 },
                                 style = MaterialTheme.typography.labelSmall,
@@ -527,7 +527,7 @@ private fun FriendRequestRow(
                     text = buildString {
                         append("@${request.username}")
                         if (request.originSource.isNotBlank()) {
-                            append(" · ${request.originSource}")
+                            append(" (${request.originSource})")
                         }
                     },
                     style = MaterialTheme.typography.bodySmall,

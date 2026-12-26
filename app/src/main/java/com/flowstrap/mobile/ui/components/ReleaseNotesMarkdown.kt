@@ -422,7 +422,7 @@ fun summarizeReleaseNotes(raw: String): String {
         }
         if (parts.size >= 4) break
     }
-    return parts.joinToString(" · ").ifBlank { raw.trim() }
+    return parts.joinToString("；").ifBlank { raw.trim() }
 }
 
 private fun AnnotatedString.Builder.appendInlines(

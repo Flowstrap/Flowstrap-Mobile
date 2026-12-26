@@ -29,7 +29,7 @@ internal class AndroidFlags(
                 val settings = ClientSettings.merge(engineConfig, flags)
                 val bytes = settings.toString().toByteArray()
                 val excluded = settings.keys.count { !ClientSettings.allowed(it) }
-                val hint = if (excluded > 0) " · $excluded 项不在 Allowlist，游戏可能忽略" else ""
+                val hint = if (excluded > 0) "，$excluded 项不在 Allowlist 内可能被忽略" else ""
                 prefs.update { it.copy(engine = engineConfig, profiles = profiles, activeProfileId = activeProfileId).validated() }
                 val stream = file.startWrite()
                 try { stream.write(bytes); file.finishWrite(stream) }
@@ -48,22 +48,19 @@ internal class AndroidFlags(
                 } catch (e: Exception) { error("已保存到本机，同步失败：${e.message ?: target.displayName}") }
                 val fpsStatus = syncResult.substringBefore('|')
                 val oemHint = syncResult.substringAfter('|', "")
+                val repackFpsOn = prefs.current.experimentalRepackFpsUnlock
                 val fpsHint = when {
-                    fpsStatus == "unreadable" -> " · 临时配置不可读，请检查权限"
+                    fpsStatus == "unreadable" -> "，临时配置不可读，请检查权限"
                     fpsStatus.startsWith("xml:") && fpsStatus != "xml:missing" && fpsStatus != "xml:failed" ->
-                        " · FramerateCap=${fpsStatus.removePrefix("xml:")}"
-                    fpsStatus == "xml:failed" -> " · FramerateCap 写入失败"
-                    fpsStatus == "xml:missing" && engineConfig.fpsCap > 0 -> " · 首次启动 Roblox 后将同步帧率"
-                    fpsStatus.startsWith("shell:fps:") ->
-                        " · 非 Root 模式修改游戏内 FPS 不会生效（仅应用系统级帧率干预）"
-                    fpsStatus == "shell:unlock" && engineConfig.fpsCap > 0 ->
-                        " · 已解锁系统 60Hz，非 Root 模式修改游戏内 FPS 不会生效"
-                    (fpsStatus == "shell:limited" || fpsStatus == "shell") && engineConfig.fpsCap > 0 ->
-                        " · 非 Root 模式修改游戏内 FPS 不会生效（需 Root 或 Root 模式 Shizuku）"
+                        "，FramerateCap=${fpsStatus.removePrefix("xml:")}"
+                    fpsStatus == "xml:failed" -> "，FramerateCap 写入失败"
+                    fpsStatus == "xml:missing" && engineConfig.fpsCap > 0 -> "，进入一次游戏后可同步帧率"
+                    fpsStatus.startsWith("shell:fps:") || fpsStatus == "shell:unlock" || (fpsStatus == "shell:limited" || fpsStatus == "shell") && engineConfig.fpsCap > 0 ->
+                        if (repackFpsOn) "，已开启重打包解锁，重新打包后生效" else "，改游戏内 FPS 请在 Mods 页开启重打包或用 Root"
                     else -> ""
                 }
                 val miuiHint = if (oemHint == "miui60" && engineConfig.fpsCap > 60) {
-                    " · 请在系统高刷新率应用中为 Roblox 开启高刷"
+                    "，请在系统高刷新率设置里开启 Roblox 高刷"
                 } else ""
                 "已同步至${target.shortName}$fpsHint$miuiHint$hint"
             }

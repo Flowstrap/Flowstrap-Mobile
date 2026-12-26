@@ -48,14 +48,14 @@ enum class PrivilegeMode(
     val canApplyMods: Boolean
 ) {
     NONE(
-        label = "基础模式（无助手）",
+        label = "基础模式",
         shortLabel = "基础模式",
         canSyncFlags = false,
         canUnlockRefreshRate = false,
         canApplyMods = false
     ),
     SHIZUKU(
-        label = "Shizuku 助手已连接",
+        label = "Shizuku 已连接",
         shortLabel = "Shizuku",
         canSyncFlags = true,
         canUnlockRefreshRate = true,
@@ -95,9 +95,9 @@ data class HelperStatus(
 }
 
 enum class RepackUninstallMode(val label: String, val description: String) {
-    AUTO_SILENT("自动卸载（助手）", "打包完成后通过 Shizuku / ADB 直接卸载原版并拉起安装"),
-    SYSTEM_PROMPT("系统卸载确认", "打包完成后弹出系统卸载框，确认后返回即可安装"),
-    MANUAL("仅暂存，手动卸载", "不弹出卸载，可先导出安装包或自行卸载后再安装")
+    AUTO_SILENT("自动卸载", "打包后由 Shizuku 或 ADB 直接卸载原版并安装"),
+    SYSTEM_PROMPT("系统确认卸载", "打包后弹出系统卸载框，确认后回来安装"),
+    MANUAL("手动卸载", "仅暂存安装包，可自行卸载或先导出")
 }
 
 enum class ModRepackStage {
@@ -146,9 +146,9 @@ enum class EnginePreset(
     val summaryChip: String
 ) {
     BALANCED("balanced", "默认均衡", "跟随系统画质与帧率", "均衡"),
-    BATTERY("battery", "省电流畅", "60 FPS · 低纹理 · 降发热", "60 FPS"),
-    COMPETITIVE("competitive", "高帧竞技", "120 FPS · 关抗锯齿与草地", "120 FPS"),
-    HIGH_VISUAL("high_visual", "高清画质", "Future 光照 · 4x MSAA", "高画质")
+    BATTERY("battery", "省电流畅", "锁定 60 帧，降低画质减少发热", "60 FPS"),
+    COMPETITIVE("competitive", "高帧竞技", "120 帧，关闭抗锯齿和草地", "120 FPS"),
+    HIGH_VISUAL("high_visual", "高清画质", "开启 Future 光照和 4x 抗锯齿", "高画质")
 }
 
 enum class GraphicsApi(val label: String, val flagValue: String) {
@@ -285,11 +285,11 @@ enum class CursorStyle(val label: String) {
 }
 
 enum class FontOption(val id: String, val label: String, val previewSample: String) {
-    DEFAULT("default", "游戏默认字体", "Flowstrap · Roblox 默认字形 123456"),
-    INTER("inter", "Inter", "Flowstrap · 现代无衬线清晰排版 123456"),
-    NOTO_SANS_SC("noto_sc", "思源黑体（Noto Sans SC）", "Flowstrap · 中文易读与均衡字重 123456"),
+    DEFAULT("default", "游戏默认字体", "Flowstrap Roblox 默认字形 123456"),
+    INTER("inter", "Inter", "Flowstrap 清晰无衬线排版 123456"),
+    NOTO_SANS_SC("noto_sc", "思源黑体（Noto Sans SC）", "Flowstrap 中文排版预览 123456"),
     JETBRAINS_MONO("jb_mono", "JetBrains Mono", "FPS: 120 | PING: 38ms | FFLAG_OK"),
-    LOCAL_CUSTOM("local", "本地导入字体 (.ttf / .otf)", "Flowstrap · 自定义本地字库预览")
+    LOCAL_CUSTOM("local", "本地导入字体 (.ttf / .otf)", "Flowstrap 自定义本地字库预览")
 }
 
 enum class FontScope(val label: String) {

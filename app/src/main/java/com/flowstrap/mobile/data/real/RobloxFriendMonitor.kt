@@ -629,7 +629,7 @@ internal class AndroidFriendMonitor(
         return if (outcome.success) {
             val count = _state.value.pendingRequests.size
             val acct = _state.value.accountName?.let { "@$it" } ?: "当前账号"
-            OpResult(true, "$acct · $count 条待处理请求")
+            OpResult(true, "$acct 有 $count 条待处理请求")
         } else {
             OpResult(false, outcome.errorMessage ?: "检查失败")
         }

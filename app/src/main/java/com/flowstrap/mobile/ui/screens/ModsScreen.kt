@@ -219,7 +219,7 @@ fun ModsScreen(
                     PrivilegeBanner(
                         mode = state.helperStatus.mode,
                         title = "$provider 已就绪",
-                        subtitle = "已启用 ${state.enabledModsCount} 个 Mod · ${state.fontConfig.selectedFont.label}",
+                        subtitle = "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}",
                         actionLabel = "权限",
                         onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                     )
@@ -385,7 +385,7 @@ fun ModsScreen(
                                 { shape ->
                                     val sizeLabel = String.format(Locale.US, "%.1f MB", mod.sizeMb)
                                     val meta = buildString {
-                                        append("${mod.author} · ${mod.version} · $sizeLabel")
+                                        append("${mod.author} / ${mod.version} / $sizeLabel")
                                         if (mod.hasConflict && !mod.conflictHint.isNullOrBlank()) {
                                             append("\n冲突提示：${mod.conflictHint}")
                                         }
@@ -858,7 +858,7 @@ private fun ActiveModDownloadBanner(download: ModDownloadState) {
     val detailText = buildString {
         append(download.stage.label)
         if (download.stage == ModDownloadStage.DOWNLOADING && transferText.isNotEmpty()) {
-            append(" · ")
+            append(" ")
             append(transferText)
         }
     }
@@ -970,7 +970,7 @@ private fun CatalogModCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "${mod.author} · ${mod.version}",
+                        text = "${mod.author} / ${mod.version}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1064,7 +1064,7 @@ private fun CatalogModCard(
                         ) {
                             Text(
                                 text = if (dl.stage == ModDownloadStage.DOWNLOADING && transfer.isNotEmpty()) {
-                                    "${dl.stage.label} · $transfer"
+                                    "${dl.stage.label} $transfer"
                                 } else {
                                     "${dl.stage.label}…"
                                 },
@@ -1164,10 +1164,10 @@ private fun NonRootRepackCard(
     val installed = state.selectedAppInfo?.installed == true
     val backupSizeMb = repack.backupSizeBytes / (1024.0 * 1024.0)
     val sigPillText = when {
-        repack.installedUsesFlowstrapSignature -> "本地签名 · 可覆盖更新"
-        installed -> "官方原版 · 首次需卸载"
-        repack.hasPristineBackup -> "未安装 · 已有原版备份"
-        else -> "未检测到客户端"
+        repack.installedUsesFlowstrapSignature -> "本地签名"
+        installed -> "官方原版"
+        repack.hasPristineBackup -> "已有备份"
+        else -> "未安装"
     }
     val sigContainer = when {
         repack.installedUsesFlowstrapSignature -> MaterialTheme.colorScheme.primaryContainer
@@ -1242,9 +1242,9 @@ private fun NonRootRepackCard(
 
             Text(
                 text = if (repack.experimentalFpsUnlockEnabled) {
-                    "已启用 ${state.enabledModsCount} 个 Mod · ${state.fontConfig.selectedFont.label}（已开启实验性 FPS 注入：$fpsLabel）"
+                    "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}（已开启 FPS 注入，目标 $fpsLabel）"
                 } else {
-                    "已启用 ${state.enabledModsCount} 个 Mod · ${state.fontConfig.selectedFont.label}（默认仅替换资源，不解锁 FPS）"
+                    "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}（仅替换资源）"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1288,9 +1288,9 @@ private fun NonRootRepackCard(
                             }
                             Text(
                                 text = if (targetFps > 0) {
-                                    "重打包时注入 DEX 与清单，启动时改写 FramerateCap · 当前目标 $fpsLabel"
+                                    "打包时注入 DEX 与清单，启动后改写 FramerateCap（当前目标 $fpsLabel）"
                                 } else {
-                                    "重打包时注入 DEX 与清单，需先在「引擎」页设置大于 0 的目标帧率"
+                                    "打包时注入 DEX 与清单，需先在「引擎」页设置大于 0 的目标帧率"
                                 },
                                 style = MaterialTheme.typography.bodySmall
                             )

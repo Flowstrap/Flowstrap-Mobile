@@ -174,9 +174,9 @@ fun MonetReleaseBanner(
     val versionPrefix = if (showingUpgrade) "新版本" else "当前版本"
     val displayedVersion = if (showingUpgrade) latestVersionText.orEmpty() else versionText
     val ribbonUnit = if (showingUpgrade) {
-        "${channel.ribbonEn}  ·  ${channel.badgeZh}  ·  NEW UPDATE"
+        "${channel.ribbonEn} / ${channel.badgeZh} / NEW UPDATE"
     } else {
-        "CURRENT VERSION  ·  ${channel.ribbonEn}  ·  ${channel.badgeZh}"
+        "CURRENT VERSION / ${channel.ribbonEn} / ${channel.badgeZh}"
     }
     val tickerLine = remember(ribbonUnit) { "$ribbonUnit    ".repeat(4) }
 

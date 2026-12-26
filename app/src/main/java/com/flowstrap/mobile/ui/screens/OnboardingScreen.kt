@@ -261,9 +261,9 @@ fun OnboardingScreen(
 private fun WelcomeStep() {
     val highlights = remember {
         listOf(
-            Triple(Icons.Rounded.Speed, "高帧引擎", "性能预设与 60Hz 限帧解锁"),
+            Triple(Icons.Rounded.Speed, "高帧引擎", "免 Root 重打包解锁帧率，配合系统高刷"),
             Triple(Icons.Rounded.Tune, "FastFlags", "多方案切换与 JSON 导入导出"),
-            Triple(Icons.Rounded.Extension, "Mods 与字体", "社区模组、音效、光标与字体"),
+            Triple(Icons.Rounded.Extension, "Mods 与字体", "无权限也能重打包，Root 免重装挂载"),
             Triple(Icons.Rounded.Palette, "莫奈配色", "壁纸取色、时段配色与自定义主色")
         )
     }
@@ -487,7 +487,7 @@ private fun ClientDetectStep(
                     ) {
                         if (info.installed) {
                             StatusPill(
-                                text = "已安装 · v${info.versionName ?: "未知"}",
+                                text = "已安装 v${info.versionName ?: "未知"}",
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 dotColor = MaterialTheme.colorScheme.primary
@@ -644,8 +644,14 @@ private fun HelperSetupStep(
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 CapabilityMatrixRow("启动与直连游戏", basic = true, helper = true, root = true)
-                CapabilityMatrixRow("FastFlags 与 60Hz 解限", basic = false, helper = true, root = true)
-                CapabilityMatrixRow("Mods 与游戏字体注入", basic = false, helper = false, root = true)
+                CapabilityMatrixRow("Mods、字体与实验性高帧", basic = true, helper = true, root = true)
+                CapabilityMatrixRow("FastFlags 与高刷保持", basic = false, helper = true, root = true)
+                CapabilityMatrixRow("好友请求监测", basic = false, helper = false, root = true)
+                Text(
+                    text = "无权限时 Mods 与高帧通过重打包生效，Root 可免重装挂载。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -654,10 +660,10 @@ private fun HelperSetupStep(
             icon = Icons.Rounded.Security,
             title = "Shizuku 授权",
             subtitle = when {
-                state.helperStatus.mode == PrivilegeMode.SHIZUKU -> "已连接，可同步 FastFlags 与解除 60Hz"
+                state.helperStatus.mode == PrivilegeMode.SHIZUKU -> "已连接，可同步 FastFlags 并维持高刷"
                 state.helperStatus.shizukuRunning -> "运行中，点击授权"
                 state.helperStatus.shizukuInstalled -> "已安装，请先启动 Shizuku"
-                else -> "免 Root 同步 FastFlags 与解锁高刷"
+                else -> "免 Root 同步 FastFlags 和系统高刷"
             },
             actionLabel = if (state.helperStatus.mode == PrivilegeMode.SHIZUKU) "已连接" else "授权 Shizuku",
             highlighted = state.helperStatus.mode == PrivilegeMode.SHIZUKU,
@@ -769,7 +775,7 @@ private fun HelperSetupStep(
             subtitle = if (state.helperStatus.rootProvider != null) {
                 "已连接 ${state.helperStatus.rootProvider}，全部功能可用"
             } else {
-                "支持 Mods、字体、好友监测及完整同步"
+                "支持免重装挂载 Mods、直接改帧率和好友监测"
             },
             actionLabel = if (state.helperStatus.mode == PrivilegeMode.ROOT) "已授权" else "检测 Root",
             highlighted = state.helperStatus.mode == PrivilegeMode.ROOT,
@@ -993,7 +999,7 @@ private fun ThemeReadyStep(
                                 )
                                 Column {
                                     Text(
-                                        text = "${state.currentTimePeriod.name} · ${state.currentTimeSeed.name}",
+                                        text = "${state.currentTimePeriod.name}（${state.currentTimeSeed.name}）",
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Medium
                                     )
@@ -1178,7 +1184,7 @@ private fun ThemeReadyStep(
                 SummaryKeyValue("权限层级", state.helperStatus.mode.label)
                 SummaryKeyValue(
                     "初始主题",
-                    "${theme.seedMode.label}取色 · ${theme.darkMode.label}"
+                    "${theme.seedMode.label}取色，${theme.darkMode.label}"
                 )
             }
         }

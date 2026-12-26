@@ -80,7 +80,7 @@ internal class AndroidTargets(
             } else null
             val info = refreshInstalledApps().first { it.target == target }
             check(info.installed) { "未安装${target.displayName}" }
-            journal.log("${target.shortName} ${info.versionName} · ${info.abi}")
+            journal.log("${target.shortName} ${info.versionName} (${info.abi})")
             val intent = when {
                 place != null -> Intent(Intent.ACTION_VIEW, Uri.parse("roblox://experiences/start?placeId=$place")).setPackage(target.packageName)
                 deepLink != null -> Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).setPackage(target.packageName)

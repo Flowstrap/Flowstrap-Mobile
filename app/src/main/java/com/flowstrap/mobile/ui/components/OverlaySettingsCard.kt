@@ -149,7 +149,7 @@ fun OverlayQuickHomeCard(
                         runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "切入 Roblox 自动显示"
                         runtime.running -> "轻触胶囊展开控制面板"
                         !runtime.hasPermission -> "需悬浮窗权限"
-                        else -> "FPS · Ping · 快捷面板"
+                        else -> "游戏内帧率与延迟悬浮窗"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -435,7 +435,7 @@ fun OverlaySettingsStudio(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "${config.anchorXPercent}% · ${config.anchorYPercent}%",
+                        text = "${config.anchorXPercent}%, ${config.anchorYPercent}%",
                         style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
