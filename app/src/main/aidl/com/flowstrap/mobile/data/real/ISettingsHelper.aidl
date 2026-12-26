@@ -6,4 +6,5 @@ interface ISettingsHelper {
     String sync(String target, in byte[] json, int cap, int userId, int fpsCap) = 2;
     String uninstallTarget(String target, int userId) = 3;
     String markAsGame(String target, String apkPath) = 4;
+    String boostDisplayRefreshRate(String target, int targetHz) = 5;
 }

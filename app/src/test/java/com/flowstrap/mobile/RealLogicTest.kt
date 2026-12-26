@@ -1039,6 +1039,30 @@ class RealLogicTest {
             )
         }
     }
+
+    @Test
+    fun buildBoostDisplayRefreshRateScriptValidatesInputsAndGuardsHyperOsForeground() {
+        val script = com.flowstrap.mobile.data.real.buildBoostDisplayRefreshRateScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            targetHz = 144
+        )
+        assertTrue(script.contains("ro.miui.ui.version.name"))
+        assertTrue(script.contains("pidof"))
+        assertTrue(script.contains("skip:dead"))
+        assertTrue(script.contains("dumpsys window displays"))
+        assertTrue(script.contains("com.roblox.client"))
+        assertTrue(script.contains("settings put secure miui_refresh_rate 144"))
+
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildBoostDisplayRefreshRateScript("com.example.other", 120)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildBoostDisplayRefreshRateScript(RobloxTarget.GLOBAL.packageName, 30)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildBoostDisplayRefreshRateScript(RobloxTarget.GLOBAL.packageName, 999)
+        }
+    }
 }
 
 

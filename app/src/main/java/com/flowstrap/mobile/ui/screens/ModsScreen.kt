@@ -1369,7 +1369,11 @@ private fun NonRootRepackCard(
                     ) {
                         Text(
                             text = if (repack.stage == ModRepackStage.READY_TO_INSTALL) {
-                                if (repack.stagedIsRestore) "旧版已卸载，点击装回原版 Roblox" else "旧版已卸载，点击安装重打包版本"
+                                when {
+                                    repack.stagedIsRestore -> "旧版已卸载，点击装回原版 Roblox"
+                                    repack.installedUsesFlowstrapSignature -> "重打包版本已就绪，点击覆盖安装"
+                                    else -> "旧版已卸载，点击安装重打包版本"
+                                }
                             } else {
                                 if (repack.stagedIsRestore) "原版安装包已就绪，请先卸载当前自签名版" else "重打包已完成，请先卸载原版 Roblox 后安装"
                             },

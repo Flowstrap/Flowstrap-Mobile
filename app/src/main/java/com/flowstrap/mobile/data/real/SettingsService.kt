@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 
@@ -461,10 +462,103 @@ internal fun markRobloxAsGame(pkg: String, apkPath: String, useSu: Boolean, isRo
     return shell(script, root = useSu, seconds = 20)
 }
 
-/** Binder only exposes the fixed settings, uninstall and game-hint operations, not a general purpose shell. */
+internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): String {
+    require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
+    require(targetHz in 60..240) { "无效的刷新率：$targetHz" }
+    return """
+        miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
+        if [ -z "${'$'}miui_ver" ]; then
+            echo 'skip:non_miui'
+            exit 0
+        fi
+        pid=`pidof '$pkg' 2>/dev/null || true`
+        if [ -z "${'$'}pid" ]; then
+            echo 'skip:dead'
+            exit 0
+        fi
+        focused=`dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -F '$pkg' || true`
+        if [ -z "${'$'}focused" ]; then
+            echo 'skip:bg'
+            exit 0
+        fi
+        cur=`settings get secure miui_refresh_rate 2>/dev/null || true`
+        if [ "${'$'}cur" = '$targetHz' ]; then
+            echo 'ok:$targetHz'
+            exit 0
+        fi
+        if settings put secure miui_refresh_rate $targetHz 2>/dev/null; then
+            echo 'miui:$targetHz'
+        else
+            echo 'skip:denied'
+        fi
+    """.trimIndent()
+}
+
+internal fun boostRobloxDisplayRefreshRate(pkg: String, targetHz: Int, useSu: Boolean): String {
+    val script = buildBoostDisplayRefreshRateScript(pkg, targetHz)
+    return shell(script, root = useSu, seconds = 10)
+}
+
+/**
+ * Self-terminating HyperOS/MIUI foreground refresh-rate guard running inside the privileged
+ * helper process (Root / Shizuku / ADB). Overrides late `powerkeeper` resets to 60 Hz when
+ * entering a 3D experience or resuming Roblox, and exits cleanly once Roblox terminates.
+ */
+internal object HyperOsRefreshGuard {
+    private const val TICK_INTERVAL_MS = 2000L
+    private const val MAX_TICKS = 7200 // 4 hours max safety cap
+    private const val DEAD_STREAK_AFTER_ALIVE = 3
+    private const val DEAD_STREAK_BEFORE_ALIVE = 15
+
+    private val currentGen = AtomicInteger(0)
+
+    fun stop() {
+        currentGen.incrementAndGet()
+    }
+
+    fun start(pkg: String, targetHz: Int, useSu: Boolean): String {
+        require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
+        require(targetHz in 60..240) { "无效的刷新率：$targetHz" }
+        val gen = currentGen.incrementAndGet()
+        val initial = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu).trim() }
+            .getOrElse { "skip:error" }
+        if (initial == "skip:non_miui" || initial == "skip:denied") {
+            return initial
+        }
+        thread(isDaemon = true, name = "Flowstrap-HzGuard") {
+            var sawAlive = initial != "skip:dead" && initial != "skip:error"
+            var deadStreak = if (initial == "skip:dead") 1 else 0
+            for (tick in 0 until MAX_TICKS) {
+                try {
+                    Thread.sleep(TICK_INTERVAL_MS)
+                } catch (_: InterruptedException) {
+                    return@thread
+                }
+                if (gen != currentGen.get()) return@thread
+                val res = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu).trim() }
+                    .getOrElse { "skip:error" }
+                if (res == "skip:non_miui" || res == "skip:denied") return@thread
+                if (res == "skip:dead") {
+                    deadStreak++
+                    val limit = if (sawAlive) DEAD_STREAK_AFTER_ALIVE else DEAD_STREAK_BEFORE_ALIVE
+                    if (deadStreak >= limit) return@thread
+                } else if (res != "skip:error") {
+                    sawAlive = true
+                    deadStreak = 0
+                }
+            }
+        }
+        return initial
+    }
+}
+
+/** Binder only exposes the fixed settings, uninstall, game-hint and refresh-rate operations, not a general purpose shell. */
 @Keep
 class SettingsUserService : ISettingsHelper.Stub() {
-    override fun destroy(): Unit = exitProcess(0)
+    override fun destroy(): Unit {
+        HyperOsRefreshGuard.stop()
+        exitProcess(0)
+    }
     override fun uid(): Int = Process.myUid()
     override fun sync(target: String, json: ByteArray, cap: Int, userId: Int, fpsCap: Int): String {
         val isRoot = Process.myUid() == 0
@@ -474,4 +568,6 @@ class SettingsUserService : ISettingsHelper.Stub() {
         uninstallRobloxPackage(target, userId, useSu = false)
     override fun markAsGame(target: String, apkPath: String): String =
         markRobloxAsGame(target, apkPath, useSu = false, isRootProcess = (Process.myUid() == 0))
+    override fun boostDisplayRefreshRate(target: String, targetHz: Int): String =
+        HyperOsRefreshGuard.start(target, targetHz, useSu = false)
 }

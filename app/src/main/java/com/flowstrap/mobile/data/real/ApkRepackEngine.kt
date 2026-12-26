@@ -197,7 +197,11 @@ internal class ApkRepackEngine(
             progress = if (prev.isBusy) prev.progress else null,
             detail = when (nextStage) {
                 ModRepackStage.READY_TO_INSTALL ->
-                    if (staged?.isRestore == true) "原版安装包已就绪，点击即可装回" else "已检测到旧版已卸载，点击立即安装"
+                    when {
+                        staged?.isRestore == true -> "原版安装包已就绪，点击即可装回"
+                        usesFlowstrap -> "重打包版本已就绪，点击覆盖安装"
+                        else -> "已检测到旧版已卸载，点击立即安装"
+                    }
                 ModRepackStage.AWAITING_UNINSTALL ->
                     if (staged?.isRestore == true) "请先卸载当前自签名版以还原原版" else "请先卸载原版 Roblox 后返回安装"
                 else -> if (prev.isBusy) prev.detail else ""

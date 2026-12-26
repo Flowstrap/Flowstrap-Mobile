@@ -148,6 +148,7 @@ internal class AndroidHelper(
     }
 
     override suspend fun stopHelper() = action {
+        HyperOsRefreshGuard.stop()
         helperPrefs.edit().putBoolean("use_root", false).apply()
         if (service != null) {
             Shizuku.unbindUserService(args, connection, true)
@@ -231,5 +232,15 @@ internal class AndroidHelper(
             PrivilegeMode.NONE -> error("此客户端非 Flowstrap 安装，请先连接 Shizuku、ADB 或 Root")
         }
         "已将 ${target.shortName} 标记为系统游戏分类"
+    }
+
+    suspend fun boostDisplayRefreshRate(target: RobloxTarget, targetHz: Int): String = withContext(Dispatchers.IO) {
+        val pkg = target.packageName
+        when (state.value.mode) {
+            PrivilegeMode.ROOT -> runCatching { HyperOsRefreshGuard.start(pkg, targetHz, useSu = true) }.getOrElse { "skip:error" }
+            PrivilegeMode.SHIZUKU -> runCatching { service?.boostDisplayRefreshRate(pkg, targetHz) ?: "none" }.getOrElse { "skip:error" }
+            PrivilegeMode.ADB_HELPER -> runCatching { AdbSettingsService.boostDisplayRefreshRate(pkg, targetHz) }.getOrElse { "skip:error" }
+            PrivilegeMode.NONE -> "none"
+        }
     }
 }

@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
+import android.view.Display
 import androidx.core.content.pm.PackageInfoCompat
 import com.flowstrap.mobile.domain.bridge.OverlayBridge
 import com.flowstrap.mobile.domain.bridge.RobloxTargetBridge
@@ -31,10 +33,13 @@ internal class AndroidTargets(
     private val context: Context,
     private val prefs: Preferences,
     private val journal: LaunchJournal,
-    private val overlay: OverlayBridge? = null
+    private val overlay: OverlayBridge? = null,
+    private val helper: AndroidHelper? = null,
+    private val scope: CoroutineScope? = null
 ) : RobloxTargetBridge {
     private val pm = context.packageManager
     private val apps = MutableStateFlow<List<InstalledAppInfo>>(emptyList())
+    @Volatile private var boostJob: Job? = null
     override val installedApps = apps.asStateFlow()
     override val selectedTarget = prefs.observe { it.target }
     override val recentExperiences = prefs.observe { it.recent }
@@ -88,6 +93,7 @@ internal class AndroidTargets(
                 else -> "请求主界面"
             })
             withContext(Dispatchers.Main) { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            scheduleHyperOsRefreshBoost(target)
             overlay?.let { ovBridge ->
                 val ov = ovBridge.config.value
                 if (ov.enabled && ov.autoStartWithRoblox && !ovBridge.runtimeState.value.running && ovBridge.refreshPermission()) {
@@ -107,6 +113,43 @@ internal class AndroidTargets(
         }
         journal.log(result.message, if (result.success) "INFO" else "ERROR")
         return LaunchResult(result.success, result.message, launchLogs.value)
+    }
+
+    private fun resolveDesiredDisplayHz(fpsCap: Int): Int {
+        val requested = if (fpsCap == EngineConfig.UNLIMITED_FPS || fpsCap <= 0) 240 else fpsCap
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+        val display = dm?.getDisplay(Display.DEFAULT_DISPLAY)
+        val rates = if (Build.VERSION.SDK_INT >= 23 && display != null) {
+            display.supportedModes.map { it.refreshRate }.filter { it >= 59f }.distinct().sorted()
+        } else emptyList()
+        val picked = if (rates.isNotEmpty()) {
+            rates.firstOrNull { it >= requested - 0.5f } ?: rates.last()
+        } else {
+            requested.toFloat()
+        }
+        return kotlin.math.round(picked).toInt().coerceIn(60, 240)
+    }
+
+    private fun scheduleHyperOsRefreshBoost(target: RobloxTarget) {
+        val activeHelper = helper ?: return
+        val activeScope = scope ?: return
+        if (activeHelper.status.value.mode == PrivilegeMode.NONE) return
+        val engine = prefs.current.engine
+        if (engine.fpsCap <= 60 && engine.fpsCap != EngineConfig.UNLIMITED_FPS && !engine.unlockAndroid60HzCap) return
+        val desiredHz = resolveDesiredDisplayHz(engine.fpsCap)
+        boostJob?.cancel()
+        boostJob = activeScope.launch(Dispatchers.IO) {
+            delay(1200L)
+            val res = activeHelper.boostDisplayRefreshRate(target, desiredHz).trim()
+            when {
+                res.startsWith("miui:") ->
+                    journal.log("已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）")
+                res.startsWith("ok:") ->
+                    journal.log("已启用 HyperOS 高刷守护（当前 ${res.removePrefix("ok:")}Hz）")
+                res == "skip:bg" ->
+                    journal.log("已启用 HyperOS 高刷守护（等待 Roblox 回到前台）")
+            }
+        }
     }
 
     override suspend fun togglePinExperience(placeId: String) = prefs.update { s ->
