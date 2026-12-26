@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.1.1](https://github.com/Flowstrap/Flowstrap-Mobile/compare/v0.1.0...v0.1.1) (2026-12-26)
+
+
+### 新功能
+
+* **helper:** add GameCategoryHint (MIT RbxFPS), Open Shizuku button, and FpsCapProvider diagnostics ([57cc44f](https://github.com/Flowstrap/Flowstrap-Mobile/commit/57cc44f189a3ba00d46b457ee9077fe8a09df562))
+* **installer:** auto-prefer InstallerX and InstallerX Revived on OEM ROMs ([cb53bac](https://github.com/Flowstrap/Flowstrap-Mobile/commit/cb53bac97e597ee689952014cc4e33171019e82e))
+* **mobile:** 为游戏帧率上限新增无限制（9999）选项 ([d920e27](https://github.com/Flowstrap/Flowstrap-Mobile/commit/d920e27067449cb5ac5a13aa72166b0004b3aceb))
+* **mods:** add non-root APK repacking, signing, export, and selectable uninstall flow ([c8543e7](https://github.com/Flowstrap/Flowstrap-Mobile/commit/c8543e75b31a4f412458d3a5d9b195a40bbefde9))
+* **mods:** add opt-in experimental non-root FPS unlock via DEX/AXML repack with ban risk warning ([0b640f2](https://github.com/Flowstrap/Flowstrap-Mobile/commit/0b640f25b9c4bdc73bab366d66a839aa336bbd25))
+* **ui:** add ban risk disclaimer and acknowledgment for non-root APK repacking ([c242e9d](https://github.com/Flowstrap/Flowstrap-Mobile/commit/c242e9ddebc163888a6942fc97392b400aaabcf8))
+* **ui:** warn non-root Shizuku users that FPS changes do not take effect ([1e2ab1a](https://github.com/Flowstrap/Flowstrap-Mobile/commit/1e2ab1a81ba0531536b25949b60df54990c918de))
+
+
+### 问题修复
+
+* harden HyperOS Shizuku connect and refine Chinese UI copy ([1c19207](https://github.com/Flowstrap/Flowstrap-Mobile/commit/1c192075db556897ccdef5db0ca529b7e9785461))
+* **helper:** support Root-Shizuku FramerateCap patching and honest Shell FPS sync ([caece55](https://github.com/Flowstrap/Flowstrap-Mobile/commit/caece557bc2645d564394a44bf1bfe0e277c82d1))
+* **mobile:** 修复 ColorOS 17 灵感主题图标变方块问题并完善系统莫奈取色 ([99634f3](https://github.com/Flowstrap/Flowstrap-Mobile/commit/99634f3759627047d9000b82f92ecbd2899d2b1b))
+* **mobile:** 解析并以 M3E 样式渲染更新说明 Markdown ([c5f57cd](https://github.com/Flowstrap/Flowstrap-Mobile/commit/c5f57cda773a860220a4a1ba638629cc97a1c712))
+* sustain 120-144 FPS on HyperOS via display mode hook and refresh guard ([51af173](https://github.com/Flowstrap/Flowstrap-Mobile/commit/51af17329cc526defd621de2d320911529a94aac))
+
+
+### 性能优化
+
+* **mobile:** 为 Daily 更新接入 GH Proxy 节点、4 线程分段并发与缓存复用 ([4499504](https://github.com/Flowstrap/Flowstrap-Mobile/commit/44995041b84675106bd3c443ead4ebe55fb3ce5f))
+
 ## 0.1.0 (2026-12-25)
 
 
