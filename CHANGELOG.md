@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/Flowstrap/Flowstrap-Mobile/compare/v0.1.1...v0.1.2) (2026-12-26)
+
+
+### 问题修复
+
+* auto-reconnect Shizuku and keep HyperOS 144Hz active across launches ([87d16e0](https://github.com/Flowstrap/Flowstrap-Mobile/commit/87d16e0c413699ade60b4da8a32c8c73daeb2ae4))
+
 ## [0.1.1](https://github.com/Flowstrap/Flowstrap-Mobile/compare/v0.1.0...v0.1.1) (2026-12-26)
 
 
