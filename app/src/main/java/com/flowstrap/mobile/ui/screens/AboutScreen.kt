@@ -4,11 +4,26 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.flowstrap.mobile.domain.model.MainDestination
 import com.flowstrap.mobile.ui.FlowstrapUiState
@@ -22,9 +37,17 @@ import java.io.IOException
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
+private const val MOBILE_WEBSITE_URL = "https://flowstrap.app/mobile/"
+private const val MOBILE_GITHUB_URL = "https://github.com/Flowstrap/Flowstrap-Mobile"
+private const val MOBILE_LICENSE_URL = "https://github.com/Flowstrap/Flowstrap-Mobile/blob/main/LICENSE"
+private const val AFDIAN_URL = "https://afdian.com/a/Yatmt"
+private const val QQ_GROUP_URL = "https://qm.qq.com/q/bBTqDm2XL2"
+
 @Composable
 fun AboutScreen(state: FlowstrapUiState, viewModel: FlowstrapViewModel, contentPadding: PaddingValues) {
     val wide = LocalAdaptiveLayoutTier.current.preferTwoColumns
+    val uriHandler = LocalUriHandler.current
+    val openUrl: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
     var credits by rememberSaveable { mutableStateOf(false) }
     BackHandler {
         if (credits) credits = false else viewModel.navigateTo(MainDestination.HOME)
@@ -35,44 +58,244 @@ fun AboutScreen(state: FlowstrapUiState, viewModel: FlowstrapViewModel, contentP
         bottom = contentPadding.calculateBottomPadding() + 24.dp
     )
     if (credits) {
-        CreditsScreen(padding) { credits = false }
+        CreditsScreen(padding, onOpenAfdian = { openUrl(AFDIAN_URL) }) { credits = false }
         return
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = padding,
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         if (wide) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Box(Modifier.weight(1f)) { AboutCard { credits = true } }
-                    Box(Modifier.weight(1.4f)) { UpdatesSection(state, viewModel) }
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        AboutHeroCard(onOpenUrl = openUrl)
+                        SupportCard(onCredits = { credits = true }, onOpenUrl = openUrl)
+                        OfficialLinksSection(onOpenUrl = openUrl)
+                        LicenseCard(onOpenUrl = openUrl)
+                    }
+                    Box(Modifier.weight(1.25f)) { UpdatesSection(state, viewModel) }
                 }
             }
         } else {
-            item { AboutCard { credits = true } }
+            item { AboutHeroCard(onOpenUrl = openUrl) }
+            item { SupportCard(onCredits = { credits = true }, onOpenUrl = openUrl) }
+            item { OfficialLinksSection(onOpenUrl = openUrl) }
             item { UpdatesSection(state, viewModel) }
+            item { LicenseCard(onOpenUrl = openUrl) }
         }
     }
 }
 
 @Composable
-private fun AboutCard(onCredits: () -> Unit) {
+private fun AboutHeroCard(onOpenUrl: (String) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomEnd = 28.dp, bottomStart = 12.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FlowstrapMark(size = 48.dp)
-                Column {
-                    Text("Flowstrap Mobile", style = MaterialTheme.typography.titleLarge)
-                    Text("由 Yatmt 开发", style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f)
+                ) {
+                    Box(Modifier.padding(8.dp)) { FlowstrapMark(size = 44.dp) }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Flowstrap Mobile",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "由 Flowstrap 社区开发的开源 Android Roblox 启动器，适配手机与平板双栏。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.88f)
+                    )
                 }
             }
-            FilledTonalButton(onClick = onCredits) { Text("鸣谢") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onOpenUrl(MOBILE_WEBSITE_URL) }) {
+                    Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("访问官网")
+                }
+                FilledTonalButton(onClick = { onOpenUrl(QQ_GROUP_URL) }) {
+                    Icon(Icons.Rounded.Forum, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("加入 QQ 群")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SupportCard(onCredits: () -> Unit, onOpenUrl: (String) -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 42.dp, bottomEnd = 28.dp, bottomStart = 14.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+    ) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "支持与鸣谢",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "由 Flowstrap 社区维护的开源项目，随缘更新。感谢每一位在爱发电支持的朋友，你的昵称会出现在鸣谢名单里。",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.88f)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onCredits) {
+                    Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("查看鸣谢名单")
+                }
+                FilledTonalButton(onClick = { onOpenUrl(AFDIAN_URL) }) {
+                    Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("去爱发电")
+                }
+            }
+        }
+    }
+}
+
+private data class OfficialLinkItem(
+    val title: String,
+    val subtitle: String,
+    val url: String,
+    val icon: ImageVector,
+    val tone: Int
+)
+
+@Composable
+private fun OfficialLinksSection(onOpenUrl: (String) -> Unit) {
+    val links = remember {
+        listOf(
+            OfficialLinkItem("官方网站", "flowstrap.app/mobile", MOBILE_WEBSITE_URL, Icons.Rounded.Language, 0),
+            OfficialLinkItem("GitHub 仓库", "Flowstrap-Mobile", MOBILE_GITHUB_URL, Icons.Rounded.Code, 1),
+            OfficialLinkItem("爱发电主页", "afdian.com/a/Yatmt", AFDIAN_URL, Icons.Rounded.Favorite, 2),
+            OfficialLinkItem("官方 QQ 群", "Flowstrap启动器交流群", QQ_GROUP_URL, Icons.Rounded.Forum, 0)
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            "官方与社区链接",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        links.chunked(2).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                row.forEach { item ->
+                    val badgeBg: Color
+                    val badgeFg: Color
+                    when (item.tone) {
+                        1 -> {
+                            badgeBg = MaterialTheme.colorScheme.secondaryContainer
+                            badgeFg = MaterialTheme.colorScheme.onSecondaryContainer
+                        }
+                        2 -> {
+                            badgeBg = MaterialTheme.colorScheme.tertiaryContainer
+                            badgeFg = MaterialTheme.colorScheme.onTertiaryContainer
+                        }
+                        else -> {
+                            badgeBg = MaterialTheme.colorScheme.primaryContainer
+                            badgeFg = MaterialTheme.colorScheme.onPrimaryContainer
+                        }
+                    }
+                    Surface(
+                        onClick = { onOpenUrl(item.url) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = badgeBg,
+                                    contentColor = badgeFg
+                                ) {
+                                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                                        Icon(item.icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                                    }
+                                }
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.OpenInNew,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    item.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    item.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LicenseCard(onOpenUrl: (String) -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                "GNU General Public License v3.0（GPL-3.0）",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "Flowstrap Mobile 由 Flowstrap 社区开源维护，为独立第三方启动器，与 Roblox Corporation 无隶属关系。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FilledTonalButton(onClick = { onOpenUrl(MOBILE_LICENSE_URL) }) {
+                Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("查看许可")
+            }
         }
     }
 }
@@ -96,7 +319,7 @@ private suspend fun fetchCredits(): List<String>? = withContext(Dispatchers.IO) 
 }
 
 @Composable
-private fun CreditsScreen(padding: PaddingValues, onBack: () -> Unit) {
+private fun CreditsScreen(padding: PaddingValues, onOpenAfdian: () -> Unit, onBack: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     var names by remember { mutableStateOf(emptyList<String>()) }
     var message by remember { mutableStateOf("") }
@@ -109,7 +332,7 @@ private fun CreditsScreen(padding: PaddingValues, onBack: () -> Unit) {
             message = when {
                 result == null -> "鸣谢名单尚未开放。"
                 result.isEmpty() -> "目前还没有公开署名。"
-                else -> ""
+                else -> "共 ${result.size} 位公开署名的支持者，感谢一路同行。"
             }
         } catch (e: IOException) {
             message = "暂时无法获取名单，请稍后重试。"
@@ -119,20 +342,64 @@ private fun CreditsScreen(padding: PaddingValues, onBack: () -> Unit) {
             loading = false
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            TextButton(onClick = onBack) { Text("返回关于") }
-            Text("鸣谢", style = MaterialTheme.typography.headlineLarge)
-            Text("感谢在爱发电支持 Flowstrap 的朋友。", modifier = Modifier.padding(vertical = 12.dp))
-            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            else {
-                if (message.isNotEmpty()) Text(message)
-                FilledTonalButton(onClick = { attempt++ }) { Text("刷新名单") }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("返回关于")
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick = { attempt++ }, enabled = !loading) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("刷新名单")
+                    }
+                    Button(onClick = onOpenAfdian) { Text("爱发电") }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 42.dp, bottomEnd = 28.dp, bottomStart = 14.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "感谢每一位在爱发电支持的朋友",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (loading) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    } else if (message.isNotEmpty()) {
+                        Text(
+                            message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.88f)
+                        )
+                    }
+                }
             }
         }
         items(names) { name ->
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
-                Text(name, Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.titleMedium)
+            Surface(
+                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 16.dp, bottomEnd = 16.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ) {
+                Text(
+                    name,
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
