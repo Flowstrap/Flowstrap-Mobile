@@ -1,6 +1,7 @@
 package com.flowstrap.mobile.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -9,8 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
@@ -22,9 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.flowstrap.mobile.R
 import com.flowstrap.mobile.domain.model.MainDestination
 import com.flowstrap.mobile.ui.FlowstrapUiState
 import com.flowstrap.mobile.ui.FlowstrapViewModel
@@ -75,10 +76,15 @@ fun AboutScreen(state: FlowstrapUiState, viewModel: FlowstrapViewModel, contentP
                     ) {
                         AboutHeroCard(onOpenUrl = openUrl)
                         SupportCard(onCredits = { credits = true }, onOpenUrl = openUrl)
-                        OfficialLinksSection(onOpenUrl = openUrl)
                         LicenseCard(onOpenUrl = openUrl)
                     }
-                    Box(Modifier.weight(1.25f)) { UpdatesSection(state, viewModel) }
+                    Column(
+                        modifier = Modifier.weight(1.2f),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        OfficialLinksSection(onOpenUrl = openUrl)
+                        UpdatesSection(state, viewModel)
+                    }
                 }
             }
         } else {
@@ -127,7 +133,11 @@ private fun AboutHeroCard(onOpenUrl: (String) -> Unit) {
                     Text("访问官网")
                 }
                 FilledTonalButton(onClick = { onOpenUrl(QQ_GROUP_URL) }) {
-                    Icon(Icons.Rounded.Forum, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_brand_qq),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(Modifier.width(6.dp))
                     Text("加入 QQ 群")
                 }
@@ -162,7 +172,11 @@ private fun SupportCard(onCredits: () -> Unit, onOpenUrl: (String) -> Unit) {
                     Text("查看鸣谢名单")
                 }
                 FilledTonalButton(onClick = { onOpenUrl(AFDIAN_URL) }) {
-                    Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_brand_afdian),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(Modifier.width(6.dp))
                     Text("去爱发电")
                 }
@@ -175,7 +189,8 @@ private data class OfficialLinkItem(
     val title: String,
     val subtitle: String,
     val url: String,
-    val icon: ImageVector,
+    val vectorIcon: ImageVector? = null,
+    @DrawableRes val brandDrawable: Int? = null,
     val tone: Int
 )
 
@@ -183,10 +198,10 @@ private data class OfficialLinkItem(
 private fun OfficialLinksSection(onOpenUrl: (String) -> Unit) {
     val links = remember {
         listOf(
-            OfficialLinkItem("官方网站", "flowstrap.app/mobile", MOBILE_WEBSITE_URL, Icons.Rounded.Language, 0),
-            OfficialLinkItem("GitHub 仓库", "Flowstrap-Mobile", MOBILE_GITHUB_URL, Icons.Rounded.Code, 1),
-            OfficialLinkItem("爱发电主页", "afdian.com/a/Yatmt", AFDIAN_URL, Icons.Rounded.Favorite, 2),
-            OfficialLinkItem("官方 QQ 群", "Flowstrap启动器交流群", QQ_GROUP_URL, Icons.Rounded.Forum, 0)
+            OfficialLinkItem("官方网站", "flowstrap.app/mobile", MOBILE_WEBSITE_URL, vectorIcon = Icons.Rounded.Language, tone = 0),
+            OfficialLinkItem("GitHub 仓库", "Flowstrap-Mobile", MOBILE_GITHUB_URL, brandDrawable = R.drawable.ic_brand_github, tone = 1),
+            OfficialLinkItem("爱发电主页", "afdian.com/a/Yatmt", AFDIAN_URL, brandDrawable = R.drawable.ic_brand_afdian, tone = 2),
+            OfficialLinkItem("官方 QQ 群", "Flowstrap启动器交流群", QQ_GROUP_URL, brandDrawable = R.drawable.ic_brand_qq, tone = 0)
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -239,7 +254,19 @@ private fun OfficialLinksSection(onOpenUrl: (String) -> Unit) {
                                     contentColor = badgeFg
                                 ) {
                                     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                                        Icon(item.icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                                        if (item.brandDrawable != null) {
+                                            Icon(
+                                                painter = painterResource(item.brandDrawable),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(21.dp)
+                                            )
+                                        } else if (item.vectorIcon != null) {
+                                            Icon(
+                                                imageVector = item.vectorIcon,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
                                     }
                                 }
                                 Icon(
