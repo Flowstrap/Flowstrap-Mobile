@@ -1,10 +1,12 @@
 package com.flowstrap.mobile.ui.screens
 
+import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -18,8 +20,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +40,7 @@ import com.flowstrap.mobile.ui.components.LocalAdaptiveLayoutTier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
@@ -327,7 +334,42 @@ private fun LicenseCard(onOpenUrl: (String) -> Unit) {
     }
 }
 
-private suspend fun fetchCredits(): List<String>? = withContext(Dispatchers.IO) {
+private data class SupporterCredit(
+    val name: String,
+    val robloxUsername: String? = null,
+    val avatarBitmap: ImageBitmap? = null
+)
+
+private val ALLOWED_SUPPORTER_AVATAR = Regex("^https://flowstrap\\.app/supporters/\\d+\\.(?:png|webp)$")
+
+private fun downloadSupporterAvatar(url: String): ImageBitmap? {
+    if (!ALLOWED_SUPPORTER_AVATAR.matches(url)) return null
+    val conn = (URL(url).openConnection() as? HttpsURLConnection) ?: return null
+    return try {
+        conn.connectTimeout = 5000
+        conn.readTimeout = 8000
+        conn.instanceFollowRedirects = false
+        if (conn.responseCode != 200) return null
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        conn.inputStream.use { input ->
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                if (out.size() + read > 512 * 1024) return null
+                out.write(buf, 0, read)
+            }
+        }
+        val bytes = out.toByteArray()
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+    } catch (_: IOException) {
+        null
+    } finally {
+        conn.disconnect()
+    }
+}
+
+private suspend fun fetchCredits(): List<SupporterCredit>? = withContext(Dispatchers.IO) {
     val connection = URL("https://flowstrap.app/api/supporters").openConnection() as HttpsURLConnection
     try {
         connection.connectTimeout = 5000
@@ -336,7 +378,22 @@ private suspend fun fetchCredits(): List<String>? = withContext(Dispatchers.IO) 
         if (connection.responseCode != 200) throw IOException()
         val data = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         when (data.getString("status")) {
-            "ready" -> data.getJSONArray("names").let { names -> List(names.length()) { names.getString(it) } }
+            "ready" -> {
+                val rich = data.optJSONArray("supporters")
+                if (rich != null) {
+                    List(rich.length()) { index ->
+                        val item = rich.getJSONObject(index)
+                        val name = item.optString("name", "").trim()
+                        val robloxUsername = item.optString("robloxUsername", "").trim().ifEmpty { null }
+                        val avatarUrl = item.optString("avatarUrl", "").trim()
+                        val avatarBitmap = if (avatarUrl.isNotEmpty()) downloadSupporterAvatar(avatarUrl) else null
+                        SupporterCredit(name = name, robloxUsername = robloxUsername, avatarBitmap = avatarBitmap)
+                    }.filter { it.name.isNotEmpty() }
+                } else {
+                    val names = data.getJSONArray("names")
+                    List(names.length()) { SupporterCredit(name = names.getString(it)) }
+                }
+            }
             "unconfigured" -> null
             else -> throw IOException()
         }
@@ -348,14 +405,14 @@ private suspend fun fetchCredits(): List<String>? = withContext(Dispatchers.IO) 
 @Composable
 private fun CreditsScreen(padding: PaddingValues, onOpenAfdian: () -> Unit, onBack: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
-    var names by remember { mutableStateOf(emptyList<String>()) }
+    var supporters by remember { mutableStateOf(emptyList<SupporterCredit>()) }
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     LaunchedEffect(attempt) {
         loading = true
         try {
             val result = fetchCredits()
-            names = result.orEmpty()
+            supporters = result.orEmpty()
             message = when {
                 result == null -> "鸣谢名单尚未开放。"
                 result.isEmpty() -> "目前还没有公开署名。"
@@ -415,18 +472,85 @@ private fun CreditsScreen(padding: PaddingValues, onOpenAfdian: () -> Unit, onBa
                 }
             }
         }
-        items(names) { name ->
+        itemsIndexed(supporters) { index, supporter ->
+            val cardBg: Color
+            val cardFg: Color
+            val badgeBg: Color
+            val badgeFg: Color
+            when (index % 3) {
+                1 -> {
+                    cardBg = MaterialTheme.colorScheme.tertiaryContainer
+                    cardFg = MaterialTheme.colorScheme.onTertiaryContainer
+                    badgeBg = MaterialTheme.colorScheme.tertiary
+                    badgeFg = MaterialTheme.colorScheme.onTertiary
+                }
+                2 -> {
+                    cardBg = MaterialTheme.colorScheme.primaryContainer
+                    cardFg = MaterialTheme.colorScheme.onPrimaryContainer
+                    badgeBg = MaterialTheme.colorScheme.primary
+                    badgeFg = MaterialTheme.colorScheme.onPrimary
+                }
+                else -> {
+                    cardBg = MaterialTheme.colorScheme.secondaryContainer
+                    cardFg = MaterialTheme.colorScheme.onSecondaryContainer
+                    badgeBg = MaterialTheme.colorScheme.secondary
+                    badgeFg = MaterialTheme.colorScheme.onSecondary
+                }
+            }
             Surface(
-                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 16.dp, bottomEnd = 16.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                shape = RoundedCornerShape(topStart = 30.dp, bottomStart = 30.dp, topEnd = 18.dp, bottomEnd = 18.dp),
+                color = cardBg,
+                contentColor = cardFg
             ) {
-                Text(
-                    name,
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    if (supporter.avatarBitmap != null) {
+                        Surface(
+                            modifier = Modifier.size(46.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface
+                        ) {
+                            Image(
+                                bitmap = supporter.avatarBitmap,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp))
+                            )
+                        }
+                    } else {
+                        Surface(
+                            modifier = Modifier.size(42.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            color = badgeBg,
+                            contentColor = badgeFg
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    supporter.name.firstOrNull()?.toString() ?: "F",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            supporter.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (supporter.robloxUsername != null) {
+                            Text(
+                                "@${supporter.robloxUsername}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cardFg.copy(alpha = 0.78f)
+                            )
+                        }
+                    }
+                }
             }
         }
     }
