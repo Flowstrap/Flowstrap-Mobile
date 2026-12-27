@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.3](https://github.com/Flowstrap/Flowstrap-Mobile/compare/v0.1.2...v0.1.3) (2026-12-27)
+
+
+### 新功能
+
+* **about:** 替换为 GitHub/爱发电/QQ 原生平台矢量图标并优化平板双栏平衡 ([8ae26a2](https://github.com/Flowstrap/Flowstrap-Mobile/commit/8ae26a2aac99e37d8bab5c07b9a71c2b8c46ec71))
+* **about:** 重构移动端关于与鸣谢页，接入官网/GitHub/爱发电/QQ 群并统一改为 Flowstrap 社区署名 ([a43a95a](https://github.com/Flowstrap/Flowstrap-Mobile/commit/a43a95a694ab9bd54dedc0bd8b1eceb702707065))
+* add About, launcher updates and Afdian credits to Android ([4ae3116](https://github.com/Flowstrap/Flowstrap-Mobile/commit/4ae3116d46095390379b156bea297e9c9eac6a5e))
+* **overlay:** support non-root Shizuku/ADB and accessibility screenshot with guide ([339f54d](https://github.com/Flowstrap/Flowstrap-Mobile/commit/339f54d088f429fc41da634bdc330b975133541c))
+* **ui:** add responsive horizontal and two-column tablet layouts ([0da733e](https://github.com/Flowstrap/Flowstrap-Mobile/commit/0da733edc61297a52b0c96c97421c25bb68a30a2))
+
+
+### 问题修复
+
+* unify Daily/Release versionCode and improve recent experiences ([da7af3d](https://github.com/Flowstrap/Flowstrap-Mobile/commit/da7af3d0403120ef8842f2e6d6176b56a400b6e5))
+
 ## [0.1.2](https://github.com/Flowstrap/Flowstrap-Mobile/compare/v0.1.1...v0.1.2) (2026-12-26)
 
 
