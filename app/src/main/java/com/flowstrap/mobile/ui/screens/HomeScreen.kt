@@ -36,7 +36,7 @@ import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
@@ -158,7 +158,7 @@ fun HomeScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             FilledTonalButton(
-                                onClick = { viewModel.navigateTo(MainDestination.APPEARANCE) },
+                                onClick = { viewModel.navigateTo(MainDestination.ABOUT) },
                                 shape = RoundedCornerShape(20.dp),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                             ) {
@@ -775,13 +775,13 @@ private fun HeroLaunchCard(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("检查启动器更新") },
+                        text = { Text("关于 Flowstrap") },
                         leadingIcon = {
-                            Icon(Icons.Rounded.SystemUpdate, contentDescription = null)
+                            Icon(Icons.Rounded.Info, contentDescription = null)
                         },
                         onClick = {
                             menuExpanded = false
-                            viewModel.checkForUpdates()
+                            viewModel.navigateTo(MainDestination.ABOUT)
                         }
                     )
                     DropdownMenuItem(

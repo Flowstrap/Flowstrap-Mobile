@@ -42,6 +42,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.Info
+import com.flowstrap.mobile.ui.screens.AboutScreen
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.AdminPanelSettings
@@ -276,7 +279,7 @@ private fun AdaptiveMainShell(
                         NavigationBar(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ) {
-                            MainDestination.entries.forEach { dest ->
+                            MainDestination.entries.filterNot { it == MainDestination.ABOUT }.forEach { dest ->
                                 val selected = state.destination == dest
                                 NavigationBarItem(
                                     selected = selected,
@@ -346,6 +349,7 @@ private fun AdaptiveMainShell(
                                     contentPadding = screenContentPadding,
                                     modifier = Modifier.fillMaxSize()
                                 )
+                                MainDestination.ABOUT -> AboutScreen(state, viewModel, screenContentPadding)
                                 MainDestination.APPEARANCE -> AppearanceScreen(
                                     state = state,
                                     viewModel = viewModel,
@@ -1057,5 +1061,6 @@ private fun destinationIcon(destination: MainDestination, selected: Boolean): Im
         MainDestination.ENGINE -> if (selected) Icons.Rounded.Tune else Icons.Outlined.Tune
         MainDestination.FLAGS -> if (selected) Icons.Rounded.Flag else Icons.Outlined.Flag
         MainDestination.MODS -> if (selected) Icons.Rounded.Extension else Icons.Outlined.Extension
+        MainDestination.ABOUT -> if (selected) Icons.Rounded.Info else Icons.Outlined.Info
         MainDestination.APPEARANCE -> if (selected) Icons.Rounded.Palette else Icons.Outlined.Palette
     }

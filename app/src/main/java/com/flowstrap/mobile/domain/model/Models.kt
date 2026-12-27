@@ -495,5 +495,6 @@ enum class MainDestination(val label: String) {
     ENGINE("引擎"),
     FLAGS("Flags"),
     MODS("Mods"),
-    APPEARANCE("外观")
+    APPEARANCE("外观"),
+    ABOUT("关于")
 }

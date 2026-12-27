@@ -71,6 +71,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.flowstrap.mobile.domain.model.MainDestination
 import com.flowstrap.mobile.domain.model.AppUpdateChannel
 import com.flowstrap.mobile.domain.model.ContrastPreference
 import com.flowstrap.mobile.domain.model.DarkModePreference
@@ -137,7 +138,6 @@ fun AppearanceScreen(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        UpdatesSection(state = state, viewModel = viewModel)
                         DeviceAndPermissionsSection(state = state, viewModel = viewModel)
                         BackupAndDebugSection(
                             state = state,
@@ -159,10 +159,6 @@ fun AppearanceScreen(
                 )
             }
 
-            item(key = "updates_section") {
-                UpdatesSection(state = state, viewModel = viewModel)
-            }
-
             item(key = "device_permissions") {
                 DeviceAndPermissionsSection(state = state, viewModel = viewModel)
             }
@@ -176,6 +172,16 @@ fun AppearanceScreen(
                     demoExpanded = demoExpanded,
                     onToggleDemoExpanded = { demoExpanded = !demoExpanded }
                 )
+            }
+        }
+        item(key = "about") {
+            FilledTonalButton(
+                onClick = { viewModel.navigateTo(MainDestination.ABOUT) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.Info, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("关于 Flowstrap 和版本更新")
             }
         }
     }
@@ -655,7 +661,7 @@ private fun MonetColorSection(
 }
 
 @Composable
-private fun UpdatesSection(
+internal fun UpdatesSection(
     state: FlowstrapUiState,
     viewModel: FlowstrapViewModel
 ) {
