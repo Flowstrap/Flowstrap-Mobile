@@ -282,6 +282,25 @@ internal fun buildWriteSettingsScript(
         """.trimIndent()
     }
 
+    val oemCheck = """
+        miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
+        if [ -n "${'$'}miui_ver" ]; then
+            smart_fps=`settings get system is_smart_fps 2>/dev/null || true`
+            miui_hz=`settings get secure miui_refresh_rate 2>/dev/null || true`
+            if [ "${'$'}smart_fps" = '1' ] || [ "${'$'}miui_hz" = '60' ]; then
+                oem_hint='miui60'
+            fi
+        else
+            vivo_ver=`getprop ro.vivo.os.version 2>/dev/null || true`
+            if [ -z "${'$'}vivo_ver" ]; then
+                vivo_ver=`getprop ro.vivo.os.build.display.id 2>/dev/null || true`
+            fi
+            if [ -n "${'$'}vivo_ver" ]; then
+                oem_hint='vivo_origin'
+            fi
+        fi
+    """.trimIndent()
+
     val capBlock = if (root) {
         when (effectiveCap) {
             1 -> {
@@ -290,14 +309,7 @@ internal fun buildWriteSettingsScript(
                 setprop $CAP_PERSIST_ENABLED false 2>/dev/null || true
                 cmd game reset '$pkg' 2>/dev/null || true
                 cmd game mode performance '$pkg' 2>/dev/null || true
-                miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
-                if [ -n "${'$'}miui_ver" ]; then
-                    smart_fps=`settings get system is_smart_fps 2>/dev/null || true`
-                    miui_hz=`settings get secure miui_refresh_rate 2>/dev/null || true`
-                    if [ "${'$'}smart_fps" = '1' ] || [ "${'$'}miui_hz" = '60' ]; then
-                        oem_hint='miui60'
-                    fi
-                fi
+                $oemCheck
                 """.trimIndent()
             }
             0 -> {
@@ -310,16 +322,6 @@ internal fun buildWriteSettingsScript(
             else -> ""
         }
     } else {
-        val miuiCheck = """
-            miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
-            if [ -n "${'$'}miui_ver" ]; then
-                smart_fps=`settings get system is_smart_fps 2>/dev/null || true`
-                miui_hz=`settings get secure miui_refresh_rate 2>/dev/null || true`
-                if [ "${'$'}smart_fps" = '1' ] || [ "${'$'}miui_hz" = '60' ]; then
-                    oem_hint='miui60'
-                fi
-            fi
-        """.trimIndent()
         when {
             fpsCap in 1..360 -> {
                 val unlockProps = if (effectiveCap == 1) {
@@ -349,7 +351,7 @@ internal fun buildWriteSettingsScript(
                 else
                     $fallbackBlock
                 fi
-                ${if (effectiveCap == 1) miuiCheck else ""}
+                ${if (effectiveCap == 1) oemCheck else ""}
                 """.trimIndent()
             }
             fpsCap == EngineConfig.UNLIMITED_FPS || (fpsCap == 0 && effectiveCap == 1) -> {
@@ -365,7 +367,7 @@ internal fun buildWriteSettingsScript(
                 else
                     fps_status='shell:limited'
                 fi
-                $miuiCheck
+                $oemCheck
                 """.trimIndent()
             }
             effectiveCap == 0 -> {

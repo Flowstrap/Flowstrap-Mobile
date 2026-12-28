@@ -48,6 +48,7 @@ import com.flowstrap.mobile.domain.model.SoundPreset
 import com.flowstrap.mobile.domain.model.TextureQuality
 import com.flowstrap.mobile.domain.model.ThemeConfig
 import com.flowstrap.mobile.domain.model.ThemeSeedMode
+import com.flowstrap.mobile.domain.model.formatFpsCapLabel
 import com.flowstrap.mobile.ui.theme.TimePalette
 import com.flowstrap.mobile.ui.theme.TimePeriod
 import com.flowstrap.mobile.ui.theme.TimeSeedColor
@@ -536,7 +537,7 @@ class FlowstrapViewModel(
             }
             state.copy(engineDraft = next, profilesDraft = updatedProfiles)
         }
-        if (next.fpsCap > 0 && _uiState.value.helperStatus.isNonRootShizuku) {
+        if (next.fpsCap > 0 && !_uiState.value.helperStatus.canPatchAppData) {
             notifyNonRootShizukuFpsLimitation()
         }
     }
@@ -554,14 +555,18 @@ class FlowstrapViewModel(
 
     fun notifyNonRootShizukuFpsLimitation() {
         val state = _uiState.value
-        if (state.helperStatus.isNonRootShizuku) {
-            val msg = if (state.modRepackState.experimentalFpsUnlockEnabled) {
+        if (state.helperStatus.canPatchAppData) return
+        val repack = state.modRepackState
+        val targetFps = state.engineDraft.fpsCap
+        val msg = when {
+            repack.needsRepackForFps(targetFps) ->
+                "当前重打包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，请到 Mods 页重新打包生效"
+            repack.experimentalFpsUnlockEnabled ->
                 "已开启重打包解锁，改完后请到 Mods 页重新打包生效"
-            } else {
+            else ->
                 "免 Root 修改游戏内 FPS 需到 Mods 页开启重打包解锁，或改用 Root"
-            }
-            postSnackbar(msg)
         }
+        postSnackbar(msg)
     }
 
     // --- FastFlags ---

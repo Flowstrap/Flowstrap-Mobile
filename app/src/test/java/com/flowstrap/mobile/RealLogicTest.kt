@@ -1256,6 +1256,69 @@ class RealLogicTest {
         )
         assertEquals("/sdcard/Pictures/Flowstrap/Flowstrap_20261227_043000.png", result)
     }
+
+    @Test
+    fun repackFpsStalenessOriginOsDetectionAndRemovedAllowlistNotes() {
+        val staleRepack = com.flowstrap.mobile.domain.model.ModRepackState(
+            installedUsesFlowstrapSignature = true,
+            experimentalFpsUnlockEnabled = true,
+            bakedFpsCap = 120
+        )
+        assertFalse(staleRepack.needsRepackForFps(120))
+        assertFalse(staleRepack.needsRepackForFps(0))
+        assertTrue(staleRepack.needsRepackForFps(144))
+        assertTrue(staleRepack.needsRepackForFps(com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS))
+        assertFalse(staleRepack.copy(bakedFpsCap = null).needsRepackForFps(144))
+        assertFalse(staleRepack.copy(installedUsesFlowstrapSignature = false).needsRepackForFps(144))
+
+        assertEquals("默认", com.flowstrap.mobile.domain.model.formatFpsCapLabel(0))
+        assertEquals("144 FPS", com.flowstrap.mobile.domain.model.formatFpsCapLabel(144))
+        assertEquals(
+            "无限制",
+            com.flowstrap.mobile.domain.model.formatFpsCapLabel(com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS)
+        )
+
+        assertTrue(com.flowstrap.mobile.domain.isVivoOrIqooDevice("vivo", "iQOO"))
+        assertTrue(com.flowstrap.mobile.domain.isVivoOrIqooDevice("vivo", "vivo"))
+        assertFalse(com.flowstrap.mobile.domain.isVivoOrIqooDevice("Xiaomi", "Redmi"))
+        assertEquals(144, com.flowstrap.mobile.domain.resolveMaxDisplayHz(listOf(60f, 90f, 120f, 143.9f)))
+        assertEquals(null, com.flowstrap.mobile.domain.resolveMaxDisplayHz(emptyList()))
+
+        val fpsFlag = com.flowstrap.mobile.domain.ClientSettings.validate(
+            com.flowstrap.mobile.domain.model.FastFlagEntry(
+                key = "DFIntTaskSchedulerTargetFps",
+                value = "240",
+                category = com.flowstrap.mobile.domain.model.FlagCategory.RENDER,
+                allowlisted = true
+            )
+        )
+        assertFalse(fpsFlag.allowlisted)
+        assertTrue(fpsFlag.note.contains("已移出 Roblox 允许列表"))
+
+        val rootScript = buildWriteSettingsScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            byteSize = 64,
+            cap = 1,
+            user = 0,
+            root = true,
+            fpsCap = 144
+        )
+        assertTrue(rootScript.contains("ro.vivo.os.version"))
+        assertTrue(rootScript.contains("ro.vivo.os.build.display.id"))
+        assertTrue(rootScript.contains("oem_hint='vivo_origin'"))
+        assertTrue(rootScript.contains("oem_hint='miui60'"))
+
+        val shellScript = buildWriteSettingsScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            byteSize = 64,
+            cap = 1,
+            user = 0,
+            root = false,
+            fpsCap = 144
+        )
+        assertTrue(shellScript.contains("oem_hint='vivo_origin'"))
+        assertTrue(shellScript.contains("oem_hint='miui60'"))
+    }
 }
 
 

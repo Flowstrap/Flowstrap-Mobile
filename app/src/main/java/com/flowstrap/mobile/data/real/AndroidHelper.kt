@@ -344,7 +344,11 @@ internal class AndroidHelper(
             fpsStatus == "shell:reset" -> "，已恢复系统默认帧率"
             else -> ""
         }
-        val oemNote = if (oemHint == "miui60") "，检测到 HyperOS 60Hz 限制" else ""
+        val oemNote = when (oemHint) {
+            "miui60" -> "，检测到 HyperOS 60Hz 限制"
+            "vivo_origin" -> "，检测到 OriginOS，请确认系统高刷与游戏魔盒设置"
+            else -> ""
+        }
         journal.log("已同步 $targetInfo$readNote$fpsNote$oemNote" + if (cap >= 0) "，限帧解锁=${cap == 1}" else "")
         val statusCode = if (!appReadable && !state.value.canPatchAppData) "unreadable" else fpsStatus
         return@withLock if (oemHint.isNotBlank()) "$statusCode|$oemHint" else statusCode

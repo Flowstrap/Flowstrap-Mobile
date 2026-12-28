@@ -1,5 +1,9 @@
 package com.flowstrap.mobile.ui.screens
 
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.Build
+import android.view.Display
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -41,12 +45,15 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.flowstrap.mobile.domain.isVivoOrIqooDevice
 import com.flowstrap.mobile.domain.model.EngineConfig
 import com.flowstrap.mobile.domain.model.EnginePreset
 import com.flowstrap.mobile.domain.model.GraphicsApi
@@ -54,6 +61,8 @@ import com.flowstrap.mobile.domain.model.LightingTechnology
 import com.flowstrap.mobile.domain.model.MsaaLevel
 import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.TextureQuality
+import com.flowstrap.mobile.domain.model.formatFpsCapLabel
+import com.flowstrap.mobile.domain.resolveMaxDisplayHz
 import com.flowstrap.mobile.ui.ActiveSheet
 import com.flowstrap.mobile.ui.FlowstrapUiState
 import com.flowstrap.mobile.domain.model.MainDestination
@@ -296,6 +305,20 @@ private fun FrameRateSection(
     fpsPresets: List<Pair<Int, String>>,
     viewModel: FlowstrapViewModel
 ) {
+    val context = LocalContext.current
+    val maxDisplayHz = remember(context) {
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+        val display = dm?.getDisplay(Display.DEFAULT_DISPLAY)
+        if (Build.VERSION.SDK_INT >= 23 && display != null) {
+            resolveMaxDisplayHz(display.supportedModes.map { it.refreshRate })
+        } else null
+    }
+    val isOriginOs = remember { isVivoOrIqooDevice(Build.MANUFACTURER, Build.BRAND) }
+    val repack = state.modRepackState
+    val needsRepack = repack.needsRepackForFps(engine.fpsCap)
+    val exceedsPanelHz = maxDisplayHz != null &&
+        (engine.fpsCap > maxDisplayHz || engine.fpsCap == EngineConfig.UNLIMITED_FPS)
+
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -321,21 +344,33 @@ private fun FrameRateSection(
                     )
                     Text(
                         text = when {
-                            state.modRepackState.experimentalFpsUnlockEnabled -> "重打包解锁已开启，改完重新打包"
+                            needsRepack -> "已打包 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，重新打包后更新"
+                            repack.experimentalFpsUnlockEnabled -> "重打包解锁已开启，改完重新打包"
                             state.helperStatus.canPatchAppData ->
                                 if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) "实际数值 9999 FPS" else "默认跟随系统"
                             else -> "免 Root 可在 Mods 页开启重打包解锁"
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (needsRepack) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
+                    if (maxDisplayHz != null) {
+                        Text(
+                            text = if (exceedsPanelHz) {
+                                "当前屏幕最高 ${maxDisplayHz}Hz，实际显示帧率不会超过屏幕上限"
+                            } else {
+                                "当前屏幕最高 ${maxDisplayHz}Hz"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 Text(
-                    text = when (engine.fpsCap) {
-                        0 -> "默认"
-                        EngineConfig.UNLIMITED_FPS -> "无限制"
-                        else -> "${engine.fpsCap} FPS"
-                    },
+                    text = formatFpsCapLabel(engine.fpsCap),
                     maxLines = 1,
                     softWrap = false,
                     style = MaterialTheme.typography.headlineMedium.copy(
@@ -390,15 +425,48 @@ private fun FrameRateSection(
                 }
             }
 
-            if (!state.helperStatus.canPatchAppData && !state.modRepackState.experimentalFpsUnlockEnabled) {
+            if (needsRepack) {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "如何解除游戏内帧率限制",
-                    subtitle = "免 Root 也能在 Mods 页开启实验性重打包解锁（有高封号风险），或使用 Root 直接修改 FramerateCap。",
+                    title = "需重新打包才会生效",
+                    subtitle = "当前重打包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，改到 ${formatFpsCapLabel(engine.fpsCap)} 后请到 Mods 页重新打包安装。",
                     actionLabel = "去 Mods 页",
                     onAction = { viewModel.navigateTo(MainDestination.MODS) },
                     subtitleMaxLines = 4
                 )
+            } else if (!state.helperStatus.canPatchAppData && !repack.experimentalFpsUnlockEnabled) {
+                PrivilegeBanner(
+                    mode = state.helperStatus.mode,
+                    title = "如何解除游戏内帧率限制",
+                    subtitle = "免 Root 可在 Mods 页开启实验性重打包解锁（有高封号风险），或使用 Root 直接写入 FramerateCap。新版 Roblox 已忽略手动添加的帧率 Flag。",
+                    actionLabel = "去 Mods 页",
+                    onAction = { viewModel.navigateTo(MainDestination.MODS) },
+                    subtitleMaxLines = 4
+                )
+            }
+
+            if (isOriginOs && (engine.fpsCap > 60 || engine.fpsCap == EngineConfig.UNLIMITED_FPS)) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "OriginOS 高刷说明",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "未在白名单的应用常被系统锁在 120Hz 或 60Hz，请在系统设置开启高刷应用列表与 Monster 模式。游戏魔盒超帧属于插帧，会增加输入延迟。",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
             }
 
             HorizontalDivider(

@@ -59,10 +59,12 @@ internal class AndroidFlags(
                         if (repackFpsOn) "，已开启重打包解锁，重新打包后生效" else "，改游戏内 FPS 请在 Mods 页开启重打包或用 Root"
                     else -> ""
                 }
-                val miuiHint = if (oemHint == "miui60" && engineConfig.fpsCap > 60) {
-                    "，请在系统高刷新率设置里开启 Roblox 高刷"
-                } else ""
-                "已同步至${target.shortName}$fpsHint$miuiHint$hint"
+                val oemMsg = when {
+                    oemHint == "miui60" && engineConfig.fpsCap > 60 -> "，请在系统高刷新率设置里开启 Roblox 高刷"
+                    oemHint == "vivo_origin" && engineConfig.fpsCap > 60 -> "，请在 OriginOS 高刷列表与 Monster 模式中放行 Roblox"
+                    else -> ""
+                }
+                "已同步至${target.shortName}$fpsHint$oemMsg$hint"
             }
         }
         journal.log(result.message, if (result.success) "INFO" else "ERROR")

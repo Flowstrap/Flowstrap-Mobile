@@ -106,6 +106,11 @@ object ClientSettings {
         "DFIntDebugFRMQualityLevelOverride", "FIntFRMMaxGrassDistance", "FIntFRMMinGrassDistance",
         "FFlagDebugGraphicsPreferVulkan", "FFlagDebugGraphicsPreferOpenGL", "FIntGrassMovementReducedMotionFactor"
     )
+    private val removedFpsAllowlistKeys = setOf(
+        "dfinttaskschedulertargetfps",
+        "fflagenableandroidvsync",
+        "fflagtaskschedulerlimittargetfpsto2402"
+    )
     private val keyPattern = Regex("[A-Za-z][A-Za-z0-9_]{0,159}")
     const val MAX_BYTES = 256 * 1024
     fun allowed(key: String) = key in allowed
@@ -119,7 +124,13 @@ object ClientSettings {
         if (key.startsWith("FInt") || key.startsWith("DFInt") || key.startsWith("SFInt")) {
             require(value.toLongOrNull() != null) { "$key 需要整数" }
         }
-        return entry.copy(allowlisted = allowed(key), note = if (allowed(key)) "Allowlist 允许项" else "不在允许列表中，客户端可能忽略")
+        val isAllowed = allowed(key)
+        val note = when {
+            isAllowed -> "Allowlist 允许项"
+            key.lowercase() in removedFpsAllowlistKeys -> "已移出 Roblox 允许列表，单独添加无效，请改用 Root 或重打包解锁"
+            else -> "不在允许列表中，客户端可能忽略"
+        }
+        return entry.copy(allowlisted = isAllowed, note = note)
     }
 
     private fun JsonObjectBuilder.putTypedFlag(key: String, rawValue: String) {

@@ -127,7 +127,8 @@ data class ModRepackState(
     val stagedSplitCount: Int = 0,
     val stagedVersionName: String? = null,
     val experimentalFpsUnlockEnabled: Boolean = false,
-    val preferredInstallerName: String? = null
+    val preferredInstallerName: String? = null,
+    val bakedFpsCap: Int? = null
 ) {
     val isBusy: Boolean
         get() = stage in setOf(
@@ -137,6 +138,19 @@ data class ModRepackState(
             ModRepackStage.UNINSTALLING,
             ModRepackStage.INSTALLING
         )
+
+    fun needsRepackForFps(targetFpsCap: Int): Boolean =
+        experimentalFpsUnlockEnabled &&
+            installedUsesFlowstrapSignature &&
+            bakedFpsCap != null &&
+            targetFpsCap > 0 &&
+            bakedFpsCap != targetFpsCap
+}
+
+fun formatFpsCapLabel(fps: Int): String = when (fps) {
+    0 -> "默认"
+    EngineConfig.UNLIMITED_FPS -> "无限制"
+    else -> "$fps FPS"
 }
 
 enum class EnginePreset(

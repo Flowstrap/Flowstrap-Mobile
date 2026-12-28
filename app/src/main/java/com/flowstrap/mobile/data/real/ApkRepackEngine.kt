@@ -62,12 +62,21 @@ internal class ApkRepackEngine(
         val versionName: String,
         val isRestore: Boolean,
         val assetCount: Int,
-        val apkFiles: List<String>
+        val apkFiles: List<String>,
+        val bakedFpsCap: Int? = null
+    )
+
+    @Serializable
+    private data class InstalledRepackMeta(
+        val packageName: String,
+        val versionCode: Long,
+        val bakedFpsCap: Int? = null
     )
 
     private val signer = LocalApkSigner(File(context.filesDir, "signing"))
     private val backupRoot = File(context.filesDir, "repack-backup").apply { mkdirs() }
     private val stagedRoot = File(context.filesDir, "repack-staged").apply { mkdirs() }
+    private val installedMetaRoot = File(context.filesDir, "repack-meta").apply { mkdirs() }
     private val buildRoot = File(context.cacheDir, "repack-work").apply { mkdirs() }
 
     private val _state = MutableStateFlow(ModRepackState())
@@ -80,6 +89,28 @@ internal class ApkRepackEngine(
 
     private fun backupDir(target: RobloxTarget) = File(backupRoot, target.packageName)
     private fun stagedDir(target: RobloxTarget) = File(stagedRoot, target.packageName)
+    private fun installedMetaFile(target: RobloxTarget) = File(installedMetaRoot, "${target.packageName}.json")
+
+    private fun readInstalledMeta(target: RobloxTarget): InstalledRepackMeta? {
+        val file = installedMetaFile(target)
+        if (!file.isFile) return null
+        return runCatching {
+            val meta = prettyJson.decodeFromString<InstalledRepackMeta>(file.readText())
+            meta.takeIf { it.packageName == target.packageName }
+        }.getOrNull()
+    }
+
+    private fun saveInstalledMeta(target: RobloxTarget, versionCode: Long, bakedFpsCap: Int?) {
+        val file = installedMetaFile(target)
+        val tmp = File(installedMetaRoot, ".tmp-${target.packageName}.json")
+        runCatching {
+            tmp.writeText(prettyJson.encodeToString(InstalledRepackMeta(target.packageName, versionCode, bakedFpsCap)))
+            if (!tmp.renameTo(file)) {
+                file.writeText(tmp.readText())
+                tmp.delete()
+            }
+        }.onFailure { tmp.delete() }
+    }
 
     @Suppress("DEPRECATION")
     private fun getInstalledInfo(pkg: String): PackageInfo? = runCatching {
@@ -142,6 +173,7 @@ internal class ApkRepackEngine(
             val installedUpdated = installed != null &&
                 (externalHandoffBaseUpdateTime < 0L || installed.lastUpdateTime > externalHandoffBaseUpdateTime)
             if (!staged.isRestore && usesFlowstrap && installedUpdated) {
+                saveInstalledMeta(target, staged.versionCode, staged.bakedFpsCap)
                 stagedDir(target).deleteRecursively()
                 externalHandoffTarget = null
                 externalHandoffBaseUpdateTime = -1L
@@ -157,10 +189,12 @@ internal class ApkRepackEngine(
                     installedUsesFlowstrapSignature = true,
                     hasStagedInstall = false,
                     experimentalFpsUnlockEnabled = experimentalFpsUnlock,
-                    preferredInstallerName = preferredInstaller?.label
+                    preferredInstallerName = preferredInstaller?.label,
+                    bakedFpsCap = staged.bakedFpsCap
                 ).also { _state.value = it }
             }
             if (staged.isRestore && installed != null && !usesFlowstrap) {
+                installedMetaFile(target).delete()
                 stagedDir(target).deleteRecursively()
                 externalHandoffTarget = null
                 externalHandoffBaseUpdateTime = -1L
@@ -176,9 +210,17 @@ internal class ApkRepackEngine(
                     installedUsesFlowstrapSignature = false,
                     hasStagedInstall = false,
                     experimentalFpsUnlockEnabled = experimentalFpsUnlock,
-                    preferredInstallerName = preferredInstaller?.label
+                    preferredInstallerName = preferredInstaller?.label,
+                    bakedFpsCap = null
                 ).also { _state.value = it }
             }
+        }
+
+        val installedBakedFps = if (usesFlowstrap) {
+            readInstalledMeta(target)?.bakedFpsCap
+        } else {
+            installedMetaFile(target).delete()
+            null
         }
 
         val nextStage = when {
@@ -216,7 +258,8 @@ internal class ApkRepackEngine(
             stagedSplitCount = (staged?.apkFiles?.size ?: backup?.apkFiles?.size ?: 0),
             stagedVersionName = staged?.versionName ?: backup?.versionName,
             experimentalFpsUnlockEnabled = experimentalFpsUnlock,
-            preferredInstallerName = preferredInstaller?.label
+            preferredInstallerName = preferredInstaller?.label,
+            bakedFpsCap = installedBakedFps
         ).also { _state.value = it }
     }
 
@@ -224,7 +267,15 @@ internal class ApkRepackEngine(
         if (event.targetPackage != null && event.targetPackage != target.packageName) return
         val ok = event.status == PackageInstaller.STATUS_SUCCESS
         if (ok) {
-            val wasRestore = readStagedManifest(target)?.isRestore == true
+            val staged = readStagedManifest(target)
+            val wasRestore = staged?.isRestore == true
+            if (staged != null) {
+                if (wasRestore) {
+                    installedMetaFile(target).delete()
+                } else {
+                    saveInstalledMeta(target, staged.versionCode, staged.bakedFpsCap)
+                }
+            }
             stagedDir(target).deleteRecursively()
             if (!wasRestore && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 runCatching {
@@ -486,7 +537,8 @@ internal class ApkRepackEngine(
                 versionName = backup.versionName,
                 isRestore = false,
                 assetCount = patchedCount,
-                apkFiles = backup.apkFiles
+                apkFiles = backup.apkFiles,
+                bakedFpsCap = if (experimentalFpsUnlock) targetFps else null
             )
             File(stagedTmp, "staged.json").writeText(prettyJson.encodeToString(manifest))
 

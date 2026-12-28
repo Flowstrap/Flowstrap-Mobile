@@ -87,6 +87,7 @@ import com.flowstrap.mobile.domain.model.ModRepackStage
 import com.flowstrap.mobile.domain.model.ModRepackState
 import com.flowstrap.mobile.domain.model.RepackUninstallMode
 import com.flowstrap.mobile.domain.model.SoundPreset
+import com.flowstrap.mobile.domain.model.formatFpsCapLabel
 import com.flowstrap.mobile.ui.ActiveSheet
 import com.flowstrap.mobile.ui.FlowstrapUiState
 import com.flowstrap.mobile.ui.FlowstrapViewModel
@@ -1271,6 +1272,10 @@ private fun NonRootRepackCard(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
+    val targetFps = state.engineDraft.fpsCap
+    val fpsLabel = if (targetFps == 0) "未设置" else formatFpsCapLabel(targetFps)
+    val needsFpsRepack = repack.needsRepackForFps(targetFps)
+
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1303,6 +1308,21 @@ private fun NonRootRepackCard(
                             containerColor = sigContainer,
                             contentColor = sigContent
                         )
+                        if (repack.installedUsesFlowstrapSignature && repack.bakedFpsCap != null) {
+                            StatusPill(
+                                text = "已打包 ${formatFpsCapLabel(repack.bakedFpsCap)}",
+                                containerColor = if (needsFpsRepack) {
+                                    MaterialTheme.colorScheme.tertiaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                },
+                                contentColor = if (needsFpsRepack) {
+                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
                         if (repack.hasPristineBackup) {
                             StatusPill(
                                 text = String.format(Locale.US, "备份 %.0f MB", backupSizeMb),
@@ -1322,13 +1342,6 @@ private fun NonRootRepackCard(
                 TextButton(onClick = onOpenHelper) {
                     Text("配置 Root")
                 }
-            }
-
-            val targetFps = state.engineDraft.fpsCap
-            val fpsLabel = when (targetFps) {
-                0 -> "未设置"
-                com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "9999（无限制）"
-                else -> "$targetFps FPS"
             }
 
             Text(
@@ -1378,10 +1391,13 @@ private fun NonRootRepackCard(
                                 )
                             }
                             Text(
-                                text = if (targetFps > 0) {
-                                    "打包时注入 DEX 与清单，启动后改写 FramerateCap（当前目标 $fpsLabel）"
-                                } else {
-                                    "打包时注入 DEX 与清单，需先在「引擎」页设置大于 0 的目标帧率"
+                                text = when {
+                                    needsFpsRepack ->
+                                        "已安装版本固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，点击「打包并安装」更新为 $fpsLabel"
+                                    targetFps > 0 ->
+                                        "打包时注入 DEX 与清单，启动后改写 FramerateCap（当前目标 $fpsLabel）"
+                                    else ->
+                                        "打包时注入 DEX 与清单，需先在「引擎」页设置大于 0 的目标帧率"
                                 },
                                 style = MaterialTheme.typography.bodySmall
                             )
