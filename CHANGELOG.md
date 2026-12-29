@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.4](https://github.com/Flowstrap/Flowstrap-Mobile/compare/v0.1.3...v0.1.4) (2026-12-29)
+
+
+### 新功能
+
+* **about:** 鸣谢名单支持展示发电支持者的 Roblox 虚拟形象头像与用户名 ([2aec956](https://github.com/Flowstrap/Flowstrap-Mobile/commit/2aec956e4c29da4be5ccc9251aa2849369eeaa58))
+* **diagnostics:** add FPS and display refresh rate diagnostic monitor and report export ([2ae7878](https://github.com/Flowstrap/Flowstrap-Mobile/commit/2ae7878b0bcfd6fc9eec6ba8742adc42ffca21d0))
+* **originos:** add foreground-only vivo RMS private-FPS voting and fix diagnostic truncation ([9e03f75](https://github.com/Flowstrap/Flowstrap-Mobile/commit/9e03f7582cabd8530648309894d00b1fa86b9e9f))
+
+
+### 问题修复
+
+* **fps:** track baked repack FPS cap and clarify panel/OriginOS/Allowlist limits ([c69330b](https://github.com/Flowstrap/Flowstrap-Mobile/commit/c69330b72f7679def770d7f7ca86bcd1e40e0060))
+
 ## [0.1.3](https://github.com/Flowstrap/Flowstrap-Mobile/compare/v0.1.2...v0.1.3) (2026-12-27)
 
 
