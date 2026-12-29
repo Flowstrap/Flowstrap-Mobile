@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import com.flowstrap.mobile.data.real.AndroidHelper
 import com.flowstrap.mobile.data.real.LaunchJournal
 import com.flowstrap.mobile.data.real.Preferences
 import com.flowstrap.mobile.domain.bridge.OverlayBridge
@@ -22,6 +23,7 @@ import java.util.concurrent.atomic.AtomicLong
 internal class AndroidOverlay(
     private val context: Context,
     private val prefs: Preferences,
+    private val helper: AndroidHelper,
     private val journal: LaunchJournal
 ) : OverlayBridge {
     private val noticeSeq = AtomicLong(1L)
@@ -118,6 +120,34 @@ internal class AndroidOverlay(
             )
         }
         return OpResult(true, if (locked) "已开启防误触锁定" else "已解除防误触锁定")
+    }
+
+    override suspend fun setRobloxBuiltInPerfStats(enabled: Boolean): OpResult {
+        prefs.update { it.copy(overlay = it.overlay.copy(robloxBuiltInPerfStats = enabled)) }
+        val target = prefs.current.target
+        if (!helper.status.value.canPatchAppData) {
+            val hint = if (enabled) {
+                "已开启，需 Root 同步，或在 Mods 开启重打包解锁后重新打包生效"
+            } else {
+                "已关闭（若曾在游戏内开启，可在 Roblox 设置中关闭）"
+            }
+            journal.log("Roblox 自带性能统计：$hint")
+            return OpResult(true, hint)
+        }
+        val raw = helper.setRobloxPerfStats(target, enabled)
+        val message = when {
+            raw.startsWith("ok:") && raw.contains("running=1") ->
+                if (enabled) "已开启 Roblox 自带性能统计，重启游戏后生效" else "已关闭 Roblox 自带性能统计，重启游戏后生效"
+            raw.startsWith("ok:") ->
+                if (enabled) "已开启 Roblox 自带性能统计，下次进入游戏生效" else "已关闭 Roblox 自带性能统计"
+            raw == "missing:xml" ->
+                "已保存，请先打开一次 ${target.shortName} 生成配置后再试"
+            else ->
+                "写入失败：${raw.removePrefix("error:").ifBlank { "无法修改 Roblox 配置" }}"
+        }
+        val ok = raw.startsWith("ok:") || raw == "missing:xml"
+        journal.log(message, if (ok) "INFO" else "ERROR")
+        return OpResult(ok, message)
     }
 
     override fun postNotice(title: String, subtitle: String, badge: String, isAlert: Boolean) {

@@ -41,8 +41,9 @@ internal class AndroidFlags(
                     syncPrefs.getBoolean("unlocked", false) -> 0
                     else -> -1 // Do not change an unrelated, pre-existing system setting on a plain Flags save.
                 }
+                val perfStatsFlag = if (prefs.current.overlay.robloxBuiltInPerfStats) 1 else -1
                 val syncResult = try {
-                    helper.sync(target, bytes, cap, fpsCap = engineConfig.fpsCap).also {
+                    helper.sync(target, bytes, cap, fpsCap = engineConfig.fpsCap, perfStats = perfStatsFlag).also {
                         syncPrefs.edit().putBoolean("unlocked", unlock).apply()
                     }
                 } catch (e: Exception) { error("已保存到本机，同步失败：${e.message ?: target.displayName}") }

@@ -94,11 +94,13 @@ internal fun buildWriteSettingsScript(
     cap: Int,
     user: Int,
     root: Boolean,
-    fpsCap: Int = 0
+    fpsCap: Int = 0,
+    perfStats: Int = -1
 ): String {
     require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999 && cap in -1..1)
     require(byteSize in 2..ClientSettings.MAX_BYTES)
     require(EngineConfig.isValidFpsCap(fpsCap))
+    require(perfStats in -1..1)
 
     val primaryBase = if (root) "/data/user/$user/$pkg" else "/storage/emulated/$user/Android/data/$pkg"
     val fallbackBase = if (root && user == 0) "/data/data/$pkg" else ""
@@ -235,6 +237,44 @@ internal fun buildWriteSettingsScript(
                     fi
                     if [ $fpsCap -gt 0 ] && [ "${'$'}found_xml" -eq 0 ]; then
                         fps_status='xml:missing'
+                    fi
+                    if [ $perfStats -ge 0 ]; then
+                        perf_bool='false'
+                        [ $perfStats -eq 1 ] && perf_bool='true'
+                        for candidate in "${'$'}base/files/appData/GlobalBasicSettings_13.xml" "${'$'}base/files/GlobalBasicSettings_13.xml"; do
+                            if [ -f "${'$'}candidate" ] && [ ! -L "${'$'}candidate" ]; then
+                                perf_dir=`dirname "${'$'}candidate"`
+                                perf_tmp=`mktemp "${'$'}perf_dir/.flowstrap_perf.XXXXXX"`
+                                if grep -q 'name="PerformanceStatsVisible"' "${'$'}candidate" 2>/dev/null || grep -q "name='PerformanceStatsVisible'" "${'$'}candidate" 2>/dev/null; then
+                                    sed 's|<bool[ 	][ 	]*name="PerformanceStatsVisible">[^<]*</bool>|<bool name="PerformanceStatsVisible">'"${'$'}perf_bool"'</bool>|g; s|<bool[ 	][ 	]*name='\''PerformanceStatsVisible'\''>[^<]*</bool>|<bool name="PerformanceStatsVisible">'"${'$'}perf_bool"'</bool>|g' "${'$'}candidate" > "${'$'}perf_tmp"
+                                else
+                                    inserted=0
+                                    in_ugs=0
+                                    while IFS= read -r line || [ -n "${'$'}line" ]; do
+                                        printf '%s\n' "${'$'}line"
+                                        case "${'$'}line" in
+                                            *'class="UserGameSettings"'*|*"class='UserGameSettings'"*) in_ugs=1 ;;
+                                        esac
+                                        if [ "${'$'}in_ugs" -eq 1 ] && [ "${'$'}inserted" -eq 0 ]; then
+                                            case "${'$'}line" in
+                                                *'<Properties>'*)
+                                                    printf '\t\t\t<bool name="PerformanceStatsVisible">%s</bool>\n' "${'$'}perf_bool"
+                                                    inserted=1
+                                                    ;;
+                                            esac
+                                        fi
+                                    done < "${'$'}candidate" > "${'$'}perf_tmp"
+                                fi
+                                if [ -s "${'$'}perf_tmp" ] && grep -q "<bool name=\"PerformanceStatsVisible\">${'$'}perf_bool</bool>" "${'$'}perf_tmp" 2>/dev/null; then
+                                    chown "${'$'}owner:${'$'}owner" "${'$'}perf_tmp" 2>/dev/null || true
+                                    chmod 600 "${'$'}perf_tmp" 2>/dev/null || true
+                                    mv -f "${'$'}perf_tmp" "${'$'}candidate"
+                                    restorecon "${'$'}candidate" 2>/dev/null || true
+                                else
+                                    rm -f "${'$'}perf_tmp" 2>/dev/null || true
+                                fi
+                            fi
+                        done
                     fi
                     ;;
             esac
@@ -427,9 +467,10 @@ internal fun writeSettings(
     rootFs: Boolean,
     useSu: Boolean = rootFs,
     fpsCap: Int = extractTargetFps(json),
-    runner: ShellRunner? = null
+    runner: ShellRunner? = null,
+    perfStats: Int = -1
 ): String {
-    val script = buildWriteSettingsScript(pkg, json.size, cap, user, rootFs, fpsCap)
+    val script = buildWriteSettingsScript(pkg, json.size, cap, user, rootFs, fpsCap, perfStats)
     val result = runner?.invoke(script, json, 20L) ?: shell(script, root = useSu, input = json)
     return result.lineSequence().lastOrNull { it.startsWith("/") }?.trim() ?: TMP_FLAGS
 }
@@ -892,7 +933,183 @@ internal fun collectFpsDiagnosticsViaShell(
     return if (raw.length > FPS_DIAG_MAX_CHARS) raw.take(FPS_DIAG_MAX_CHARS) + "\n...(truncated)" else raw
 }
 
-/** Binder only exposes the fixed settings, uninstall, game-hint, refresh-rate, recent-place, screenshot and diagnostic operations, not a general purpose shell. */
+/**
+ * Fast, read-only overlay telemetry sampler usable under Root (UID 0), Shizuku (UID 0 or 2000),
+ * and ADB Helper (UID 2000). Avoids slow `dumpsys activity activities` and checks all active
+ * Roblox SurfaceFlinger layers (prioritizing newest BLAST SurfaceViews) before falling back
+ * to `dumpsys gfxinfo framestats`. Never reads display panel CRTC `measured_fps` as game FPS.
+ */
+internal fun buildSampleOverlayTelemetryScript(
+    pkg: String,
+    user: Int,
+    readAppData: Boolean
+): String {
+    require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999) { "不支持的目标包名" }
+    val logBlock = if (readAppData) {
+        val primaryLogs = "/data/user/$user/$pkg/files/appData/logs"
+        val fallbackLogs = if (user == 0) "/data/data/$pkg/files/appData/logs" else ""
+        """
+        logs_dir=''
+        if [ -d '$primaryLogs' ] && [ ! -L '$primaryLogs' ]; then
+            logs_dir='$primaryLogs'
+        elif [ -n '$fallbackLogs' ] && [ -d '$fallbackLogs' ] && [ ! -L '$fallbackLogs' ]; then
+            logs_dir='$fallbackLogs'
+        fi
+        if [ -n "${'$'}logs_dir" ]; then
+            latest_log=`ls -t "${'$'}logs_dir"/*_Player_*.log 2>/dev/null | head -n 1 || true`
+            if [ -n "${'$'}latest_log" ] && [ -r "${'$'}latest_log" ] && [ ! -L "${'$'}latest_log" ]; then
+                echo "LOG_START"
+                tail -c 65536 "${'$'}latest_log" 2>/dev/null | grep -E 'UDMUX Address|Connection accepted|Client:Disconnect|leaveUGCGameInternal|NetworkClient:Remove|DatacenterId=|PerformanceStats|NetworkStats|RbxTransport' | tail -n 40 || true
+                echo "LOG_END"
+            fi
+        fi
+        """.trimIndent()
+    } else {
+        ""
+    }
+    return """
+        pid=`pidof '$pkg' 2>/dev/null || true`
+        echo "PID:${'$'}pid"
+        fg=`dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4 || true`
+        if [ -z "${'$'}fg" ]; then
+            fg=`dumpsys activity top 2>/dev/null | grep -E 'ACTIVITY ' | tail -n 2 || true`
+        fi
+        echo "FG_START"
+        printf '%s\n' "${'$'}fg"
+        echo "FG_END"
+        if [ -n "${'$'}pid" ]; then
+            sf_list=`dumpsys SurfaceFlinger --list 2>/dev/null | grep -F '$pkg' | grep -v 'Background for ' || true`
+            if [ -n "${'$'}sf_list" ]; then
+                blast_layers=`printf '%s\n' "${'$'}sf_list" | grep -F 'SurfaceView[$pkg/' | grep -F 'BLAST' | tail -n 4 || true`
+                sv_layers=`printf '%s\n' "${'$'}sf_list" | grep -F 'SurfaceView[$pkg/' | grep -v 'BLAST' | tail -n 2 || true`
+                win_layers=`printf '%s\n' "${'$'}sf_list" | grep -v 'SurfaceView\[' | grep -F '$pkg/' | tail -n 2 || true`
+                candidates=`printf '%s\n%s\n%s\n' "${'$'}blast_layers" "${'$'}sv_layers" "${'$'}win_layers" | sed 's/^RequestedLayerState{//; s/ parentId=.*//; s/}$//' | grep -v '^$' || true`
+                emitted=0
+                got_frames=0
+                IFS='
+'
+                for layer in ${'$'}candidates; do
+                    [ "${'$'}emitted" -ge 5 ] && break
+                    lat=`dumpsys SurfaceFlinger --latency "${'$'}layer" 2>/dev/null || true`
+                    line_cnt=`printf '%s\n' "${'$'}lat" | grep -c '[0-9]' 2>/dev/null || true`
+                    if [ -n "${'$'}line_cnt" ] && [ "${'$'}line_cnt" -ge 3 ] 2>/dev/null; then
+                        echo "SF_LAYER_BEGIN:${'$'}layer"
+                        printf '%s\n' "${'$'}lat"
+                        echo "SF_LAYER_END"
+                        got_frames=1
+                    fi
+                    emitted=`expr "${'$'}emitted" + 1`
+                done
+                unset IFS
+                if [ "${'$'}got_frames" -eq 0 ]; then
+                    echo "GFX_START"
+                    dumpsys gfxinfo '$pkg' framestats 2>/dev/null | grep -A 130 '---PROFILEDATA---' | head -n 135 || true
+                    echo "GFX_END"
+                fi
+            else
+                echo "GFX_START"
+                dumpsys gfxinfo '$pkg' framestats 2>/dev/null | grep -A 130 '---PROFILEDATA---' | head -n 135 || true
+                echo "GFX_END"
+            fi
+            $logBlock
+        fi
+    """.trimIndent()
+}
+
+internal fun sampleOverlayTelemetryViaShell(
+    pkg: String,
+    user: Int,
+    readAppData: Boolean,
+    useSu: Boolean,
+    runner: ShellRunner? = null
+): String {
+    val script = buildSampleOverlayTelemetryScript(pkg, user, readAppData)
+    return runner?.invoke(script, byteArrayOf(), 4L) ?: shell(script, root = useSu, seconds = 4)
+}
+
+internal fun buildSetRobloxPerfStatsScript(pkg: String, user: Int, enabled: Boolean): String {
+    require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999) { "不支持的目标包名" }
+    val primaryBase = "/data/user/$user/$pkg"
+    val fallbackBase = if (user == 0) "/data/data/$pkg" else ""
+    val valueStr = if (enabled) "true" else "false"
+    return """
+        base=''
+        if [ -d '$primaryBase' ] && [ ! -L '$primaryBase' ]; then
+            base='$primaryBase'
+        elif [ -n '$fallbackBase' ] && [ -d '$fallbackBase' ] && [ ! -L '$fallbackBase' ]; then
+            base='$fallbackBase'
+        fi
+        [ -n "${'$'}base" ] || { echo 'missing:base'; exit 0; }
+        owner=`stat -c %u "${'$'}base" 2>/dev/null || true`
+        case "${'$'}owner" in
+            ''|*[!0-9]*|0) echo 'error:uid'; exit 1 ;;
+        esac
+        running=0
+        pid=`pidof '$pkg' 2>/dev/null || true`
+        [ -n "${'$'}pid" ] && running=1
+        found=0
+        patch_one() {
+            xml="${'$'}1"
+            [ -f "${'$'}xml" ] && [ ! -L "${'$'}xml" ] || return 0
+            dir=`dirname "${'$'}xml"`
+            tmp=`mktemp "${'$'}dir/.flowstrap_perf.XXXXXX"`
+            if grep -q 'name="PerformanceStatsVisible"' "${'$'}xml" 2>/dev/null || grep -q "name='PerformanceStatsVisible'" "${'$'}xml" 2>/dev/null; then
+                sed 's|<bool[ 	][ 	]*name="PerformanceStatsVisible">[^<]*</bool>|<bool name="PerformanceStatsVisible">$valueStr</bool>|g; s|<bool[ 	][ 	]*name='\''PerformanceStatsVisible'\''>[^<]*</bool>|<bool name="PerformanceStatsVisible">$valueStr</bool>|g' "${'$'}xml" > "${'$'}tmp"
+            else
+                inserted=0
+                in_ugs=0
+                while IFS= read -r line || [ -n "${'$'}line" ]; do
+                    printf '%s\n' "${'$'}line"
+                    case "${'$'}line" in
+                        *'class="UserGameSettings"'*|*"class='UserGameSettings'"*) in_ugs=1 ;;
+                    esac
+                    if [ "${'$'}in_ugs" -eq 1 ] && [ "${'$'}inserted" -eq 0 ]; then
+                        case "${'$'}line" in
+                            *'<Properties>'*)
+                                printf '\t\t\t<bool name="PerformanceStatsVisible">$valueStr</bool>\n'
+                                inserted=1
+                                ;;
+                        esac
+                    fi
+                done < "${'$'}xml" > "${'$'}tmp"
+            fi
+            if [ -s "${'$'}tmp" ] && grep -q '<bool name="PerformanceStatsVisible">$valueStr</bool>' "${'$'}tmp" 2>/dev/null; then
+                chown "${'$'}owner:${'$'}owner" "${'$'}tmp" 2>/dev/null || true
+                chmod 600 "${'$'}tmp" 2>/dev/null || true
+                mv -f "${'$'}tmp" "${'$'}xml"
+                restorecon "${'$'}xml" 2>/dev/null || true
+                found=1
+            else
+                rm -f "${'$'}tmp" 2>/dev/null || true
+            fi
+        }
+        for candidate in "${'$'}base/files/appData/GlobalBasicSettings_13.xml" "${'$'}base/files/GlobalBasicSettings_13.xml"; do
+            patch_one "${'$'}candidate"
+        done
+        if [ "${'$'}found" -eq 0 ]; then
+            extra=`find "${'$'}base" -maxdepth 4 -type f -name 'GlobalBasicSettings_13.xml' 2>/dev/null | head -n 1 || true`
+            [ -n "${'$'}extra" ] && patch_one "${'$'}extra"
+        fi
+        if [ "${'$'}found" -eq 1 ]; then
+            echo "ok:$valueStr|running=${'$'}running"
+        else
+            echo 'missing:xml'
+        fi
+    """.trimIndent()
+}
+
+internal fun setRobloxPerfStatsViaShell(
+    pkg: String,
+    user: Int,
+    enabled: Boolean,
+    useSu: Boolean,
+    runner: ShellRunner? = null
+): String {
+    val script = buildSetRobloxPerfStatsScript(pkg, user, enabled)
+    return (runner?.invoke(script, byteArrayOf(), 10L) ?: shell(script, root = useSu, seconds = 10)).trim()
+}
+
+/** Binder only exposes the fixed settings, uninstall, game-hint, refresh-rate, recent-place, screenshot, telemetry and perf-stats operations, not a general purpose shell. */
 @Keep
 class SettingsUserService : ISettingsHelper.Stub() {
     override fun destroy(): Unit {
@@ -918,4 +1135,10 @@ class SettingsUserService : ISettingsHelper.Stub() {
         captureScreenshotViaShell(fileName, useSu = false)
     override fun collectFpsDiagnostics(target: String): String =
         collectFpsDiagnosticsViaShell(target, useSu = false)
+    override fun sampleOverlayTelemetry(target: String, userId: Int): String =
+        sampleOverlayTelemetryViaShell(target, userId, readAppData = (Process.myUid() == 0), useSu = false)
+    override fun setRobloxPerfStats(target: String, userId: Int, enabled: Boolean): String {
+        if (Process.myUid() != 0) return "error:need_root"
+        return setRobloxPerfStatsViaShell(target, userId, enabled, useSu = false)
+    }
 }

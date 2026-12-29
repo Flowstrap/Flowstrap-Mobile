@@ -442,6 +442,12 @@ internal class ApkRepackEngine(
                 baseHookReplacements["AndroidManifest.xml"] = manifestFile
                 baseHookReplacements[nextDexName] = hookDexFile
                 baseHookReplacements["assets/flowstrap_fps_cap.txt"] = fpsConfigFile
+                if (settings.overlay.robloxBuiltInPerfStats) {
+                    val perfStatsFile = File(workDir, "flowstrap_perf_stats.txt").apply {
+                        writeText("1", Charsets.UTF_8)
+                    }
+                    baseHookReplacements["assets/flowstrap_perf_stats.txt"] = perfStatsFile
+                }
             }
 
             val patchedFiles = mutableMapOf<String, File>()

@@ -310,17 +310,22 @@ internal class AndroidHelper(
         "已断开助手，未更改系统的长期授权"
     }
 
-    suspend fun sync(target: RobloxTarget, json: ByteArray, cap: Int, fpsCap: Int = 0): String = lock.withLock {
+    suspend fun sync(target: RobloxTarget, json: ByteArray, cap: Int, fpsCap: Int = 0, perfStats: Int = -1): String = lock.withLock {
         val pkg = target.packageName
         context.packageManager.getApplicationInfo(pkg, 0)
         val user = Process.myUid() / 100000
         val rawOutput = when (state.value.mode) {
-            PrivilegeMode.ROOT -> writeSettings(pkg, json, cap, user, rootFs = true, useSu = true, fpsCap = fpsCap)
+            PrivilegeMode.ROOT -> writeSettings(pkg, json, cap, user, rootFs = true, useSu = true, fpsCap = fpsCap, perfStats = perfStats)
             PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
                 val isRoot = shizukuDirectUid == 0
-                writeSettings(pkg, json, cap, user, rootFs = isRoot, useSu = false, fpsCap = fpsCap, runner = ::runViaShizukuDirect)
+                writeSettings(pkg, json, cap, user, rootFs = isRoot, useSu = false, fpsCap = fpsCap, runner = ::runViaShizukuDirect, perfStats = if (isRoot) perfStats else -1)
             } else {
-                checkNotNull(service) { "Shizuku 已断开" }.sync(pkg, json, cap, user, fpsCap)
+                val svc = checkNotNull(service) { "Shizuku 已断开" }
+                svc.sync(pkg, json, cap, user, fpsCap).also {
+                    if (perfStats in 0..1 && state.value.canPatchAppData) {
+                        runCatching { svc.setRobloxPerfStats(pkg, user, perfStats == 1) }
+                    }
+                }
             }
             PrivilegeMode.ADB_HELPER -> AdbSettingsService.sync(pkg, json, cap, fpsCap)
             PrivilegeMode.NONE -> error("权限助手已断开")
@@ -457,6 +462,51 @@ internal class AndroidHelper(
             }
             PrivilegeMode.ADB_HELPER -> runCatching { AdbSettingsService.collectFpsDiagnostics(pkg) }.getOrNull()
             PrivilegeMode.NONE -> null
+        }
+    }
+
+    suspend fun sampleOverlayTelemetry(target: RobloxTarget): String? = withContext(Dispatchers.IO) {
+        val pkg = target.packageName
+        val user = Process.myUid() / 100000
+        when (state.value.mode) {
+            PrivilegeMode.ROOT -> runCatching {
+                sampleOverlayTelemetryViaShell(pkg, user, readAppData = true, useSu = true)
+            }.getOrNull()
+            PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
+                runCatching {
+                    sampleOverlayTelemetryViaShell(
+                        pkg,
+                        user,
+                        readAppData = (shizukuDirectUid == 0),
+                        useSu = false,
+                        runner = ::runViaShizukuDirect
+                    )
+                }.getOrNull()
+            } else {
+                runCatching { service?.sampleOverlayTelemetry(pkg, user) }.getOrNull()
+            }
+            PrivilegeMode.ADB_HELPER -> runCatching { AdbSettingsService.sampleOverlayTelemetry(pkg) }.getOrNull()
+            PrivilegeMode.NONE -> null
+        }
+    }
+
+    suspend fun setRobloxPerfStats(target: RobloxTarget, enabled: Boolean): String = withContext(Dispatchers.IO) {
+        if (!state.value.canPatchAppData) return@withContext "error:need_root"
+        val pkg = target.packageName
+        val user = Process.myUid() / 100000
+        when (state.value.mode) {
+            PrivilegeMode.ROOT -> runCatching {
+                setRobloxPerfStatsViaShell(pkg, user, enabled, useSu = true)
+            }.getOrElse { "error:${it.message?.take(80) ?: "failed"}" }
+            PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
+                runCatching {
+                    setRobloxPerfStatsViaShell(pkg, user, enabled, useSu = false, runner = ::runViaShizukuDirect)
+                }.getOrElse { "error:${it.message?.take(80) ?: "failed"}" }
+            } else {
+                runCatching { service?.setRobloxPerfStats(pkg, user, enabled) ?: "error:disconnected" }
+                    .getOrElse { "error:${it.message?.take(80) ?: "failed"}" }
+            }
+            else -> "error:need_root"
         }
     }
 }

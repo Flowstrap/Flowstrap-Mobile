@@ -141,6 +141,8 @@ class GameOverlayService : Service() {
     @Volatile private var activeGameServerLabel: String? = null
     @Volatile private var freshLogPingMs: Int? = null
     @Volatile private var freshLogPingAtMs: Long = 0L
+    private var lastRealFpsValue: Int? = null
+    private var lastRealFpsAtMs: Long = 0L
 
     private fun overlayBridge(): AndroidOverlay? = AppContainer.bridge.overlay as? AndroidOverlay
 
@@ -289,12 +291,12 @@ class GameOverlayService : Service() {
         val bridge = AppContainer.bridge
         val cfg = bridge.overlay.config.value
         val rt = bridge.overlay.runtimeState.value
-        val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
+        val hasPrivilegedHelper = bridge.helper.status.value.mode != PrivilegeMode.NONE
         // Yield cleanly to Dynamic Island whenever the HUD pill is positioned in the top-center zone.
         val islandCollision = islandView != null && cfg.anchorYPercent <= 25 && cfg.anchorXPercent in 20..80
         if (islandCollision) return false
         if (drawerView != null) return true
-        if (cfg.onlyShowInRoblox && hasRoot) {
+        if (cfg.onlyShowInRoblox && hasPrivilegedHelper) {
             return rt.robloxForeground
         }
         return true
@@ -441,8 +443,8 @@ class GameOverlayService : Service() {
         }
 
         host.addView(compose)
-        val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
-        if (cfg.onlyShowInRoblox && hasRoot) {
+        val hasPrivilegedHelper = bridge.helper.status.value.mode != PrivilegeMode.NONE
+        if (cfg.onlyShowInRoblox && hasPrivilegedHelper) {
             host.visibility = View.GONE
         }
         attachLifecycle(host)
@@ -763,15 +765,41 @@ class GameOverlayService : Service() {
         val bridge = AppContainer.bridge
         val overlay = overlayBridge() ?: return
 
-        // Fast 900ms loop: Foreground check, FPS, live Roblox Player log (active server IP + log ping), Battery, Clock
+        // Fast 900ms loop: Foreground check, BLAST/framestats real FPS (Root/Shizuku/ADB), Roblox log (Root/Root-Shizuku), Battery, Clock
         scope.launch {
             while (isActive) {
                 clockState.value = currentClockLabel()
                 val cfg = bridge.overlay.config.value
-                val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
+                val helperStatus = bridge.helper.status.value
+                val canReadLogs = helperStatus.canPatchAppData
+                val helper = bridge.helper as? com.flowstrap.mobile.data.real.AndroidHelper
                 val target = bridge.robloxTarget.selectedTarget.value
 
-                val sample = OverlayTelemetry.sampleFps(this@GameOverlayService, target, hasRoot)
+                val sample = OverlayTelemetry.sampleFps(this@GameOverlayService, target, helper)
+                val nowMs = System.currentTimeMillis()
+                val displayFps: Int?
+                val displayIsRealFps: Boolean
+                if (sample.isRealGameFps && sample.value != null) {
+                    lastRealFpsValue = sample.value
+                    lastRealFpsAtMs = nowMs
+                    displayFps = sample.value
+                    displayIsRealFps = true
+                } else if (sample.hasPrivilegedSampler && sample.robloxRunning && sample.robloxForeground) {
+                    // Hold last real FPS briefly (1.8s) over static pause/menu frames instead of flashing panel Hz.
+                    if (lastRealFpsValue != null && (nowMs - lastRealFpsAtMs) <= 1_800L) {
+                        displayFps = lastRealFpsValue
+                        displayIsRealFps = true
+                    } else {
+                        displayFps = null
+                        displayIsRealFps = false
+                    }
+                } else {
+                    lastRealFpsValue = null
+                    lastRealFpsAtMs = 0L
+                    displayFps = sample.value
+                    displayIsRealFps = sample.isRealGameFps
+                }
+
                 val battery = if (cfg.showBatteryTemp || drawerView != null) {
                     OverlayTelemetry.readBatteryStats(this@GameOverlayService)
                 } else {
@@ -790,7 +818,7 @@ class GameOverlayService : Service() {
 
                 if (logSnap.logPingMs != null) {
                     freshLogPingMs = logSnap.logPingMs
-                    freshLogPingAtMs = System.currentTimeMillis()
+                    freshLogPingAtMs = nowMs
                 } else if (!logSnap.inGame) {
                     freshLogPingMs = null
                     freshLogPingAtMs = 0L
@@ -799,28 +827,28 @@ class GameOverlayService : Service() {
                 // Track active match duration when in a game server (or app session if non-root)
                 if (logSnap.inGame) {
                     if (matchSessionStartMs == 0L || prevServerIp != activeGameServerIp) {
-                        matchSessionStartMs = System.currentTimeMillis()
+                        matchSessionStartMs = nowMs
                     }
-                } else if (!hasRoot && sample.robloxRunning) {
-                    if (matchSessionStartMs == 0L) matchSessionStartMs = System.currentTimeMillis()
+                } else if (!canReadLogs && sample.robloxRunning) {
+                    if (matchSessionStartMs == 0L) matchSessionStartMs = nowMs
                 } else {
                     matchSessionStartMs = 0L
                 }
-                val elapsedSec = if (matchSessionStartMs > 0L) (System.currentTimeMillis() - matchSessionStartMs) / 1000L else 0L
+                val elapsedSec = if (matchSessionStartMs > 0L) (nowMs - matchSessionStartMs) / 1000L else 0L
 
                 val enteredRoblox = sample.robloxForeground && !wasRobloxForeground
                 wasRobloxForeground = sample.robloxForeground
 
                 val currentPing = when {
-                    freshLogPingMs != null && (System.currentTimeMillis() - freshLogPingAtMs) <= 6_000L -> freshLogPingMs
-                    !hasRoot -> overlay.runtimeState.value.pingMs
+                    freshLogPingMs != null && (nowMs - freshLogPingAtMs) <= 6_000L -> freshLogPingMs
+                    !canReadLogs -> overlay.runtimeState.value.pingMs
                     logSnap.inGame && prevServerIp == activeGameServerIp -> overlay.runtimeState.value.pingMs
                     else -> null
                 }
 
                 overlay.updateTelemetry(
-                    fps = sample.value,
-                    fpsIsRealFrameRate = sample.isRealGameFps,
+                    fps = displayFps,
+                    fpsIsRealFrameRate = displayIsRealFps,
                     pingMs = currentPing,
                     inGameServer = logSnap.inGame,
                     serverEndpoint = activeGameServerLabel,
@@ -848,6 +876,7 @@ class GameOverlayService : Service() {
             while (isActive) {
                 val cfg = bridge.overlay.config.value
                 val rt = overlay.runtimeState.value
+                val canReadLogs = bridge.helper.status.value.canPatchAppData
                 val hasRoot = bridge.helper.status.value.mode == PrivilegeMode.ROOT
                 val visible = !cfg.onlyShowInRoblox || rt.robloxForeground || drawerView != null
                 if (cfg.showPing && visible) {
@@ -856,7 +885,7 @@ class GameOverlayService : Service() {
                         val ip = activeGameServerIp
                         val measured = when {
                             ip != null -> OverlayTelemetry.measureInGameServerPingMs(ip, hasRoot)
-                            !hasRoot -> OverlayTelemetry.measureFallbackRobloxTlsPingMs()
+                            !canReadLogs -> OverlayTelemetry.measureFallbackRobloxTlsPingMs()
                             else -> null
                         }
                         val cur = overlay.runtimeState.value

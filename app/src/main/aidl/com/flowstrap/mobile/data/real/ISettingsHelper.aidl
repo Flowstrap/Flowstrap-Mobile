@@ -10,4 +10,6 @@ interface ISettingsHelper {
     String readRecentPlaces(String target, int userId) = 6;
     String captureScreenshot(String fileName) = 7;
     String collectFpsDiagnostics(String target) = 8;
+    String sampleOverlayTelemetry(String target, int userId) = 9;
+    String setRobloxPerfStats(String target, int userId, boolean enabled) = 10;
 }

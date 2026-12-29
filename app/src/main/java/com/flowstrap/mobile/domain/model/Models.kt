@@ -442,7 +442,8 @@ data class OverlayConfig(
     val opacityPercent: Int = 92,
     val anchorXPercent: Int = 50,
     val anchorYPercent: Int = 0,
-    val touchThroughLocked: Boolean = false
+    val touchThroughLocked: Boolean = false,
+    val robloxBuiltInPerfStats: Boolean = false
 )
 
 data class OverlayNotice(

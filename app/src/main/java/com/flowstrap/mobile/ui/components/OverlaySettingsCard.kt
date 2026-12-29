@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -215,11 +216,13 @@ fun OverlaySettingsStudio(
     config: OverlayConfig,
     runtime: OverlayRuntimeState,
     privilegeMode: PrivilegeMode,
+    canPatchAppData: Boolean = privilegeMode == PrivilegeMode.ROOT,
     onOpenHelperSetup: () -> Unit,
     onToggleOverlay: () -> Unit,
     onRequestPermission: () -> Unit,
     onUpdateConfig: ((OverlayConfig) -> OverlayConfig) -> Unit,
     onToggleTouchLock: () -> Unit,
+    onToggleRobloxPerfStats: (Boolean) -> Unit = {},
     onPreviewNotice: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -513,9 +516,21 @@ fun OverlaySettingsStudio(
             OverlaySwitchRow(
                 icon = Icons.Rounded.Visibility,
                 title = "仅在 Roblox 显示",
-                subtitle = "切出游戏自动隐藏（需 Root）",
+                subtitle = "切出游戏自动隐藏（需 Shizuku、ADB 或 Root）",
                 checked = config.onlyShowInRoblox,
                 onCheckedChange = { checked -> onUpdateConfig { it.copy(onlyShowInRoblox = checked) } }
+            )
+
+            OverlaySwitchRow(
+                icon = Icons.Rounded.Speed,
+                title = "Roblox 自带性能统计",
+                subtitle = if (canPatchAppData) {
+                    "开启游戏原生性能统计条，显示引擎实时帧率（重启游戏生效）"
+                } else {
+                    "需 Root 写入，或在 Mods 开启重打包解锁后重新打包生效"
+                },
+                checked = config.robloxBuiltInPerfStats,
+                onCheckedChange = onToggleRobloxPerfStats
             )
 
             OverlaySwitchRow(

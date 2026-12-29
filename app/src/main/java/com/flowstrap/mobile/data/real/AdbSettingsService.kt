@@ -43,6 +43,7 @@ object AdbSettingsService {
     private const val BOOST_HZ = 6
     private const val CAPTURE_SCREENSHOT = 7
     private const val COLLECT_FPS_DIAG = 8
+    private const val SAMPLE_OVERLAY = 9
     private var request: DataOutputStream? = null
     private var response: DataInputStream? = null
 
@@ -113,6 +114,11 @@ object AdbSettingsService {
                         try { out.writeUTF(collectFpsDiagnosticsViaShell(target, useSu = false)) }
                         catch (e: Exception) { out.writeUTF("error: ${e.message?.take(180)}") }
                     }
+                    SAMPLE_OVERLAY -> {
+                        val target = input.readUTF()
+                        try { out.writeUTF(sampleOverlayTelemetryViaShell(target, user, readAppData = false, useSu = false)) }
+                        catch (e: Exception) { out.writeUTF("error: ${e.message?.take(180)}") }
+                    }
                     else -> return
                 }
                 out.flush()
@@ -130,7 +136,7 @@ object AdbSettingsService {
             input.readUTF()
         }
         thread(isDaemon = true, name = "Flowstrap-ADB") { task.run() }
-        val result = try { task.get(if (code == SYNC || code == UNINSTALL || code == MARK_GAME || code == BOOST_HZ || code == CAPTURE_SCREENSHOT || code == COLLECT_FPS_DIAG) 25L else 3L, TimeUnit.SECONDS) }
+        val result = try { task.get(if (code == SYNC || code == UNINSTALL || code == MARK_GAME || code == BOOST_HZ || code == CAPTURE_SCREENSHOT || code == COLLECT_FPS_DIAG) 25L else if (code == SAMPLE_OVERLAY) 5L else 3L, TimeUnit.SECONDS) }
         catch (e: Exception) { disconnect(); error("ADB 助手失去连接，请重新执行启动命令") }
         if (code == STOP) disconnect()
         check(!result.startsWith("error:")) { result.substringAfter(": ") }
@@ -150,4 +156,5 @@ object AdbSettingsService {
     fun boostDisplayRefreshRate(pkg: String, targetHz: Int) = call(BOOST_HZ) { it.writeUTF(pkg); it.writeInt(targetHz) }
     fun captureScreenshot(fileName: String) = call(CAPTURE_SCREENSHOT) { it.writeUTF(fileName) }
     fun collectFpsDiagnostics(pkg: String) = call(COLLECT_FPS_DIAG) { it.writeUTF(pkg) }
+    fun sampleOverlayTelemetry(pkg: String) = call(SAMPLE_OVERLAY) { it.writeUTF(pkg) }
 }

@@ -44,7 +44,8 @@ internal data class FpsSample(
     val isRealGameFps: Boolean,
     val robloxRunning: Boolean,
     val robloxForeground: Boolean,
-    val gameLog: GameLogSnapshot = GameLogSnapshot()
+    val gameLog: GameLogSnapshot = GameLogSnapshot(),
+    val hasPrivilegedSampler: Boolean = false
 )
 
 internal data class BatteryStats(
@@ -82,54 +83,186 @@ internal object OverlayTelemetry {
         return trimmed
     }
 
+    internal data class ParsedLayerFps(
+        val fps: Int,
+        val newestNs: Long,
+        val sampleCount: Int
+    )
+
     /**
      * Parses `dumpsys SurfaceFlinger --latency <layer>` output into real-time presented FPS
      * within the last 1 second of CLOCK_MONOTONIC time (never returning stale old frames).
+     *
+     * Handles:
+     * - 60 / 90 / 120 / 144 / 240+ FPS (127-frame ring buffer spans only ~525ms at 240 FPS;
+     *   never dilutes dense frame bursts with shell round-trip latency).
+     * - Predictive future `actualPresentTime` timestamps up to +500ms ahead of `nowMonoNs`.
+     * - Drivers/ROMs emitting `0` or `INT64_MAX` in column 1 by falling back to `frameReady`
+     *   (column 2) or `desiredPresent` (column 0).
      */
-    internal fun parseSurfaceFlingerLatencyFps(
+    internal fun parseSurfaceFlingerLatencyDetail(
         output: String,
         nowMonoNs: Long = System.nanoTime()
-    ): Int? {
+    ): ParsedLayerFps? {
         val lines = output.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
-        if (lines.size < 4) return null
-        val presentTimes = mutableListOf<Long>()
+        if (lines.size < 3) return null
+        val col0 = mutableListOf<Long>()
+        val col1 = mutableListOf<Long>()
+        val col2 = mutableListOf<Long>()
         for (i in 1 until lines.size) {
             val cols = lines[i].split(Regex("\\s+"))
             if (cols.size < 3) continue
-            val actualPresent = cols[1].toLongOrNull() ?: continue
-            if (actualPresent > 0L && actualPresent < Long.MAX_VALUE / 2L) {
-                presentTimes += actualPresent
-            }
+            val c0 = cols[0].toLongOrNull() ?: 0L
+            val c1 = cols[1].toLongOrNull() ?: 0L
+            val c2 = cols[2].toLongOrNull() ?: 0L
+            if (c0 > 0L && c0 < Long.MAX_VALUE / 2L) col0 += c0
+            if (c1 > 0L && c1 < Long.MAX_VALUE / 2L) col1 += c1
+            if (c2 > 0L && c2 < Long.MAX_VALUE / 2L) col2 += c2
         }
-        if (presentTimes.size < 2) return null
-        presentTimes.sort()
+        val chosen = when {
+            col1.size >= 2 -> col1
+            col2.size >= 2 -> col2
+            col0.size >= 2 -> col0
+            col1.size == 1 -> col1
+            col2.size == 1 -> col2
+            else -> return null
+        }
+        val presentTimes = chosen.distinct().sorted()
+        if (presentTimes.isEmpty()) return null
         val newest = presentTimes.last()
-        // Reject stale frame history (e.g. static screen / paused app with no frames in the last 1.5s)
-        val referenceNow = if (nowMonoNs >= newest && (nowMonoNs - newest) < 10_000_000_000L) {
-            if ((nowMonoNs - newest) > 1_500_000_000L) return null
-            nowMonoNs
-        } else {
-            // Unit tests or devices with clock offset: anchor window to newest presented frame
-            newest
-        }
+
+        // SurfaceFlinger predictive VSync scheduling can place actualPresentTime 10–50ms ahead
+        // of CLOCK_MONOTONIC `nowMonoNs`. Only reject genuinely stale frame history (>1.5s old).
+        val deltaFromNow = nowMonoNs - newest
+        val clockAligned = deltaFromNow in -500_000_000L..10_000_000_000L
+        if (clockAligned && deltaFromNow > 1_500_000_000L) return null
+        val referenceNow = if (clockAligned && deltaFromNow > 0L) nowMonoNs else newest
+
         val windowStart = referenceNow - 1_000_000_000L
         val recent = presentTimes.filter { it >= windowStart }
-        if (recent.size >= 2) {
-            val spanNs = (recent.last() - recent.first()).coerceAtLeast(1L)
-            // If we have >= 400ms of real frames in the last 1s window, compute exact frame cadence;
-            // if only a few frames occurred in the full 1s window (e.g. very laggy 5-20 FPS game),
-            // dividing by the full window span accurately captures low FPS without inflating it.
-            val effectiveSpanNs = if (referenceNow == nowMonoNs && spanNs < 600_000_000L) {
-                (referenceNow - recent.first()).coerceAtLeast(spanNs)
-            } else {
-                spanNs
-            }
-            if (effectiveSpanNs >= 100_000_000L) {
-                val fps = ((recent.size - 1).toDouble() * 1_000_000_000.0 / effectiveSpanNs.toDouble()).roundToInt()
-                return fps.coerceIn(1, 360)
-            }
+        if (recent.isEmpty()) return null
+        if (recent.size == 1) {
+            return ParsedLayerFps(fps = 1, newestNs = newest, sampleCount = 1)
+        }
+        val spanNs = (recent.last() - recent.first()).coerceAtLeast(1L)
+        // High-FPS games (120–240+ FPS) fill SurfaceFlinger's 127-frame ring buffer in <1s (525ms at 240 FPS).
+        // Only extend the span to `referenceNow` for genuinely low/stalling frame rates (<30 frames in window
+        // AND a real >200ms presentation drought since the last frame) so shell latency never depresses 144/240 FPS.
+        val effectiveSpanNs = if (clockAligned && recent.size < 30 && deltaFromNow > 200_000_000L) {
+            (referenceNow - recent.first()).coerceAtLeast(spanNs)
+        } else {
+            spanNs
+        }
+        if (effectiveSpanNs >= 50_000_000L) {
+            val fps = ((recent.size - 1).toDouble() * 1_000_000_000.0 / effectiveSpanNs.toDouble()).roundToInt()
+            return ParsedLayerFps(
+                fps = fps.coerceIn(1, 360),
+                newestNs = newest,
+                sampleCount = recent.size
+            )
         }
         return null
+    }
+
+    internal fun parseSurfaceFlingerLatencyFps(
+        output: String,
+        nowMonoNs: Long = System.nanoTime()
+    ): Int? = parseSurfaceFlingerLatencyDetail(output, nowMonoNs)?.fps
+
+    /**
+     * Parses multi-layer `SF_LAYER_BEGIN:<layer>` ... `SF_LAYER_END` blocks emitted by
+     * `buildSampleOverlayTelemetryScript` and selects the freshest actively rendering layer.
+     */
+    internal fun parseMultiLayerSurfaceFlingerFps(
+        rawOutput: String,
+        nowMonoNs: Long = System.nanoTime()
+    ): Int? {
+        var best: ParsedLayerFps? = null
+        var bestIsBlast = false
+        val lines = rawOutput.lines()
+        var idx = 0
+        while (idx < lines.size) {
+            val line = lines[idx]
+            if (line.startsWith("SF_LAYER_BEGIN:")) {
+                val layerName = line.removePrefix("SF_LAYER_BEGIN:")
+                val isBlast = layerName.contains("SurfaceView[") && layerName.contains("BLAST")
+                val block = StringBuilder()
+                idx++
+                while (idx < lines.size && lines[idx] != "SF_LAYER_END") {
+                    block.appendLine(lines[idx])
+                    idx++
+                }
+                val parsed = parseSurfaceFlingerLatencyDetail(block.toString(), nowMonoNs)
+                if (parsed != null) {
+                    val better = when {
+                        best == null -> true
+                        // Prefer clearly fresher presentation (>250ms newer)
+                        parsed.newestNs > best.newestNs + 250_000_000L -> true
+                        best.newestNs > parsed.newestNs + 250_000_000L -> false
+                        // Among equally fresh layers, prefer BLAST SurfaceView then richer frame history
+                        isBlast && !bestIsBlast -> true
+                        !isBlast && bestIsBlast -> false
+                        else -> parsed.sampleCount > best.sampleCount
+                    }
+                    if (better) {
+                        best = parsed
+                        bestIsBlast = isBlast
+                    }
+                }
+            }
+            idx++
+        }
+        if (best != null) return best.fps
+        // Legacy single-layer block fallback
+        val legacy = rawOutput.substringAfter("SF_START\n", "").substringBefore("\nSF_END", "")
+        return if (legacy.isNotBlank()) parseSurfaceFlingerLatencyFps(legacy, nowMonoNs) else null
+    }
+
+    /**
+     * Fallback parser for `dumpsys gfxinfo <pkg> framestats` (`---PROFILEDATA---` CSV).
+     * Extracts valid completed frame timestamps (Flags==0, FrameCompleted col 13) in the last 1s.
+     */
+    internal fun parseGfxInfoFramestatsFps(
+        gfxOutput: String,
+        nowMonoNs: Long = System.nanoTime()
+    ): Int? {
+        val completed = mutableListOf<Long>()
+        var inData = false
+        for (raw in gfxOutput.lineSequence()) {
+            val line = raw.trim()
+            if (line == "---PROFILEDATA---") {
+                inData = !inData
+                continue
+            }
+            if (!inData || line.isEmpty() || line.startsWith("Flags,")) continue
+            val cols = line.split(',')
+            if (cols.size < 14) continue
+            val flags = cols[0].trim().toLongOrNull() ?: continue
+            if (flags != 0L) continue
+            val frameDone = cols[13].trim().toLongOrNull() ?: continue
+            if (frameDone > 0L && frameDone < Long.MAX_VALUE / 2L) {
+                completed += frameDone
+            }
+        }
+        if (completed.size < 2) return null
+        val sorted = completed.distinct().sorted()
+        val newest = sorted.last()
+        val deltaFromNow = nowMonoNs - newest
+        val clockAligned = deltaFromNow in -500_000_000L..10_000_000_000L
+        if (clockAligned && deltaFromNow > 1_500_000_000L) return null
+        val referenceNow = if (clockAligned && deltaFromNow > 0L) nowMonoNs else newest
+        val recent = sorted.filter { it >= referenceNow - 1_000_000_000L }
+        if (recent.size < 2) return if (recent.size == 1) 1 else null
+        val spanNs = (recent.last() - recent.first()).coerceAtLeast(1L)
+        val effectiveSpanNs = if (clockAligned && recent.size < 30 && deltaFromNow > 200_000_000L) {
+            (referenceNow - recent.first()).coerceAtLeast(spanNs)
+        } else {
+            spanNs
+        }
+        if (effectiveSpanNs < 50_000_000L) return null
+        return ((recent.size - 1).toDouble() * 1_000_000_000.0 / effectiveSpanNs.toDouble())
+            .roundToInt()
+            .coerceIn(1, 360)
     }
 
     internal fun parseSysfsFps(raw: String): Int? {
@@ -413,69 +546,63 @@ internal object OverlayTelemetry {
         BatteryStats(tempC, pct)
     }.getOrDefault(BatteryStats(null, null))
 
-    suspend fun sampleFps(context: Context, target: RobloxTarget, hasRoot: Boolean): FpsSample =
+    suspend fun sampleFps(context: Context, target: RobloxTarget, helper: AndroidHelper?): FpsSample =
         withContext(Dispatchers.IO) {
-            if (hasRoot) {
-                val pkg = target.packageName
-                val script = """
-                    pid=`pidof '$pkg' 2>/dev/null || true`
-                    echo "PID:${'$'}pid"
-                    fg=`dumpsys activity activities 2>/dev/null | grep -E 'topResumedActivity|mResumedActivity' | head -n 1 || true`
-                    echo "FG:${'$'}fg"
-                    if [ -n "${'$'}pid" ]; then
-                        raw_layer=`dumpsys SurfaceFlinger --list 2>/dev/null | grep -F "SurfaceView[$pkg/" | grep -F "(BLAST)" | grep -v "Background for " | head -n 1 || true`
-                        if [ -z "${'$'}raw_layer" ]; then
-                            raw_layer=`dumpsys SurfaceFlinger --list 2>/dev/null | grep -F "SurfaceView[$pkg/" | grep -v "Background for " | head -n 1 || true`
-                        fi
-                        layer=`printf '%s\n' "${'$'}raw_layer" | sed 's/^RequestedLayerState{//; s/ parentId=.*//; s/}$//'`
-                        if [ -n "${'$'}layer" ]; then
-                            echo "SF_START"
-                            dumpsys SurfaceFlinger --latency "${'$'}layer" 2>/dev/null || true
-                            echo "SF_END"
-                        fi
-                        latest_log=`ls -t /data/user/0/$pkg/files/appData/logs/*_Player_*.log 2>/dev/null | head -n 1 || true`
-                        if [ -n "${'$'}latest_log" ] && [ -r "${'$'}latest_log" ]; then
-                            echo "LOG_START"
-                            tail -c 65536 "${'$'}latest_log" 2>/dev/null | grep -E 'UDMUX Address|Connection accepted|Client:Disconnect|leaveUGCGameInternal|NetworkClient:Remove|DatacenterId=|PerformanceStats|NetworkStats|RbxTransport' | tail -n 40 || true
-                            echo "LOG_END"
-                        fi
-                    fi
-                    for p in /sys/class/drm/card0-sde-crtc-0/measured_fps /sys/class/drm/sde-crtc-0/measured_fps /sys/devices/platform/soc/*/drm/card0/card0-sde-crtc-0/measured_fps /sys/class/graphics/fb0/measured_fps; do
-                        if [ -r "${'$'}p" ]; then
-                            echo "HWFPS:`cat "${'$'}p" 2>/dev/null | head -n 1`"
-                            break
-                        fi
-                    done
-                """.trimIndent()
-                val out = runCatching { shell(script, root = true, seconds = 3) }.getOrNull()
+            val mode = helper?.status?.value?.mode ?: PrivilegeMode.NONE
+            if (helper != null && mode != PrivilegeMode.NONE) {
+                val out = runCatching { helper.sampleOverlayTelemetry(target) }.getOrNull()
                 if (out != null) {
+                    val nowMonoNs = System.nanoTime()
                     val running = out.lineSequence()
                         .firstOrNull { it.startsWith("PID:") }
                         ?.removePrefix("PID:")
                         ?.trim()
                         ?.isNotEmpty() == true
-                    val fgLine = out.lineSequence()
-                        .firstOrNull { it.startsWith("FG:") }
-                        ?.removePrefix("FG:")
-                        .orEmpty()
-                    val foreground = fgLine.contains(RobloxTarget.GLOBAL.packageName) ||
-                        fgLine.contains(RobloxTarget.VNG.packageName)
+                    val fgBlock = out.substringAfter("FG_START\n", "")
+                        .substringBefore("\nFG_END", "")
+                        .ifBlank {
+                            out.lineSequence().firstOrNull { it.startsWith("FG:") }?.removePrefix("FG:").orEmpty()
+                        }
+                    val foreground = fgBlock.contains(RobloxTarget.GLOBAL.packageName) ||
+                        fgBlock.contains(RobloxTarget.VNG.packageName)
                     val logBlock = out.substringAfter("LOG_START\n", "")
                         .substringBefore("\nLOG_END", "")
                     val gameLog = if (running && logBlock.isNotBlank()) parseRobloxPlayerLog(logBlock) else GameLogSnapshot()
-                    val sfBlock = out.substringAfter("SF_START\n", "")
-                        .substringBefore("\nSF_END", "")
-                    val sfFps = if (sfBlock.isNotBlank()) parseSurfaceFlingerLatencyFps(sfBlock) else null
-                    val hwFpsLine = out.lineSequence().firstOrNull { it.startsWith("HWFPS:") }?.removePrefix("HWFPS:")
-                    val hwFps = hwFpsLine?.let(::parseSysfsFps)
-                    val bestRealFps = sfFps ?: gameLog.logFps ?: hwFps
+                    val sfFps = if (running) parseMultiLayerSurfaceFlingerFps(out, nowMonoNs) else null
+                    val gfxBlock = out.substringAfter("GFX_START\n", "")
+                        .substringBefore("\nGFX_END", "")
+                    val gfxFps = if (running && sfFps == null && gfxBlock.isNotBlank()) {
+                        parseGfxInfoFramestatsFps(gfxBlock, nowMonoNs)
+                    } else null
+                    val bestRealFps = sfFps ?: gameLog.logFps ?: gfxFps
                     if (bestRealFps != null) {
-                        return@withContext FpsSample(bestRealFps, isRealGameFps = true, robloxRunning = running, robloxForeground = foreground, gameLog = gameLog)
+                        return@withContext FpsSample(
+                            value = bestRealFps,
+                            isRealGameFps = true,
+                            robloxRunning = running,
+                            robloxForeground = foreground,
+                            gameLog = gameLog,
+                            hasPrivilegedSampler = true
+                        )
                     }
-                    return@withContext FpsSample(readDisplayRefreshRate(context), isRealGameFps = false, robloxRunning = running, robloxForeground = foreground, gameLog = gameLog)
+                    // Privileged sampler is active: NEVER fabricate panel refresh rate as game FPS.
+                    return@withContext FpsSample(
+                        value = if (running && foreground) null else readDisplayRefreshRate(context),
+                        isRealGameFps = false,
+                        robloxRunning = running,
+                        robloxForeground = foreground,
+                        gameLog = gameLog,
+                        hasPrivilegedSampler = true
+                    )
                 }
             }
-            FpsSample(readDisplayRefreshRate(context), isRealGameFps = false, robloxRunning = false, robloxForeground = true)
+            FpsSample(
+                value = readDisplayRefreshRate(context),
+                isRealGameFps = false,
+                robloxRunning = false,
+                robloxForeground = true,
+                hasPrivilegedSampler = false
+            )
         }
 
     suspend fun captureScreenshot(context: Context, helper: AndroidHelper?): OpResult = withContext(Dispatchers.IO) {

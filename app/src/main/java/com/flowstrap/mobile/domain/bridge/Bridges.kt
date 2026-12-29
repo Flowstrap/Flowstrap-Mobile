@@ -178,6 +178,7 @@ interface OverlayBridge {
     suspend fun startOverlay(): OpResult
     suspend fun stopOverlay(): OpResult
     suspend fun setTouchLocked(locked: Boolean): OpResult
+    suspend fun setRobloxBuiltInPerfStats(enabled: Boolean): OpResult = OpResult(false, "当前环境不支持")
     fun postNotice(title: String, subtitle: String = "", badge: String = "", isAlert: Boolean = false)
 }
 

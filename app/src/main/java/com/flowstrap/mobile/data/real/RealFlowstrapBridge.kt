@@ -13,7 +13,7 @@ class RealFlowstrapBridge(context: Context) : FlowstrapMobileBridge {
     private val journal = LaunchJournal()
     private val files = Documents(app)
     private val privileges = AndroidHelper(app, journal, scope)
-    private val overlayImpl = AndroidOverlay(app, prefs, journal)
+    private val overlayImpl = AndroidOverlay(app, prefs, privileges, journal)
     private val targetsImpl = AndroidTargets(app, prefs, journal, overlayImpl, privileges, scope)
     private val modsImpl = AndroidMods(app, prefs, files, privileges, journal, scope)
     override val robloxTarget: RobloxTargetBridge = targetsImpl

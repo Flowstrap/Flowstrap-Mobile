@@ -548,8 +548,12 @@ internal fun OverlayControlPanel(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             TelemetryTile(
-                                label = if (runtime.fpsIsRealFrameRate) "实时帧率" else "屏幕刷新",
-                                value = runtime.fps?.let { if (runtime.fpsIsRealFrameRate) "$it FPS" else "$it Hz" } ?: "--",
+                                label = if (runtime.fpsIsRealFrameRate || runtime.fps == null) "实时帧率" else "屏幕刷新",
+                                value = when {
+                                    runtime.fps != null && runtime.fpsIsRealFrameRate -> "${runtime.fps} FPS"
+                                    runtime.fps != null -> "${runtime.fps} Hz"
+                                    else -> "-- FPS"
+                                },
                                 icon = Icons.Rounded.Speed,
                                 modifier = Modifier.weight(1f)
                             )
@@ -675,7 +679,7 @@ internal fun OverlayControlPanel(
                     ) {
                         Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(if (hasRoot) "一键截图" else "截图 (Root)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("一键截图", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     FilledTonalButton(
                         onClick = onToggleTouchLock,

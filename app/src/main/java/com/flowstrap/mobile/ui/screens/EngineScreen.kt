@@ -246,11 +246,13 @@ fun EngineScreen(
                             config = state.overlayConfig,
                             runtime = state.overlayRuntime,
                             privilegeMode = state.helperStatus.mode,
+                            canPatchAppData = state.helperStatus.canPatchAppData,
                             onOpenHelperSetup = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
                             onToggleOverlay = { viewModel.toggleOverlay() },
                             onRequestPermission = { viewModel.openOverlayPermissionSettings() },
                             onUpdateConfig = { viewModel.updateOverlayConfig(it) },
                             onToggleTouchLock = { viewModel.toggleOverlayTouchLock() },
+                            onToggleRobloxPerfStats = { viewModel.toggleRobloxBuiltInPerfStats(it) },
                             onPreviewNotice = { viewModel.previewOverlayNotice() }
                         )
                     }
@@ -284,11 +286,13 @@ fun EngineScreen(
                     config = state.overlayConfig,
                     runtime = state.overlayRuntime,
                     privilegeMode = state.helperStatus.mode,
+                    canPatchAppData = state.helperStatus.canPatchAppData,
                     onOpenHelperSetup = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
                     onToggleOverlay = { viewModel.toggleOverlay() },
                     onRequestPermission = { viewModel.openOverlayPermissionSettings() },
                     onUpdateConfig = { viewModel.updateOverlayConfig(it) },
                     onToggleTouchLock = { viewModel.toggleOverlayTouchLock() },
+                    onToggleRobloxPerfStats = { viewModel.toggleRobloxBuiltInPerfStats(it) },
                     onPreviewNotice = { viewModel.previewOverlayNotice() }
                 )
             }

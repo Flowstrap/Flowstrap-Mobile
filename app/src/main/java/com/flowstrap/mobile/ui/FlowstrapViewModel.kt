@@ -1033,6 +1033,16 @@ class FlowstrapViewModel(
         }
     }
 
+    fun toggleRobloxBuiltInPerfStats(enabled: Boolean) {
+        _uiState.update { state ->
+            state.copy(overlayConfig = state.overlayConfig.copy(robloxBuiltInPerfStats = enabled))
+        }
+        viewModelScope.launch {
+            val res = bridge.overlay.setRobloxBuiltInPerfStats(enabled)
+            postSnackbar(res.message)
+        }
+    }
+
     fun previewOverlayNotice() {
         bridge.overlay.postNotice(
             title = "灵动岛预览",

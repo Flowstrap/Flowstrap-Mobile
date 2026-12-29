@@ -1415,6 +1415,149 @@ class RealLogicTest {
         assertTrue(blocks[0] is com.flowstrap.mobile.ui.components.MarkdownBlock.Heading)
         assertTrue(blocks[1] is com.flowstrap.mobile.ui.components.MarkdownBlock.BulletItem)
     }
+
+    @Test
+    fun overlayTelemetryHandles240FpsOriginOsLayersFramestatsAndPerfStatsScripts() {
+        // 1. 240 FPS fills SurfaceFlinger's 127-frame ring buffer in ~525ms.
+        //    Shell round-trip latency (+140ms) MUST NOT dilute 240 FPS down to ~180 FPS.
+        val base240 = 500_000_000_000L
+        val step240 = 4_166_667L
+        val sf240 = buildString {
+            appendLine(step240.toString())
+            for (i in 0..126) {
+                val ts = base240 + i * step240
+                appendLine("$ts\t$ts\t${ts + 500}")
+            }
+        }
+        val fps240 = com.flowstrap.mobile.overlay.OverlayTelemetry.parseSurfaceFlingerLatencyFps(
+            sf240,
+            nowMonoNs = base240 + 126 * step240 + 140_000_000L
+        )
+        assertNotNull(fps240)
+        assertTrue("Expected ~240 FPS without shell-latency dilution, got $fps240", fps240!! in 236..244)
+
+        // 2. Real OriginOS 7 / Android 17 BLAST snapshot (144Hz panel, Roblox dropping to ~111 FPS,
+        //    predictive future actualPresent ~25ms ahead of CLOCK_MONOTONIC nowMonoNs)
+        val originOsRaw = """
+            SF_LAYER_BEGIN:dead SurfaceView[com.roblox.client/com.roblox.client.ActivitySplash](BLAST)#10
+            6944444
+            100000000000	100006944444	100001000000
+            100006944444	100013888888	100007000000
+            SF_LAYER_END
+            SF_LAYER_BEGIN:980c2c SurfaceView[com.roblox.client/com.roblox.client.ActivityNativeMain](BLAST) 12-29 17:42:31.844#165560
+            6944444
+            238144854266913	238144861026600	238144854412746
+            238144857320663	238144867947434	238144857448423
+            238144865953163	238144874868110	238144866162173
+            238144874275455	238144881788840	238144874388267
+            238144878206288	238144888709516	238144878339153
+            238144886553319	238144895629986	238144886716340
+            238144895144413	238144902550819	238144895283111
+            238144899664361	238144909471339	238144899793684
+            238144915188736	238144923312329	238144915317330
+            238144924055194	238144930233371	238144924157121
+            238144940184569	238144950995298	238144940281653
+            SF_LAYER_END
+        """.trimIndent()
+        val multiFps = com.flowstrap.mobile.overlay.OverlayTelemetry.parseMultiLayerSurfaceFlingerFps(
+            originOsRaw,
+            nowMonoNs = 238_144_926_000_000L // actualPresent is +25ms ahead of CLOCK_MONOTONIC
+        )
+        assertNotNull(multiFps)
+        assertTrue("Expected ~111 real game FPS on 144Hz panel, got $multiFps", multiFps!! in 108..114)
+
+        // 3. Column 1 = INT64_MAX fallback to column 2 (frameReady)
+        val baseFallback = 300_000_000_000L
+        val step60 = 16_666_667L
+        val col1Sentinel = buildString {
+            appendLine(step60.toString())
+            for (i in 0..40) {
+                val ts = baseFallback + i * step60
+                appendLine("$ts\t${Long.MAX_VALUE}\t${ts + 2_000_000L}")
+            }
+        }
+        val fallbackFps = com.flowstrap.mobile.overlay.OverlayTelemetry.parseSurfaceFlingerLatencyFps(
+            col1Sentinel,
+            nowMonoNs = baseFallback + 40 * step60 + 5_000_000L
+        )
+        assertNotNull(fallbackFps)
+        assertTrue("Expected ~60 FPS via col2 fallback, got $fallbackFps", fallbackFps!! in 58..62)
+
+        // 4. Stale (>1.5s old) SurfaceFlinger history must return null (never stale FPS)
+        val staleFps = com.flowstrap.mobile.overlay.OverlayTelemetry.parseSurfaceFlingerLatencyFps(
+            col1Sentinel,
+            nowMonoNs = baseFallback + 40 * step60 + 2_500_000_000L
+        )
+        assertEquals(null, staleFps)
+
+        // 5. dumpsys gfxinfo framestats fallback parser
+        val baseGfx = 400_000_000_000L
+        val step90 = 11_111_111L
+        val gfxCsv = buildString {
+            appendLine("---PROFILEDATA---")
+            appendLine("Flags,IntendedVsync,Vsync,OldestInputEvent,NewestInputEvent,HandleInputStart,AnimationStart,PerformTraversalsStart,DrawStart,SyncQueued,SyncStart,IssueDrawCommandsStart,SwapBuffers,FrameCompleted,DequeueBufferDuration,QueueBufferDuration,")
+            for (i in 0..45) {
+                val done = baseGfx + i * step90
+                appendLine("0,$done,$done,0,0,$done,$done,$done,$done,$done,$done,$done,$done,$done,0,0,")
+            }
+            appendLine("---PROFILEDATA---")
+        }
+        val gfxFps = com.flowstrap.mobile.overlay.OverlayTelemetry.parseGfxInfoFramestatsFps(
+            gfxCsv,
+            nowMonoNs = baseGfx + 45 * step90 + 10_000_000L
+        )
+        assertNotNull(gfxFps)
+        assertTrue("Expected ~90 FPS from gfxinfo framestats, got $gfxFps", gfxFps!! in 88..92)
+
+        // 6. Telemetry script: fast window displays, multi-layer BLAST, gfxinfo fallback, NO CRTC measured_fps
+        val shellTelemetry = com.flowstrap.mobile.data.real.buildSampleOverlayTelemetryScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            user = 0,
+            readAppData = false
+        )
+        assertTrue(shellTelemetry.contains("dumpsys window displays"))
+        assertFalse(shellTelemetry.contains("dumpsys activity activities"))
+        assertFalse(shellTelemetry.contains("measured_fps"))
+        assertTrue(shellTelemetry.contains("SF_LAYER_BEGIN:"))
+        assertTrue(shellTelemetry.contains("dumpsys gfxinfo 'com.roblox.client' framestats"))
+        assertFalse(shellTelemetry.contains("LOG_START"))
+
+        val rootTelemetry = com.flowstrap.mobile.data.real.buildSampleOverlayTelemetryScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            user = 0,
+            readAppData = true
+        )
+        assertTrue(rootTelemetry.contains("LOG_START"))
+        assertFalse(rootTelemetry.contains("measured_fps"))
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildSampleOverlayTelemetryScript("com.evil.pkg", 0, false)
+        }
+
+        // 7. Roblox built-in PerformanceStatsVisible patching scripts
+        val perfOnScript = com.flowstrap.mobile.data.real.buildSetRobloxPerfStatsScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            user = 0,
+            enabled = true
+        )
+        assertTrue(perfOnScript.contains("PerformanceStatsVisible"))
+        assertTrue(perfOnScript.contains(">true</bool>"))
+        assertTrue(perfOnScript.contains("GlobalBasicSettings_13.xml"))
+        assertTrue(perfOnScript.contains("UserGameSettings"))
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildSetRobloxPerfStatsScript("com.evil.pkg", 0, true)
+        }
+
+        val syncWithPerfStats = buildWriteSettingsScript(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            byteSize = 64,
+            cap = 1,
+            user = 0,
+            root = true,
+            fpsCap = 240,
+            perfStats = 1
+        )
+        assertTrue(syncWithPerfStats.contains("PerformanceStatsVisible"))
+    }
 }
 
 
