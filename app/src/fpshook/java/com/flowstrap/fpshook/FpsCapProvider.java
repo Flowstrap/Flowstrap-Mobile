@@ -13,7 +13,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
+import android.os.Parcel;
+import android.os.Process;
 import android.util.Log;
 import android.view.Choreographer;
 import android.view.Display;
@@ -31,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -40,10 +44,12 @@ import java.util.regex.Pattern;
  * Runs inside Roblox's own UID on cold start, reads the target FPS cap from
  * `assets/flowstrap_fps_cap.txt`, atomically updates `FramerateCap` in
  * `GlobalBasicSettings_13.xml`, requests a matching high-refresh display mode
- * on every resumed Activity, and emits non-sensitive refresh-rate diagnostics
- * back to Flowstrap Mobile (and logcat) for OEM troubleshooting.
+ * on every resumed Activity (including vivo/iQOO OriginOS private-FPS RMS voting
+ * strictly scoped to Roblox foreground), and emits non-sensitive diagnostics
+ * back to Flowstrap Mobile (and logcat).
  *
  * Pure Android Framework Java (no AndroidX / Kotlin stdlib dependencies).
+ * OriginOS `rms` raw Binder layout adapted from AndroPlus-org/vivo-HighRefresh-NoRoot (MIT).
  */
 public final class FpsCapProvider extends ContentProvider {
 
@@ -61,15 +67,38 @@ public final class FpsCapProvider extends ContentProvider {
             "class=[\"']UserGameSettings[\"']"
     );
 
+    // vivo/iQOO OriginOS com.vivo.rms.IRM (MIT, AndroPlus-org/vivo-HighRefresh-NoRoot)
+    private static final int RMS_TX_RELEASE = 24;
+    private static final int RMS_TX_GET = 26;
+    private static final int RMS_TX_ACQUIRE_V2 = 31;
+    private static final long RMS_HANDLE_A = 901441L;
+    private static final long RMS_HANDLE_B = 901442L;
+    private static final int RMS_FLAGS_PRIVATE_FPS = 14; // USE_PRIVATE_FPS | USE_VSYNC_DFPS | IGNORE_BRIGHTNESS
+    private static final int RMS_PRIORITY_KEEP_DC1P = -1;
+
     private final AtomicBoolean xmlConfirmed = new AtomicBoolean(false);
     private final AtomicBoolean recheckRunning = new AtomicBoolean(false);
     private final AtomicBoolean modesLogged = new AtomicBoolean(false);
     private final AtomicBoolean vsyncProbing = new AtomicBoolean(false);
     private final AtomicBoolean xmlVerifyScheduled = new AtomicBoolean(false);
     private final AtomicLong lastRecheckMs = new AtomicLong(0L);
+    private final AtomicInteger resumedActivities = new AtomicInteger(0);
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile Context appContext;
     private volatile float lastReportedDisplayHz = -1f;
     private volatile int lastReportedModeId = -1;
+    private volatile long activeRmsHandle = 0L;
+    private volatile int activeRmsCaller = -1;
+    private volatile int activeRmsFps = 0;
+
+    private final Runnable pendingRmsRelease = new Runnable() {
+        @Override
+        public void run() {
+            if (resumedActivities.get() <= 0) {
+                releaseVivoRmsVote("background");
+            }
+        }
+    };
 
     @Override
     public boolean onCreate() {
@@ -109,20 +138,20 @@ public final class FpsCapProvider extends ContentProvider {
                     @Override
                     public void run() {
                         try {
-                            for (int i = 0; i < 45; i++) {
-                                Thread.sleep(1000L);
+                            for (int i = 0; i < 60; i++) {
+                                Thread.sleep(2000L);
                                 if (xmlConfirmed.get()) return;
                                 File delayed = findSettingsXml(roots);
                                 if (delayed != null) {
                                     emitDiag(appContext, "xml_found_delayed",
-                                            "after=" + (i + 1) + "s path=" + delayed.getName());
+                                            "after=" + ((i + 1) * 2) + "s path=" + delayed.getName());
                                     if (patchXmlAtomically(appContext, delayed, targetFps)) {
                                         xmlConfirmed.set(true);
                                     }
                                     return;
                                 }
                             }
-                            emitDiag(appContext, "xml_missing", "timeout=45s file=" + SETTINGS_FILE);
+                            emitDiag(appContext, "xml_missing", "timeout=120s file=" + SETTINGS_FILE);
                         } catch (Throwable t) {
                             emitDiag(appContext, "xml_error", "watcher=" + t);
                         }
@@ -137,11 +166,173 @@ public final class FpsCapProvider extends ContentProvider {
         return true;
     }
 
+    private static boolean isVivoOrIqoo() {
+        String m = Build.MANUFACTURER != null ? Build.MANUFACTURER.toLowerCase(Locale.US) : "";
+        String b = Build.BRAND != null ? Build.BRAND.toLowerCase(Locale.US) : "";
+        return m.contains("vivo") || m.contains("iqoo") || b.contains("vivo") || b.contains("iqoo");
+    }
+
+    private static IBinder getVivoRmsBinder() {
+        try {
+            Object binder = Class.forName("android.os.ServiceManager")
+                    .getMethod("getService", String.class)
+                    .invoke(null, "rms");
+            return binder instanceof IBinder ? (IBinder) binder : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static float readVivoRmsRate(IBinder rms) {
+        if (rms == null) return -1f;
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            rms.transact(RMS_TX_GET, data, reply, 0);
+            reply.readException();
+            return reply.readFloat();
+        } catch (Throwable t) {
+            return -1f;
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
+    }
+
+    private static boolean transactVivoRmsAcquireV2(IBinder rms, long handle, int fps, int callerPid) {
+        Parcel d = Parcel.obtain();
+        try {
+            d.writeLong(handle);
+            d.writeString("FixRate");
+            d.writeString("Flowstrap");
+            d.writeInt(-1);                   // reqDisplay: all
+            d.writeInt(0);                    // reqResolution
+            d.writeInt(fps);                  // reqFps
+            d.writeInt(0);                    // reqDFps
+            d.writeInt(0);                    // reqConfigBits
+            d.writeInt(0);                    // reqStates
+            d.writeInt(RMS_PRIORITY_KEEP_DC1P);
+            d.writeInt(0);                    // duration
+            d.writeInt(callerPid);            // caller (myPid or 0=system_server)
+            d.writeInt(0);                    // client
+            d.writeInt(RMS_FLAGS_PRIVATE_FPS);
+            d.writeInt(0);                    // arg1
+            d.writeInt(0);                    // arg2
+            return rms.transact(RMS_TX_ACQUIRE_V2, d, null, IBinder.FLAG_ONEWAY);
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            d.recycle();
+        }
+    }
+
+    private static boolean transactVivoRmsRelease(IBinder rms, int callerPid, long handle) {
+        if (rms == null || handle == 0L || callerPid < 0) return false;
+        Parcel d = Parcel.obtain();
+        try {
+            d.writeInt(callerPid);
+            d.writeLong(handle);
+            return rms.transact(RMS_TX_RELEASE, d, null, IBinder.FLAG_ONEWAY);
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            d.recycle();
+        }
+    }
+
+    private synchronized void acquireVivoRmsVote(final int desiredHz) {
+        if (!isVivoOrIqoo() || desiredHz <= 60) return;
+        mainHandler.removeCallbacks(pendingRmsRelease);
+        final IBinder rms = getVivoRmsBinder();
+        if (rms == null) {
+            emitDiag(appContext, "vivo_rms", "binder=null (service unavailable or hidden API restricted)");
+            return;
+        }
+        final float beforeHz = readVivoRmsRate(rms);
+        if (activeRmsHandle != 0L && activeRmsFps == desiredHz && beforeHz >= desiredHz - 2f) {
+            return;
+        }
+        final long oldHandle = activeRmsHandle;
+        final int oldCaller = activeRmsCaller;
+        final long nextHandle = (oldHandle == RMS_HANDLE_A) ? RMS_HANDLE_B : RMS_HANDLE_A;
+        final int myPid = Process.myPid();
+
+        boolean sent = transactVivoRmsAcquireV2(rms, nextHandle, desiredHz, myPid);
+        if (sent) {
+            activeRmsHandle = nextHandle;
+            activeRmsCaller = myPid;
+            activeRmsFps = desiredHz;
+            if (oldHandle != 0L) {
+                transactVivoRmsRelease(rms, oldCaller, oldHandle);
+            }
+            emitDiag(appContext, "vivo_rms_vote",
+                    String.format(Locale.US, "tx=31 fps=%d caller=%d handle=%d beforeHz=%.1f",
+                            desiredHz, myPid, nextHandle, beforeHz));
+            mainHandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (resumedActivities.get() <= 0) return;
+                    float afterPidHz = readVivoRmsRate(rms);
+                    emitDiag(appContext, "vivo_rms_verify",
+                            String.format(Locale.US, "caller=%d target=%d afterHz=%.1f", myPid, desiredHz, afterPidHz));
+                    if (afterPidHz > 0f && afterPidHz < desiredHz - 2f) {
+                        fallbackVivoRmsSystemCaller(desiredHz);
+                    }
+                }
+            }, 350L);
+        } else {
+            emitDiag(appContext, "vivo_rms_error", "transact_failed caller=" + myPid + " fps=" + desiredHz);
+        }
+    }
+
+    private synchronized void fallbackVivoRmsSystemCaller(final int desiredHz) {
+        if (resumedActivities.get() <= 0) return;
+        final IBinder rms = getVivoRmsBinder();
+        if (rms == null) return;
+        final long oldHandle = activeRmsHandle;
+        final int oldCaller = activeRmsCaller;
+        final long nextHandle = (oldHandle == RMS_HANDLE_A) ? RMS_HANDLE_B : RMS_HANDLE_A;
+        if (transactVivoRmsAcquireV2(rms, nextHandle, desiredHz, 0)) {
+            activeRmsHandle = nextHandle;
+            activeRmsCaller = 0;
+            activeRmsFps = desiredHz;
+            if (oldHandle != 0L) {
+                transactVivoRmsRelease(rms, oldCaller, oldHandle);
+            }
+            mainHandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    float afterSysHz = readVivoRmsRate(rms);
+                    emitDiag(appContext, "vivo_rms_fallback",
+                            String.format(Locale.US, "caller=0 target=%d handle=%d afterHz=%.1f",
+                                    desiredHz, nextHandle, afterSysHz));
+                }
+            }, 350L);
+        }
+    }
+
+    private synchronized void releaseVivoRmsVote(String reason) {
+        final long handle = activeRmsHandle;
+        final int caller = activeRmsCaller;
+        if (handle == 0L) return;
+        activeRmsHandle = 0L;
+        activeRmsCaller = -1;
+        activeRmsFps = 0;
+        IBinder rms = getVivoRmsBinder();
+        if (rms != null) {
+            boolean ok = transactVivoRmsRelease(rms, caller, handle);
+            // Also clean alternate handle under same caller just in case
+            long other = (handle == RMS_HANDLE_A) ? RMS_HANDLE_B : RMS_HANDLE_A;
+            transactVivoRmsRelease(rms, caller, other);
+            emitDiag(appContext, "vivo_rms_release",
+                    "reason=" + reason + " caller=" + caller + " handle=" + handle + " ok=" + ok);
+        }
+    }
+
     private void registerDisplayListener(final Context ctx) {
         try {
             final DisplayManager dm = (DisplayManager) ctx.getSystemService(Context.DISPLAY_SERVICE);
             if (dm == null) return;
-            final Handler mainHandler = new Handler(Looper.getMainLooper());
             dm.registerDisplayListener(new DisplayManager.DisplayListener() {
                 @Override
                 public void onDisplayAdded(int displayId) {
@@ -194,7 +385,12 @@ public final class FpsCapProvider extends ContentProvider {
 
                 @Override
                 public void onActivityResumed(Activity activity) {
-                    applyPreferredDisplayMode(activity, targetFps, true);
+                    resumedActivities.incrementAndGet();
+                    mainHandler.removeCallbacks(pendingRmsRelease);
+                    int desiredPanelHz = applyPreferredDisplayMode(activity, targetFps, true);
+                    if (desiredPanelHz > 60) {
+                        acquireVivoRmsVote(desiredPanelHz);
+                    }
                     scheduleXmlRecheck(roots, targetFps);
                     scheduleDelayedDisplayVerify(activity);
                     scheduleVsyncProbe(activity);
@@ -203,10 +399,22 @@ public final class FpsCapProvider extends ContentProvider {
 
                 @Override
                 public void onActivityPaused(Activity activity) {
+                    int remaining = resumedActivities.decrementAndGet();
+                    if (remaining < 0) {
+                        resumedActivities.set(0);
+                        remaining = 0;
+                    }
+                    if (remaining == 0) {
+                        mainHandler.removeCallbacks(pendingRmsRelease);
+                        mainHandler.postDelayed(pendingRmsRelease, 300L);
+                    }
                 }
 
                 @Override
                 public void onActivityStopped(Activity activity) {
+                    if (resumedActivities.get() <= 0) {
+                        releaseVivoRmsVote("stopped");
+                    }
                 }
 
                 @Override
@@ -215,6 +423,9 @@ public final class FpsCapProvider extends ContentProvider {
 
                 @Override
                 public void onActivityDestroyed(Activity activity) {
+                    if (resumedActivities.get() <= 0) {
+                        releaseVivoRmsVote("destroyed");
+                    }
                 }
             });
             Log.i(TAG, "registered ActivityLifecycleCallbacks for targetFps=" + targetFps);
@@ -223,13 +434,13 @@ public final class FpsCapProvider extends ContentProvider {
         }
     }
 
-    private void applyPreferredDisplayMode(Activity activity, int targetFps, boolean onResume) {
+    private int applyPreferredDisplayMode(Activity activity, int targetFps, boolean onResume) {
         try {
-            if (activity == null) return;
+            if (activity == null) return 0;
             Window window = activity.getWindow();
-            if (window == null) return;
+            if (window == null) return 0;
             WindowManager.LayoutParams lp = window.getAttributes();
-            if (lp == null) return;
+            if (lp == null) return 0;
 
             Display display = resolveDisplay(activity);
             String actName = activity.getClass().getSimpleName();
@@ -253,7 +464,7 @@ public final class FpsCapProvider extends ContentProvider {
                                     actName, onResume ? "resume" : "create", targetFps,
                                     best.getModeId(), best.getRefreshRate(),
                                     current != null ? current.getModeId() : -1, curHz));
-                    return;
+                    return Math.round(best.getRefreshRate());
                 }
             }
 
@@ -263,17 +474,18 @@ public final class FpsCapProvider extends ContentProvider {
             emitDiag(appContext, "window_mode_fallback",
                     String.format(Locale.US, "act=%s fallbackHz=%.1f curHz=%.1f",
                             actName, fallbackHz, display != null ? display.getRefreshRate() : -1f));
+            return Math.round(fallbackHz);
         } catch (Throwable t) {
             emitDiag(appContext, "window_mode_error", String.valueOf(t));
+            return 0;
         }
     }
 
     private void scheduleDelayedDisplayVerify(final Activity activity) {
         try {
-            final Handler h = new Handler(Looper.getMainLooper());
             final long[] delays = new long[]{1500L, 4500L};
             for (final long delayMs : delays) {
-                h.postDelayed(new Runnable() {
+                mainHandler.postDelayed(new Runnable() {
                     @Override
                     public void run() {
                         try {
@@ -303,8 +515,7 @@ public final class FpsCapProvider extends ContentProvider {
     private void scheduleVsyncProbe(final Activity activity) {
         if (!vsyncProbing.compareAndSet(false, true)) return;
         try {
-            final Handler h = new Handler(Looper.getMainLooper());
-            h.postDelayed(new Runnable() {
+            mainHandler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     try {

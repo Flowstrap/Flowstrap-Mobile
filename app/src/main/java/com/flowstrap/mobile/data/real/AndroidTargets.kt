@@ -338,10 +338,12 @@ internal class AndroidTargets(
                 desiredHz == 0 -> Unit
                 res.startsWith("miui:") ->
                     journal.log("已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）")
+                res.startsWith("vivo:") ->
+                    journal.log("已启用 OriginOS 高刷守护（${res.removePrefix("vivo:")}Hz）")
                 res.startsWith("ok:") ->
-                    journal.log("已启用 HyperOS 高刷守护（当前 ${res.removePrefix("ok:")}Hz）")
+                    journal.log("已启用系统高刷守护（当前 ${res.removePrefix("ok:")}Hz）")
                 res == "skip:bg" || res == "skip:dead" ->
-                    journal.log("已启用 HyperOS 高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）")
+                    journal.log("已启用系统高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）")
             }
         }
     }
@@ -360,10 +362,12 @@ internal class AndroidTargets(
             when {
                 res.startsWith("miui:") ->
                     journal.log("已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）")
+                res.startsWith("vivo:") ->
+                    journal.log("已启用 OriginOS 高刷守护（${res.removePrefix("vivo:")}Hz）")
                 res.startsWith("ok:") ->
-                    journal.log("已启用 HyperOS 高刷守护（当前 ${res.removePrefix("ok:")}Hz）")
+                    journal.log("已启用系统高刷守护（当前 ${res.removePrefix("ok:")}Hz）")
                 res == "skip:bg" || res == "skip:dead" ->
-                    journal.log("已启用 HyperOS 高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）")
+                    journal.log("已启用系统高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）")
             }
         }
     }

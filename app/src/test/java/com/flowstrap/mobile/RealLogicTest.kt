@@ -1330,10 +1330,15 @@ class RealLogicTest {
         assertTrue(script.contains("dumpsys display"))
         assertTrue(script.contains("[rms]"))
         assertTrue(script.contains("dumpsys rms"))
+        assertTrue(script.contains("persist.sys.private_fps"))
         assertTrue(script.contains("[surfaceflinger]"))
         assertTrue(script.contains("SurfaceFlinger --latency"))
         assertTrue(script.contains("[logcat_fpshook]"))
         assertTrue(script.contains("FlowstrapFps:V"))
+        assertTrue("rms section should come before display to avoid truncation", script.indexOf("[rms]") < script.indexOf("[display]"))
+        val boostScript = com.flowstrap.mobile.data.real.buildBoostDisplayRefreshRateScript(RobloxTarget.GLOBAL.packageName, 144)
+        assertTrue(boostScript.contains("ro.vivo.os.version"))
+        assertTrue(boostScript.contains("vivo:fg:144"))
         assertThrows(IllegalArgumentException::class.java) {
             com.flowstrap.mobile.data.real.buildCollectFpsDiagnosticsScript("com.evil.pkg")
         }

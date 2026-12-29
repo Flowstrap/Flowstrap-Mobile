@@ -1,5 +1,7 @@
 package com.flowstrap.mobile.data.real
 
+import android.os.IBinder
+import android.os.Parcel
 import android.os.Process
 import androidx.annotation.Keep
 import com.flowstrap.mobile.domain.ClientSettings
@@ -484,7 +486,11 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
     val minActiveHz = targetHz - 2
     return """
         miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
-        if [ -z "${'$'}miui_ver" ]; then
+        vivo_ver=`getprop ro.vivo.os.version 2>/dev/null || true`
+        if [ -z "${'$'}vivo_ver" ]; then
+            vivo_ver=`getprop ro.vivo.os.build.display.id 2>/dev/null || true`
+        fi
+        if [ -z "${'$'}miui_ver" ] && [ -z "${'$'}vivo_ver" ]; then
             echo 'skip:non_miui'
             exit 0
         fi
@@ -496,6 +502,10 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
         focused=`dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -F '$pkg' || true`
         if [ -z "${'$'}focused" ]; then
             echo 'skip:bg'
+            exit 0
+        fi
+        if [ -n "${'$'}vivo_ver" ]; then
+            echo 'vivo:fg:$targetHz'
             exit 0
         fi
         cur=`settings get secure miui_refresh_rate 2>/dev/null || true`
@@ -522,6 +532,118 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
     """.trimIndent()
 }
 
+/**
+ * Foreground-only OriginOS / vivo `com.vivo.rms.IRM` refresh-rate voter.
+ * Raw Parcel protocol adapted from AndroPlus-org/vivo-HighRefresh-NoRoot (MIT).
+ * Uses `priority = -1` and `flags = 14` (USE_PRIVATE_FPS | USE_VSYNC_DFPS | IGNORE_BRIGHTNESS)
+ * so 144Hz private panel modes can be selected without disabling DC1P dimming, and always
+ * releases the vote as soon as Roblox leaves foreground or exits.
+ */
+internal object VivoRmsBinder {
+    private const val TX_RELEASE = 24
+    private const val TX_GET = 26
+    private const val TX_ACQUIRE_V2 = 31
+    private const val HANDLE_A = 901445L
+    private const val HANDLE_B = 901446L
+    private const val FLAGS = 14
+    private const val PRIORITY = -1
+
+    @Volatile private var activeHandle: Long = 0L
+    @Volatile private var activeFps: Int = 0
+
+    private fun getBinder(): IBinder? = runCatching {
+        val sm = Class.forName("android.os.ServiceManager")
+        val check = runCatching { sm.getMethod("checkService", String::class.java).invoke(null, "rms") }.getOrNull()
+        val raw = check ?: sm.getMethod("getService", String::class.java).invoke(null, "rms")
+        raw as? IBinder
+    }.getOrNull()
+
+    fun getActiveRate(): Float {
+        val rms = getBinder() ?: return -1f
+        val d = Parcel.obtain()
+        val r = Parcel.obtain()
+        return try {
+            rms.transact(TX_GET, d, r, 0)
+            r.readException()
+            r.readFloat()
+        } catch (_: Throwable) {
+            -1f
+        } finally {
+            d.recycle()
+            r.recycle()
+        }
+    }
+
+    @Synchronized
+    fun vote(targetHz: Int): String {
+        val rms = getBinder() ?: return "skip:no_rms"
+        val cur = getActiveRate()
+        if (activeHandle != 0L && activeFps == targetHz && cur >= targetHz - 2f) {
+            return "ok:$targetHz"
+        }
+        val oldHandle = activeHandle
+        val nextHandle = if (oldHandle == HANDLE_A) HANDLE_B else HANDLE_A
+        val d = Parcel.obtain()
+        val ok = try {
+            d.writeLong(nextHandle)
+            d.writeString("FixRate")
+            d.writeString("FlowstrapGuard")
+            d.writeInt(-1)       // reqDisplay: all
+            d.writeInt(0)        // reqResolution
+            d.writeInt(targetHz) // reqFps
+            d.writeInt(0)        // reqDFps
+            d.writeInt(0)        // reqConfigBits
+            d.writeInt(0)        // reqStates
+            d.writeInt(PRIORITY)
+            d.writeInt(0)        // duration
+            d.writeInt(0)        // caller: system_server
+            d.writeInt(0)        // client
+            d.writeInt(FLAGS)
+            d.writeInt(0)        // arg1
+            d.writeInt(0)        // arg2
+            rms.transact(TX_ACQUIRE_V2, d, null, IBinder.FLAG_ONEWAY)
+        } catch (_: Throwable) {
+            false
+        } finally {
+            d.recycle()
+        }
+        if (!ok) return "skip:rms_denied"
+        activeHandle = nextHandle
+        activeFps = targetHz
+        if (oldHandle != 0L) releaseHandle(rms, oldHandle)
+        return "vivo:$targetHz"
+    }
+
+    @Synchronized
+    fun release(cleanOrphanAppVotes: Boolean = false) {
+        val hadActive = activeHandle != 0L
+        activeHandle = 0L
+        activeFps = 0
+        if (!hadActive && !cleanOrphanAppVotes) return
+        val rms = getBinder() ?: return
+        if (hadActive) {
+            releaseHandle(rms, HANDLE_A)
+            releaseHandle(rms, HANDLE_B)
+        }
+        if (cleanOrphanAppVotes) {
+            releaseHandle(rms, 901441L)
+            releaseHandle(rms, 901442L)
+        }
+    }
+
+    private fun releaseHandle(rms: IBinder, handle: Long) {
+        val d = Parcel.obtain()
+        try {
+            d.writeInt(0)
+            d.writeLong(handle)
+            rms.transact(TX_RELEASE, d, null, IBinder.FLAG_ONEWAY)
+        } catch (_: Throwable) {
+        } finally {
+            d.recycle()
+        }
+    }
+}
+
 internal fun boostRobloxDisplayRefreshRate(
     pkg: String,
     targetHz: Int,
@@ -529,13 +651,26 @@ internal fun boostRobloxDisplayRefreshRate(
     runner: ShellRunner? = null
 ): String {
     val script = buildBoostDisplayRefreshRateScript(pkg, targetHz)
-    return runner?.invoke(script, byteArrayOf(), 10L) ?: shell(script, root = useSu, seconds = 10)
+    val raw = (runner?.invoke(script, byteArrayOf(), 10L) ?: shell(script, root = useSu, seconds = 10)).trim()
+    return when {
+        raw.startsWith("vivo:fg:") -> VivoRmsBinder.vote(targetHz)
+        raw == "skip:bg" -> {
+            VivoRmsBinder.release(cleanOrphanAppVotes = false)
+            raw
+        }
+        raw == "skip:dead" -> {
+            VivoRmsBinder.release(cleanOrphanAppVotes = true)
+            raw
+        }
+        else -> raw
+    }
 }
 
 /**
- * Self-terminating HyperOS/MIUI foreground refresh-rate guard running inside the privileged
- * helper process (Root / Shizuku / ADB). Overrides late `powerkeeper` resets to 60 Hz when
- * entering a 3D experience or resuming Roblox, and exits cleanly once Roblox terminates.
+ * Self-terminating OEM (HyperOS/MIUI + OriginOS/vivo) foreground refresh-rate guard running
+ * inside the privileged helper process (Root / Shizuku / ADB). Overrides late `powerkeeper`
+ * resets on HyperOS and votes private-FPS `FixRate` via `com.vivo.rms.IRM` strictly while
+ * Roblox is in foreground on OriginOS, releasing automatically when backgrounded or stopped.
  */
 internal object HyperOsRefreshGuard {
     private const val TICK_INTERVAL_MS = 2000L
@@ -549,6 +684,7 @@ internal object HyperOsRefreshGuard {
 
     fun stop() {
         currentGen.incrementAndGet()
+        VivoRmsBinder.release()
     }
 
     fun start(
@@ -567,7 +703,7 @@ internal object HyperOsRefreshGuard {
         val gen = currentGen.incrementAndGet()
         val initial = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu, runner).trim() }
             .getOrElse { "skip:error" }
-        if (initial == "skip:non_miui" || initial == "skip:denied") {
+        if (initial == "skip:non_miui" || initial == "skip:denied" || initial == "skip:no_rms" || initial == "skip:rms_denied") {
             return initial
         }
         val maxTicks = if (persistent) PERSISTENT_MAX_TICKS else MAX_TICKS
@@ -580,24 +716,32 @@ internal object HyperOsRefreshGuard {
                 try {
                     Thread.sleep(sleepMs)
                 } catch (_: InterruptedException) {
+                    VivoRmsBinder.release()
                     return@thread
                 }
                 if (gen != currentGen.get()) return@thread
                 val res = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu, runner).trim() }
                     .getOrElse { "skip:error" }
                 lastRes = res
-                if (res == "skip:non_miui" || res == "skip:denied") return@thread
+                if (res == "skip:non_miui" || res == "skip:denied" || res == "skip:no_rms" || res == "skip:rms_denied") {
+                    VivoRmsBinder.release()
+                    return@thread
+                }
                 if (res == "skip:dead") {
                     if (!persistent) {
                         deadStreak++
                         val limit = if (sawAlive) DEAD_STREAK_AFTER_ALIVE else DEAD_STREAK_BEFORE_ALIVE
-                        if (deadStreak >= limit) return@thread
+                        if (deadStreak >= limit) {
+                            VivoRmsBinder.release()
+                            return@thread
+                        }
                     }
                 } else if (res != "skip:error") {
                     sawAlive = true
                     deadStreak = 0
                 }
             }
+            VivoRmsBinder.release()
         }
         return initial
     }
@@ -690,7 +834,7 @@ internal fun captureScreenshotViaShell(
     return runner?.invoke(script, byteArrayOf(), 20L) ?: shell(script, root = useSu, seconds = 20)
 }
 
-internal const val FPS_DIAG_MAX_CHARS = 14_000
+internal const val FPS_DIAG_MAX_CHARS = 24_000
 
 /**
  * Strictly read-only diagnostic script for OEM refresh-rate & FPS troubleshooting
@@ -702,29 +846,26 @@ internal fun buildCollectFpsDiagnosticsScript(pkg: String): String {
     require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
     return """
         echo '[props]'
-        for k in ro.product.manufacturer ro.product.brand ro.product.model ro.build.version.release ro.build.version.sdk ro.build.display.id ro.vivo.os.version ro.vivo.os.build.display.id ro.miui.ui.version.name ro.oplus.version.my_product debug.graphics.game_default_frame_rate.disabled persist.graphics.game_default_frame_rate.enabled; do
+        for k in ro.product.manufacturer ro.product.brand ro.product.model ro.build.version.release ro.build.version.sdk ro.build.display.id ro.vivo.os.version ro.vivo.os.build.display.id ro.miui.ui.version.name ro.oplus.version.my_product debug.graphics.game_default_frame_rate.disabled persist.graphics.game_default_frame_rate.enabled persist.sys.private_fps; do
             v=`getprop "${'$'}k" 2>/dev/null || true`
             [ -n "${'$'}v" ] && echo "${'$'}k=${'$'}v"
         done
-        getprop 2>/dev/null | grep -iE '(vivo|iqoo).*(refresh|fps|rms|rate|game)' | head -n 25 || true
         echo '[settings]'
         for ns in system secure global; do
-            settings list "${'$'}ns" 2>/dev/null | grep -iE 'refresh|fps|frame_rate|rate_mode|vivo_screen|miui_refresh|smart_fps|monster|peak_refresh|min_refresh|game_mode' | head -n 25 | sed "s/^/${'$'}ns:/" || true
+            settings list "${'$'}ns" 2>/dev/null | grep -iE '^(peak_refresh_rate|min_refresh_rate|user_refresh_rate|miui_refresh_rate|is_smart_fps|vivo_screen_refresh_rate_mode|gamewatch_game_target_fps|sdk_game_target_fps|game_scene_more_fps|is_game_mode|gpu_memc_frame_rate)=' | sed "s/^/${'$'}ns:/" || true
         done
         echo '[process]'
         echo "pid=`pidof '$pkg' 2>/dev/null || true`"
         dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n 6 || true
         echo '[game]'
-        dumpsys game 2>/dev/null | grep -A 10 -F '$pkg' | head -n 24 || true
-        echo '[display]'
-        dumpsys display 2>/dev/null | grep -E 'DisplayDeviceInfo\{|mActiveModeId|renderFrameRate|DesiredDisplayModeSpecs|Vote|supportedModes|mBaseDisplayInfo|mRefreshRate' | head -n 55 || true
+        dumpsys game 2>/dev/null | grep -A 8 -F '$pkg' | head -n 16 || true
         echo '[rms]'
         service check rms 2>/dev/null || true
-        dumpsys rms --display 2>/dev/null | head -n 35 || true
-        dumpsys rms 2>/dev/null | grep -iE 'refresh|fps|rate|vote|scene|limit|policy|roblox' | head -n 45 || true
+        dumpsys rms --display 2>/dev/null | head -n 35 | cut -c 1-240 || true
+        dumpsys rms 2>/dev/null | grep -iE 'refresh|fps|rate|vote|scene|limit|policy|roblox|fixrate' | head -n 45 | cut -c 1-240 || true
         echo '[surfaceflinger]'
         dumpsys SurfaceFlinger --display-id 2>/dev/null | head -n 8 || true
-        dumpsys SurfaceFlinger 2>/dev/null | grep -iE 'refresh-rate|active-mode|hwc|fps|vrr' | head -n 16 || true
+        dumpsys SurfaceFlinger 2>/dev/null | grep -iE 'refresh-rate|active-mode|hwc|fps|vrr' | head -n 16 | cut -c 1-240 || true
         layer=`dumpsys SurfaceFlinger --list 2>/dev/null | grep -F '$pkg' | grep -F 'BLAST' | grep -v 'Background for' | head -n 1 || true`
         if [ -n "${'$'}layer" ]; then
             clean_layer=`echo "${'$'}layer" | sed 's/^RequestedLayerState{//; s/ parentId=.*//; s/}$//'`
@@ -734,6 +875,8 @@ internal fun buildCollectFpsDiagnosticsScript(pkg: String): String {
         else
             echo 'layer=none'
         fi
+        echo '[display]'
+        dumpsys display 2>/dev/null | grep -E 'DisplayDeviceInfo\{|mActiveModeId|renderFrameRate|DesiredDisplayModeSpecs|Vote' | head -n 24 | cut -c 1-240 || true
         echo '[logcat_fpshook]'
         logcat -d -t 80 -s FlowstrapFps:V 2>/dev/null | tail -n 50 || true
     """.trimIndent()
