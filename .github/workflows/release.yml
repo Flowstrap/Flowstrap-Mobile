@@ -27,6 +27,20 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/release-banner/package-lock.json
+
+      - name: Install banner dependencies and CJK fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-inter
+          npm ci --prefix tools/release-banner
+          npm test --prefix tools/release-banner
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -86,15 +100,14 @@ jobs:
           (cd release-dist && sha256sum "${APK_NAME}" > SHA256SUMS.txt)
           cat release-dist/SHA256SUMS.txt
 
-      - name: Publish GitHub Release
+      - name: Render light and dark update banners
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: node tools/release-banner/generate-release-banner.mjs --changelog --to "${VERSION}" --pack release-art
+
+      - name: Publish GitHub Release with themed banner
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          FLAGS="--generate-notes"
-          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
-            FLAGS="${FLAGS} --prerelease"
-          fi
-          gh release create "${{ steps.meta.outputs.tag }}" \
-            release-dist/* \
-            --title "Flowstrap Mobile ${{ steps.meta.outputs.tag }}" \
-            ${FLAGS}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: node tools/release-banner/publish-release-banner.mjs --mode create

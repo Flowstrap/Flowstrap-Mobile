@@ -1398,6 +1398,22 @@ class RealLogicTest {
         assertTrue(report.contains("baked_fps_cap=144 (144 FPS)"))
         assertTrue(report.contains("vsync_probe: samples=300 avgHz=120.0"))
         assertTrue(report.contains("--- snapshot @ 16:50:08 (前台 T+8s) ---"))
+
+        val releaseBody = """
+            <!-- flowstrap:update-banner -->
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="https://github.com/Flowstrap/Flowstrap-Mobile/releases/download/v0.1.4/flowstrap-update-dark.png">
+              <img alt="Flowstrap Mobile v0.1.4" src="https://github.com/Flowstrap/Flowstrap-Mobile/releases/download/v0.1.4/flowstrap-update-light.png" width="1280">
+            </picture>
+            <!-- /flowstrap:update-banner -->
+
+            ### 新功能
+            * OriginOS 144Hz 适配
+        """.trimIndent()
+        val blocks = com.flowstrap.mobile.ui.components.parseReleaseNotesMarkdown(releaseBody)
+        assertEquals(2, blocks.size)
+        assertTrue(blocks[0] is com.flowstrap.mobile.ui.components.MarkdownBlock.Heading)
+        assertTrue(blocks[1] is com.flowstrap.mobile.ui.components.MarkdownBlock.BulletItem)
     }
 }
 

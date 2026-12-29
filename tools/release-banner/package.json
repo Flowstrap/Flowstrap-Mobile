@@ -1,0 +1,12 @@
+{
+  "name": "flowstrap-mobile-release-banner",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test release-banner.test.mjs"
+  },
+  "dependencies": {
+    "@material/material-color-utilities": "0.4.0",
+    "playwright-core": "1.66.1"
+  }
+}

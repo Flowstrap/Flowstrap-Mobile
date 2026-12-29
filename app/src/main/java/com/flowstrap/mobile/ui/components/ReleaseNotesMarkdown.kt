@@ -65,7 +65,7 @@ sealed interface MarkdownInline {
 }
 
 private val htmlCommentRegex = Regex("<!--.*?-->", setOf(RegexOption.DOT_MATCHES_ALL))
-private val htmlTagRegex = Regex("</?(?:details|div|span|p|br\\s*/?|sub|sup|a\\b[^>]*|img\\b[^>]*)>", RegexOption.IGNORE_CASE)
+private val htmlTagRegex = Regex("</?(?:details|div|span|p|br\\s*/?|sub|sup|picture|source\\b[^>]*|a\\b[^>]*|img\\b[^>]*)>", RegexOption.IGNORE_CASE)
 private val summaryTagRegex = Regex("<summary>(.*?)</summary>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 private val headingRegex = Regex("^(#{1,6})\\s+(.+?)\\s*#*\\s*$")
 private val dividerRegex = Regex("^\\s*(?:([-*_])\\s*){3,}$")

@@ -22,6 +22,10 @@ rust/target/
 /motion/
 /promo/
 
+# Release banner renderer scratch & dependencies
+/release-art/
+/tools/release-banner/node_modules/
+
 # OS
 .DS_Store
 Thumbs.db
