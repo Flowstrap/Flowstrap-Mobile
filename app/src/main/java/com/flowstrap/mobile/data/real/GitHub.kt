@@ -6,6 +6,7 @@ import java.io.File
 import java.io.InputStream
 import java.io.RandomAccessFile
 import java.net.URL
+import java.net.URLEncoder
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.concurrent.Callable
@@ -57,11 +58,39 @@ internal object GitHub {
             host.endsWith(".blob.core.windows.net")
 
     private fun isMirrorHost(host: String): Boolean =
-        host == "fastly.jsdelivr.net" ||
+        host == "dl.flowstrap.app" ||
+            host == "fastly.jsdelivr.net" ||
             host == "cdn.jsdelivr.net" ||
             host == "gh-proxy.org" ||
             host == "cdn.gh-proxy.org" ||
             host == "hk.gh-proxy.org"
+
+    private fun isFlowstrapProxyTarget(url: URL): Boolean {
+        val host = url.host.lowercase()
+        val path = url.path
+        return when (host) {
+            "github.com" ->
+                path.startsWith("/Flowstrap/Flowstrap/releases/download/") ||
+                    path.startsWith("/Flowstrap/Flowstrap-Mobile/releases/download/") ||
+                    path.startsWith("/Flowstrap/Flowstrap/archive/") ||
+                    path.startsWith("/Flowstrap/Flowstrap-Mobile/archive/")
+            "raw.githubusercontent.com" ->
+                path.startsWith("/Flowstrap/Flowstrap/") ||
+                    path.startsWith("/Flowstrap/Flowstrap-Mobile/") ||
+                    path.startsWith("/klikos-modloader/marketplace/")
+            "api.github.com" ->
+                path.startsWith("/repos/Flowstrap/Flowstrap/releases") ||
+                    path.startsWith("/repos/Flowstrap/Flowstrap/actions/") ||
+                    path.startsWith("/repos/Flowstrap/Flowstrap-Mobile/releases") ||
+                    path.startsWith("/repos/Flowstrap/Flowstrap-Mobile/actions/") ||
+                    path.startsWith("/repos/klikos-modloader/marketplace/git/trees/") ||
+                    path.startsWith("/repos/klikos-modloader/marketplace/contents/")
+            else -> false
+        }
+    }
+
+    internal fun flowstrapProxyUrl(targetUrl: String): String =
+        "https://dl.flowstrap.app/api/proxy?url=" + URLEncoder.encode(targetUrl, "UTF-8")
 
     private fun requireTrustedUrl(url: URL, allowMirrors: Boolean) {
         val host = url.host.lowercase()
@@ -72,6 +101,7 @@ internal object GitHub {
     }
 
     internal fun routeLabel(url: String): String = when (runCatching { URL(url).host.lowercase() }.getOrDefault("")) {
+        "dl.flowstrap.app" -> "Flowstrap CDN"
         "cdn.gh-proxy.org" -> "GH Proxy CDN"
         "gh-proxy.org" -> "GH Proxy"
         "hk.gh-proxy.org" -> "GH Proxy 香港"
@@ -81,15 +111,18 @@ internal object GitHub {
     }
 
     /**
-     * Build ordered HTTPS routes preferring fast domestic China mirrors before falling back to GitHub origin.
-     * For nightly.link Actions artifact ZIPs, reconstructs the canonical GitHub artifact ZIP URL on vetted
-     * gh-proxy mirrors first (which support HTTP 206 Range and respond in ~1s vs nightly.link timeouts).
+     * Build ordered HTTPS routes preferring Flowstrap's own China-optimized Vercel CDN node first,
+     * then vetted domestic mirrors before falling back to GitHub origin.
+     * Uses `/api/proxy?url=<encoded>` to avoid an extra Vercel 308 slash-normalization redirect.
      */
     fun candidates(url: String): List<String> {
         val parsed = URL(url)
         requireTrustedUrl(parsed, allowMirrors = false)
         val host = parsed.host.lowercase()
         val routes = LinkedHashSet<String>()
+        if (isFlowstrapProxyTarget(parsed)) {
+            routes.add(flowstrapProxyUrl(url))
+        }
         when (host) {
             "raw.githubusercontent.com" -> {
                 val match = if (parsed.query == null) RAW_GITHUB_PATH.matchEntire(parsed.path) else null
@@ -118,6 +151,11 @@ internal object GitHub {
                 if (match != null) {
                     val (owner, repo, artifactId) = match.destructured
                     val apiZip = "https://api.github.com/repos/$owner/$repo/actions/artifacts/$artifactId/zip"
+                    if ((owner.equals("Flowstrap", ignoreCase = true) && repo.equals("Flowstrap", ignoreCase = true)) ||
+                        (owner.equals("Flowstrap", ignoreCase = true) && repo.equals("Flowstrap-Mobile", ignoreCase = true))
+                    ) {
+                        routes.add(flowstrapProxyUrl(apiZip))
+                    }
                     routes.add("https://cdn.gh-proxy.org/$apiZip")
                     routes.add("https://gh-proxy.org/$apiZip")
                     routes.add("https://hk.gh-proxy.org/$apiZip")

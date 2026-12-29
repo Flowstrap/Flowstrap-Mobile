@@ -266,6 +266,7 @@ class RealLogicTest {
         val rawCandidates = GitHub.candidates(rawUrl)
         assertEquals(
             listOf(
+                GitHub.flowstrapProxyUrl(rawUrl),
                 "https://fastly.jsdelivr.net/gh/klikos-modloader/marketplace@abcdef1234/mods/pack.zip",
                 "https://gh-proxy.org/$rawUrl",
                 "https://cdn.jsdelivr.net/gh/klikos-modloader/marketplace@abcdef1234/mods/pack.zip",
@@ -279,6 +280,7 @@ class RealLogicTest {
         val apiCandidates = GitHub.candidates(apiUrl)
         assertEquals(
             listOf(
+                GitHub.flowstrapProxyUrl(apiUrl),
                 "https://gh-proxy.org/$apiUrl",
                 "https://hk.gh-proxy.org/$apiUrl",
                 apiUrl
@@ -288,24 +290,22 @@ class RealLogicTest {
 
         val releaseUrl = "https://github.com/Flowstrap/Flowstrap-Mobile/releases/download/v0.2.0/app.apk"
         val releaseCandidates = GitHub.candidates(releaseUrl)
-        assertEquals("https://cdn.gh-proxy.org/$releaseUrl", releaseCandidates.first())
+        assertEquals(GitHub.flowstrapProxyUrl(releaseUrl), releaseCandidates.first())
+        assertEquals("https://cdn.gh-proxy.org/$releaseUrl", releaseCandidates[1])
         assertEquals(releaseUrl, releaseCandidates.last())
 
         val dailyUrl = "https://nightly.link/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181.zip"
+        val dailyApiZip = "https://api.github.com/repos/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181/zip"
         val dailyCandidates = GitHub.candidates(dailyUrl)
-        assertEquals(
-            "https://cdn.gh-proxy.org/https://api.github.com/repos/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181/zip",
-            dailyCandidates[0]
-        )
-        assertEquals(
-            "https://gh-proxy.org/https://api.github.com/repos/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181/zip",
-            dailyCandidates[1]
-        )
-        assertEquals(
-            "https://hk.gh-proxy.org/https://api.github.com/repos/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181/zip",
-            dailyCandidates[2]
-        )
+        assertEquals(GitHub.flowstrapProxyUrl(dailyApiZip), dailyCandidates[0])
+        assertEquals("https://cdn.gh-proxy.org/$dailyApiZip", dailyCandidates[1])
+        assertEquals("https://gh-proxy.org/$dailyApiZip", dailyCandidates[2])
+        assertEquals("https://hk.gh-proxy.org/$dailyApiZip", dailyCandidates[3])
         assertEquals(dailyUrl, dailyCandidates.last())
+
+        val otherRepoRelease = "https://github.com/other/repo/releases/download/v1.0.0/file.zip"
+        assertFalse(GitHub.candidates(otherRepoRelease).any { it.contains("dl.flowstrap.app") })
+        assertEquals("Flowstrap CDN", GitHub.routeLabel(GitHub.flowstrapProxyUrl(releaseUrl)))
 
         val chunks = GitHub.computeChunkRanges(13_554_784L, 4)
         assertEquals(4, chunks.size)
