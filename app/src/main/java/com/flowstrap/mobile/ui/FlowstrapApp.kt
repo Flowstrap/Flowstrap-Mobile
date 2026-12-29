@@ -544,7 +544,7 @@ private fun TargetAppSheetContent(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "切换国际版或 VNG",
+                    text = "切换国际版、VNG 或共存版",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -560,7 +560,12 @@ private fun TargetAppSheetContent(
             }
         }
 
-        RobloxTarget.entries.forEach { target ->
+        val visibleTargets = RobloxTarget.entries.filter { target ->
+            !target.isCoexist ||
+                target == selectedTarget ||
+                installedApps.firstOrNull { it.target == target }?.installed == true
+        }
+        visibleTargets.forEach { target ->
             val info = installedApps.firstOrNull { it.target == target }
             val installed = info?.installed == true
             val isSelected = target == selectedTarget

@@ -902,6 +902,13 @@ class FlowstrapViewModel(
         }
     }
 
+    fun setCoexistRepack(enabled: Boolean) {
+        task {
+            val res = bridge.mods.setCoexistRepack(enabled)
+            postSnackbar(res.message)
+        }
+    }
+
     // --- Appearance & Theme ---
 
     private fun updateTheme(transform: (ThemeConfig) -> ThemeConfig) {

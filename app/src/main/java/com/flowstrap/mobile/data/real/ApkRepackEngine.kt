@@ -159,22 +159,29 @@ internal class ApkRepackEngine(
         }.getOrNull()
     }
 
-    fun inspect(target: RobloxTarget, experimentalFpsUnlock: Boolean = _state.value.experimentalFpsUnlockEnabled): ModRepackState {
-        val installed = getInstalledInfo(target.packageName)
+    fun inspect(
+        target: RobloxTarget,
+        experimentalFpsUnlock: Boolean = _state.value.experimentalFpsUnlockEnabled,
+        coexistRepack: Boolean = _state.value.coexistRepackEnabled
+    ): ModRepackState {
+        val effectiveCoexist = coexistRepack || target.isCoexist
+        val sourceTarget = target.sourceTarget
+        val outputTarget = if (effectiveCoexist) sourceTarget.coexistTarget else sourceTarget
+        val installed = getInstalledInfo(outputTarget.packageName)
         val installedSigner = installed?.let(::extractSignerSha256)
         val localSignerSha = runCatching { signer.certSha256() }.getOrNull()
         val usesFlowstrap = installedSigner != null && installedSigner == localSignerSha
-        val backup = readBackupManifest(target)
-        val staged = readStagedManifest(target)
+        val backup = readBackupManifest(sourceTarget)
+        val staged = readStagedManifest(outputTarget)
         val preferredInstaller = PreferredInstaller.resolveInstaller(context)
         val prev = _state.value
 
-        if (staged != null && externalHandoffTarget == target.packageName) {
+        if (staged != null && externalHandoffTarget == outputTarget.packageName) {
             val installedUpdated = installed != null &&
                 (externalHandoffBaseUpdateTime < 0L || installed.lastUpdateTime > externalHandoffBaseUpdateTime)
             if (!staged.isRestore && usesFlowstrap && installedUpdated) {
-                saveInstalledMeta(target, staged.versionCode, staged.bakedFpsCap)
-                stagedDir(target).deleteRecursively()
+                saveInstalledMeta(outputTarget, staged.versionCode, staged.bakedFpsCap)
+                stagedDir(outputTarget).deleteRecursively()
                 externalHandoffTarget = null
                 externalHandoffBaseUpdateTime = -1L
                 val msg = "已通过 ${preferredInstaller?.label ?: "第三方安装器"} 安装完成"
@@ -189,13 +196,14 @@ internal class ApkRepackEngine(
                     installedUsesFlowstrapSignature = true,
                     hasStagedInstall = false,
                     experimentalFpsUnlockEnabled = experimentalFpsUnlock,
+                    coexistRepackEnabled = effectiveCoexist,
                     preferredInstallerName = preferredInstaller?.label,
                     bakedFpsCap = staged.bakedFpsCap
                 ).also { _state.value = it }
             }
             if (staged.isRestore && installed != null && !usesFlowstrap) {
-                installedMetaFile(target).delete()
-                stagedDir(target).deleteRecursively()
+                installedMetaFile(outputTarget).delete()
+                stagedDir(outputTarget).deleteRecursively()
                 externalHandoffTarget = null
                 externalHandoffBaseUpdateTime = -1L
                 val msg = "已还原官方原版"
@@ -210,6 +218,7 @@ internal class ApkRepackEngine(
                     installedUsesFlowstrapSignature = false,
                     hasStagedInstall = false,
                     experimentalFpsUnlockEnabled = experimentalFpsUnlock,
+                    coexistRepackEnabled = effectiveCoexist,
                     preferredInstallerName = preferredInstaller?.label,
                     bakedFpsCap = null
                 ).also { _state.value = it }
@@ -217,9 +226,9 @@ internal class ApkRepackEngine(
         }
 
         val installedBakedFps = if (usesFlowstrap) {
-            readInstalledMeta(target)?.bakedFpsCap
+            readInstalledMeta(outputTarget)?.bakedFpsCap
         } else {
-            installedMetaFile(target).delete()
+            installedMetaFile(outputTarget).delete()
             null
         }
 
@@ -242,6 +251,7 @@ internal class ApkRepackEngine(
                     when {
                         staged?.isRestore == true -> "原版安装包已就绪，点击即可装回"
                         usesFlowstrap -> "重打包版本已就绪，点击覆盖安装"
+                        effectiveCoexist -> "共存版已就绪，点击直接安装"
                         else -> "已检测到旧版已卸载，点击立即安装"
                     }
                 ModRepackStage.AWAITING_UNINSTALL ->
@@ -258,28 +268,35 @@ internal class ApkRepackEngine(
             stagedSplitCount = (staged?.apkFiles?.size ?: backup?.apkFiles?.size ?: 0),
             stagedVersionName = staged?.versionName ?: backup?.versionName,
             experimentalFpsUnlockEnabled = experimentalFpsUnlock,
+            coexistRepackEnabled = effectiveCoexist,
             preferredInstallerName = preferredInstaller?.label,
             bakedFpsCap = installedBakedFps
         ).also { _state.value = it }
     }
 
     fun onInstallEvent(event: ApkInstallReceiver.InstallEvent, target: RobloxTarget) {
-        if (event.targetPackage != null && event.targetPackage != target.packageName) return
+        val resolvedTarget = RobloxTarget.entries.firstOrNull { it.packageName == event.targetPackage }
+            ?: if (_state.value.coexistRepackEnabled) target.coexistTarget else target
+        if (event.targetPackage != null &&
+            event.targetPackage != target.packageName &&
+            event.targetPackage != target.coexistTarget.packageName &&
+            event.targetPackage != target.sourceTarget.packageName
+        ) return
         val ok = event.status == PackageInstaller.STATUS_SUCCESS
         if (ok) {
-            val staged = readStagedManifest(target)
+            val staged = readStagedManifest(resolvedTarget)
             val wasRestore = staged?.isRestore == true
             if (staged != null) {
                 if (wasRestore) {
-                    installedMetaFile(target).delete()
+                    installedMetaFile(resolvedTarget).delete()
                 } else {
-                    saveInstalledMeta(target, staged.versionCode, staged.bakedFpsCap)
+                    saveInstalledMeta(resolvedTarget, staged.versionCode, staged.bakedFpsCap)
                 }
             }
-            stagedDir(target).deleteRecursively()
+            stagedDir(resolvedTarget).deleteRecursively()
             if (!wasRestore && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 runCatching {
-                    context.packageManager.setApplicationCategoryHint(target.packageName, ApplicationInfo.CATEGORY_GAME)
+                    context.packageManager.setApplicationCategoryHint(resolvedTarget.packageName, ApplicationInfo.CATEGORY_GAME)
                 }
             }
         }
@@ -404,10 +421,14 @@ internal class ApkRepackEngine(
         packs: List<File>,
         settings: Settings,
         presets: PresetAssets,
-        experimentalFpsUnlock: Boolean
+        experimentalFpsUnlock: Boolean,
+        coexistRepack: Boolean = false
     ): StagedManifest {
-        val backup = ensurePristineBackup(target)
-        val bDir = backupDir(target)
+        val effectiveCoexist = coexistRepack || target.isCoexist
+        val sourceTarget = target.sourceTarget
+        val outputTarget = if (effectiveCoexist) sourceTarget.coexistTarget else sourceTarget
+        val backup = ensurePristineBackup(sourceTarget)
+        val bDir = backupDir(sourceTarget)
         val baseApkName = backup.apkFiles.first()
         val baseApk = File(bDir, baseApkName)
         val assetApk = File(bDir, backup.assetApkName)
@@ -420,34 +441,44 @@ internal class ApkRepackEngine(
             packs = packs,
             settings = settings,
             presets = presets,
-            allowEmpty = experimentalFpsUnlock
+            allowEmpty = experimentalFpsUnlock || effectiveCoexist
         )
 
-        val workDir = File(buildRoot, "${target.packageName}-${System.currentTimeMillis()}").apply { mkdirs() }
-        val stagedTmp = File(stagedRoot, ".tmp-${target.packageName}-${System.currentTimeMillis()}").apply { mkdirs() }
+        val workDir = File(buildRoot, "${outputTarget.packageName}-${System.currentTimeMillis()}").apply { mkdirs() }
+        val stagedTmp = File(stagedRoot, ".tmp-${outputTarget.packageName}-${System.currentTimeMillis()}").apply { mkdirs() }
         try {
             val baseHookReplacements = linkedMapOf<String, File>()
-            if (experimentalFpsUnlock) {
-                val origManifest = ApkAssetPatcher.readEntryBytes(baseApk, "AndroidManifest.xml")
-                val patchedManifest = AxmlManifestPatcher.injectFpsHookProvider(origManifest, target.packageName)
-                val manifestFile = File(workDir, "AndroidManifest.xml").apply { writeBytes(patchedManifest) }
-                val hookDexFile = File(workDir, "fps_hook.dex")
-                context.assets.open("fps_hook.dex").use { input ->
-                    hookDexFile.outputStream().use { input.copyTo(it) }
+            if (effectiveCoexist || experimentalFpsUnlock) {
+                var manifestBytes = ApkAssetPatcher.readEntryBytes(baseApk, "AndroidManifest.xml")
+                if (effectiveCoexist) {
+                    manifestBytes = AxmlManifestPatcher.rewritePackageForCoexistence(
+                        axml = manifestBytes,
+                        oldPackage = sourceTarget.packageName,
+                        newPackage = outputTarget.packageName,
+                        newAppLabel = sourceTarget.coexistAppLabel
+                    )
                 }
-                val nextDexName = ApkAssetPatcher.nextDexEntryName(baseApk)
-                val fpsConfigFile = File(workDir, "flowstrap_fps_cap.txt").apply {
-                    writeText(targetFps.toString(), Charsets.UTF_8)
-                }
-                baseHookReplacements["AndroidManifest.xml"] = manifestFile
-                baseHookReplacements[nextDexName] = hookDexFile
-                baseHookReplacements["assets/flowstrap_fps_cap.txt"] = fpsConfigFile
-                if (settings.overlay.robloxBuiltInPerfStats) {
-                    val perfStatsFile = File(workDir, "flowstrap_perf_stats.txt").apply {
-                        writeText("1", Charsets.UTF_8)
+                if (experimentalFpsUnlock) {
+                    manifestBytes = AxmlManifestPatcher.injectFpsHookProvider(manifestBytes, outputTarget.packageName)
+                    val hookDexFile = File(workDir, "fps_hook.dex")
+                    context.assets.open("fps_hook.dex").use { input ->
+                        hookDexFile.outputStream().use { input.copyTo(it) }
                     }
-                    baseHookReplacements["assets/flowstrap_perf_stats.txt"] = perfStatsFile
+                    val nextDexName = ApkAssetPatcher.nextDexEntryName(baseApk)
+                    val fpsConfigFile = File(workDir, "flowstrap_fps_cap.txt").apply {
+                        writeText(targetFps.toString(), Charsets.UTF_8)
+                    }
+                    baseHookReplacements[nextDexName] = hookDexFile
+                    baseHookReplacements["assets/flowstrap_fps_cap.txt"] = fpsConfigFile
+                    if (settings.overlay.robloxBuiltInPerfStats) {
+                        val perfStatsFile = File(workDir, "flowstrap_perf_stats.txt").apply {
+                            writeText("1", Charsets.UTF_8)
+                        }
+                        baseHookReplacements["assets/flowstrap_perf_stats.txt"] = perfStatsFile
+                    }
                 }
+                val manifestFile = File(workDir, "AndroidManifest.xml").apply { writeBytes(manifestBytes) }
+                baseHookReplacements["AndroidManifest.xml"] = manifestFile
             }
 
             val patchedFiles = mutableMapOf<String, File>()
@@ -462,10 +493,15 @@ internal class ApkRepackEngine(
                     it.copy(
                         stage = ModRepackStage.PATCHING,
                         progress = 0f,
-                        detail = if (experimentalFpsUnlock) {
-                            "正在写入 ${replacements.size} 个资源与实验性 FPS 注入..."
-                        } else {
-                            "正在写入 ${replacements.size} 个资源到 $baseApkName..."
+                        detail = when {
+                            effectiveCoexist && experimentalFpsUnlock ->
+                                "正在打包共存版（${replacements.size} 个资源 + FPS 注入）..."
+                            effectiveCoexist ->
+                                "正在改写共存包名并写入 ${replacements.size} 个资源..."
+                            experimentalFpsUnlock ->
+                                "正在写入 ${replacements.size} 个资源与实验性 FPS 注入..."
+                            else ->
+                                "正在写入 ${replacements.size} 个资源到 $baseApkName..."
                         }
                     )
                 }
@@ -479,7 +515,21 @@ internal class ApkRepackEngine(
                 )
                 patchedFiles[baseApkName] = patchedBase
             } else {
-                if (replacements.isNotEmpty()) {
+                if (replacements.isNotEmpty() || effectiveCoexist) {
+                    val assetReplacements = linkedMapOf<String, File>().apply {
+                        putAll(replacements)
+                        if (effectiveCoexist) {
+                            val splitManifest = ApkAssetPatcher.readEntryBytes(assetApk, "AndroidManifest.xml")
+                            val rewritten = AxmlManifestPatcher.rewritePackageForCoexistence(
+                                axml = splitManifest,
+                                oldPackage = sourceTarget.packageName,
+                                newPackage = outputTarget.packageName,
+                                newAppLabel = null
+                            )
+                            val mf = File(workDir, "manifest-${backup.assetApkName}.xml").apply { writeBytes(rewritten) }
+                            put("AndroidManifest.xml", mf)
+                        }
+                    }
                     _state.update {
                         it.copy(
                             stage = ModRepackStage.PATCHING,
@@ -491,7 +541,7 @@ internal class ApkRepackEngine(
                     patchedCount += ApkAssetPatcher.patch(
                         baseApk = assetApk,
                         outApk = patchedAsset,
-                        replacements = replacements,
+                        replacements = assetReplacements,
                         stripSignatureEntries = true,
                         onProgress = { p ->
                             val scaled = if (baseHookReplacements.isNotEmpty()) p * 0.5f else p
@@ -505,7 +555,11 @@ internal class ApkRepackEngine(
                         it.copy(
                             stage = ModRepackStage.PATCHING,
                             progress = 0.5f,
-                            detail = "正在注入实验性 FPS 解锁模块到 $baseApkName..."
+                            detail = if (effectiveCoexist) {
+                                "正在改写 $baseApkName 为共存版..."
+                            } else {
+                                "正在注入实验性 FPS 解锁模块到 $baseApkName..."
+                            }
                         )
                     }
                     val patchedBase = File(workDir, baseApkName)
@@ -520,6 +574,37 @@ internal class ApkRepackEngine(
                         }
                     )
                     patchedFiles[baseApkName] = patchedBase
+                }
+            }
+
+            // Every split APK in a coexistence split set must declare the exact same new package name.
+            if (effectiveCoexist) {
+                val extraSplits = backup.apkFiles.filter { it != baseApkName && it != backup.assetApkName }
+                extraSplits.forEachIndexed { idx, splitName ->
+                    val splitSrc = File(bDir, splitName)
+                    val origSplitManifest = ApkAssetPatcher.readEntryBytes(splitSrc, "AndroidManifest.xml")
+                    val rewrittenSplit = AxmlManifestPatcher.rewritePackageForCoexistence(
+                        axml = origSplitManifest,
+                        oldPackage = sourceTarget.packageName,
+                        newPackage = outputTarget.packageName,
+                        newAppLabel = null
+                    )
+                    val splitManifestFile = File(workDir, "manifest-$splitName.xml").apply { writeBytes(rewrittenSplit) }
+                    val patchedSplit = File(workDir, splitName)
+                    _state.update {
+                        it.copy(
+                            stage = ModRepackStage.PATCHING,
+                            progress = (idx + 1).toFloat() / extraSplits.size.coerceAtLeast(1),
+                            detail = "正在改写共存分包清单：$splitName"
+                        )
+                    }
+                    ApkAssetPatcher.patch(
+                        baseApk = splitSrc,
+                        outApk = patchedSplit,
+                        replacements = mapOf("AndroidManifest.xml" to splitManifestFile),
+                        stripSignatureEntries = true
+                    )
+                    patchedFiles[splitName] = patchedSplit
                 }
             }
 
@@ -538,7 +623,7 @@ internal class ApkRepackEngine(
             }
 
             val manifest = StagedManifest(
-                packageName = target.packageName,
+                packageName = outputTarget.packageName,
                 versionCode = backup.versionCode,
                 versionName = backup.versionName,
                 isRestore = false,
@@ -548,7 +633,7 @@ internal class ApkRepackEngine(
             )
             File(stagedTmp, "staged.json").writeText(prettyJson.encodeToString(manifest))
 
-            val dest = stagedDir(target)
+            val dest = stagedDir(outputTarget)
             if (dest.exists()) dest.deleteRecursively()
             check(stagedTmp.renameTo(dest)) { "无法暂存签名后的安装包" }
             return manifest
@@ -567,18 +652,21 @@ internal class ApkRepackEngine(
         presets: PresetAssets,
         uninstallMode: RepackUninstallMode,
         helper: AndroidHelper,
-        experimentalFpsUnlock: Boolean = false
+        experimentalFpsUnlock: Boolean = false,
+        coexistRepack: Boolean = false
     ): String {
+        val effectiveCoexist = coexistRepack || target.isCoexist
+        val outputTarget = if (effectiveCoexist) target.coexistTarget else target.sourceTarget
         return try {
-            val staged = buildSignedSet(target, packs, settings, presets, experimentalFpsUnlock)
-            val installed = getInstalledInfo(target.packageName)
+            val staged = buildSignedSet(target, packs, settings, presets, experimentalFpsUnlock, effectiveCoexist)
+            val installed = getInstalledInfo(outputTarget.packageName)
             val usesFlowstrap = installed?.let(::extractSignerSha256) == signer.certSha256()
 
             if (installed == null || usesFlowstrap) {
-                commitStagedInstall(target)
+                commitStagedInstall(outputTarget)
             } else {
                 handleUninstallStep(
-                    target = target,
+                    target = outputTarget,
                     mode = uninstallMode,
                     helper = helper,
                     readyDetail = "已重打包 ${staged.assetCount} 个资源并签名完成"
@@ -875,10 +963,13 @@ internal class ApkRepackEngine(
         presets: PresetAssets,
         document: String,
         docs: Documents,
-        experimentalFpsUnlock: Boolean = false
+        experimentalFpsUnlock: Boolean = false,
+        coexistRepack: Boolean = false
     ): String {
-        val staged = buildSignedSet(target, packs, settings, presets, experimentalFpsUnlock)
-        val sDir = stagedDir(target)
+        val effectiveCoexist = coexistRepack || target.isCoexist
+        val outputTarget = if (effectiveCoexist) target.coexistTarget else target.sourceTarget
+        val staged = buildSignedSet(target, packs, settings, presets, experimentalFpsUnlock, effectiveCoexist)
+        val sDir = stagedDir(outputTarget)
         val files = staged.apkFiles.map { File(sDir, it) }
 
         _state.update {
@@ -928,9 +1019,11 @@ internal class ApkRepackEngine(
     }
 
     fun clearBackup(target: RobloxTarget): String {
-        backupDir(target).deleteRecursively()
-        stagedDir(target).deleteRecursively()
+        val source = target.sourceTarget
+        backupDir(source).deleteRecursively()
+        stagedDir(source).deleteRecursively()
+        stagedDir(source.coexistTarget).deleteRecursively()
         _state.value = inspect(target).copy(stage = ModRepackStage.IDLE, detail = "")
-        return "已清理 ${target.shortName} 的原版备份与暂存文件"
+        return "已清理 ${source.shortName} 的原版备份与暂存文件"
     }
 }

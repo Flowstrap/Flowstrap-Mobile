@@ -11,9 +11,11 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <queries>
-        <!-- Roblox Global & VNG clients -->
+        <!-- Roblox Global & VNG clients (official + Flowstrap coexistence) -->
         <package android:name="com.roblox.client" />
+        <package android:name="com.roblox.client.flowstrap" />
         <package android:name="com.roblox.client.vnggames" />
+        <package android:name="com.roblox.client.vnggames.flowstrap" />
         <!-- Privilege helpers (Voidstrap-aligned) -->
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="com.topjohnwu.magisk" />

@@ -1558,6 +1558,147 @@ class RealLogicTest {
         )
         assertTrue(syncWithPerfStats.contains("PerformanceStatsVisible"))
     }
+
+    private fun buildRichCoexistenceAxml(pkg: String): ByteArray {
+        val strings = listOf(
+            "label",                                                      // 0 -> RES_ID_LABEL
+            "name",                                                       // 1 -> RES_ID_NAME
+            "authorities",                                                // 2 -> RES_ID_AUTHORITIES
+            "http://schemas.android.com/apk/res/android",                 // 3
+            "manifest",                                                   // 4
+            "package",                                                    // 5
+            pkg,                                                          // 6
+            "permission",                                                 // 7
+            "$pkg.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",              // 8
+            "uses-permission",                                            // 9
+            "application",                                                // 10
+            ".RobloxApplication",                                         // 11
+            "activity",                                                   // 12
+            ".ActivityNativeMain",                                        // 13
+            "provider",                                                   // 14
+            "androidx.startup.InitializationProvider",                    // 15
+            "$pkg.androidx-startup;com.thirdparty.CustomProvider"         // 16
+        )
+        val strOut = java.io.ByteArrayOutputStream()
+        val offsets = IntArray(strings.size)
+        strings.forEachIndexed { i, s ->
+            offsets[i] = strOut.size()
+            val utf8 = s.toByteArray(Charsets.UTF_8)
+            strOut.write(s.length)
+            strOut.write(utf8.size)
+            strOut.write(utf8)
+            strOut.write(0)
+        }
+        while (strOut.size() % 4 != 0) strOut.write(0)
+        val strBytes = strOut.toByteArray()
+        val poolHeader = 28
+        val stringsStart = poolHeader + offsets.size * 4
+        val poolSize = stringsStart + strBytes.size
+        val pool = java.nio.ByteBuffer.allocate(poolSize).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0001); putShort(28); putInt(poolSize)
+            putInt(strings.size); putInt(0); putInt(0x0100); putInt(stringsStart); putInt(0)
+            offsets.forEach { putInt(it) }
+            put(strBytes)
+        }.array()
+
+        val resMap = java.nio.ByteBuffer.allocate(20).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0180); putShort(8); putInt(20)
+            putInt(0x01010001) // label
+            putInt(0x01010003) // name
+            putInt(0x01010018) // authorities
+        }.array()
+
+        fun startElem(tagIdx: Int, attrs: List<Triple<Int, Int, Triple<Int, Int, Int>>>): ByteArray {
+            val size = 36 + attrs.size * 20
+            return java.nio.ByteBuffer.allocate(size).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+                putShort(0x0102); putShort(16); putInt(size); putInt(1); putInt(-1)
+                putInt(-1); putInt(tagIdx); putShort(20); putShort(20); putShort(attrs.size.toShort())
+                putShort(0); putShort(0); putShort(0)
+                attrs.forEach { (ns, name, v) ->
+                    putInt(ns); putInt(name); putInt(v.first)
+                    putShort(8); put(0); put(v.second.toByte()); putInt(v.third)
+                }
+            }.array()
+        }
+
+        fun endElem(tagIdx: Int): ByteArray =
+            java.nio.ByteBuffer.allocate(24).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+                putShort(0x0103); putShort(16); putInt(24); putInt(1); putInt(-1); putInt(-1); putInt(tagIdx)
+            }.array()
+
+        val startNs = java.nio.ByteBuffer.allocate(24).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0100); putShort(16); putInt(24); putInt(1); putInt(-1); putInt(-1); putInt(3)
+        }.array()
+        val endNs = java.nio.ByteBuffer.allocate(24).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0101); putShort(16); putInt(24); putInt(1); putInt(-1); putInt(-1); putInt(3)
+        }.array()
+
+        val body = listOf(
+            pool, resMap, startNs,
+            startElem(4, listOf(Triple(-1, 5, Triple(6, 0x03, 6)))),
+            startElem(7, listOf(Triple(3, 1, Triple(8, 0x03, 8)))),
+            endElem(7),
+            startElem(9, listOf(Triple(3, 1, Triple(8, 0x03, 8)))),
+            endElem(9),
+            startElem(10, listOf(
+                Triple(3, 0, Triple(-1, 0x01, 0x7f120001)), // @string/app_name
+                Triple(3, 1, Triple(11, 0x03, 11))          // .RobloxApplication
+            )),
+            startElem(12, listOf(Triple(3, 1, Triple(13, 0x03, 13)))),
+            endElem(12),
+            startElem(14, listOf(
+                Triple(3, 1, Triple(15, 0x03, 15)),
+                Triple(3, 2, Triple(16, 0x03, 16))
+            )),
+            endElem(14),
+            endElem(10),
+            endElem(4),
+            endNs
+        )
+        val total = 8 + body.sumOf { it.size }
+        return java.nio.ByteBuffer.allocate(total).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0003); putShort(8); putInt(total)
+            body.forEach { put(it) }
+        }.array()
+    }
+
+    @Test
+    fun axmlCoexistenceRewriterRenamesPackageExpandsClassesDeduplicatesProvidersAndChainsFpsHook() {
+        val oldPkg = RobloxTarget.GLOBAL.packageName
+        val newPkg = RobloxTarget.GLOBAL_COEXIST.packageName
+        val orig = buildRichCoexistenceAxml(oldPkg)
+        assertEquals(oldPkg, com.flowstrap.mobile.data.real.AxmlManifestPatcher.readManifestPackageName(orig))
+
+        val rewritten = com.flowstrap.mobile.data.real.AxmlManifestPatcher.rewritePackageForCoexistence(
+            axml = orig,
+            oldPackage = oldPkg,
+            newPackage = newPkg,
+            newAppLabel = RobloxTarget.GLOBAL.coexistAppLabel
+        )
+        assertEquals(newPkg, com.flowstrap.mobile.data.real.AxmlManifestPatcher.readManifestPackageName(rewritten))
+        val textDump = String(rewritten, Charsets.UTF_8)
+        assertTrue(textDump.contains("com.roblox.client.RobloxApplication"))
+        assertTrue(textDump.contains("com.roblox.client.ActivityNativeMain"))
+        assertTrue(textDump.contains("$newPkg.androidx-startup;com.thirdparty.CustomProvider.flowstrap"))
+        assertTrue(textDump.contains("$newPkg.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"))
+        assertTrue(textDump.contains("Roblox (Flowstrap)"))
+
+        // Chaining FpsCapProvider injection after coexistence rewrite produces a valid manifest with coexistence authority
+        val withHook = com.flowstrap.mobile.data.real.AxmlManifestPatcher.injectFpsHookProvider(rewritten, newPkg)
+        assertEquals(newPkg, com.flowstrap.mobile.data.real.AxmlManifestPatcher.readManifestPackageName(withHook))
+        assertTrue(com.flowstrap.mobile.data.real.AxmlManifestPatcher.containsProvider(withHook))
+        assertTrue(String(withHook, Charsets.UTF_8).contains("$newPkg.flowstrap.fpshook"))
+
+        // Split APK manifest rewrite (newAppLabel = null)
+        val splitManifest = buildMinimalBinaryAxml(oldPkg)
+        val rewrittenSplit = com.flowstrap.mobile.data.real.AxmlManifestPatcher.rewritePackageForCoexistence(
+            axml = splitManifest,
+            oldPackage = oldPkg,
+            newPackage = newPkg,
+            newAppLabel = null
+        )
+        assertEquals(newPkg, com.flowstrap.mobile.data.real.AxmlManifestPatcher.readManifestPackageName(rewrittenSplit))
+    }
 }
 
 

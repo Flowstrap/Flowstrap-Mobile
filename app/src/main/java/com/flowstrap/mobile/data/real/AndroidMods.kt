@@ -41,11 +41,23 @@ internal class AndroidMods(
     init {
         scope.launch { lock.withLock { scan() } }
         scope.launch {
-            runCatching { repackEngine.inspect(prefs.current.target, prefs.current.experimentalRepackFpsUnlock) }
+            runCatching {
+                repackEngine.inspect(
+                    prefs.current.target,
+                    prefs.current.experimentalRepackFpsUnlock,
+                    prefs.current.coexistRepack
+                )
+            }
         }
         scope.launch {
             prefs.observe { it.target }.collect { target ->
-                runCatching { repackEngine.inspect(target, prefs.current.experimentalRepackFpsUnlock) }
+                runCatching {
+                    repackEngine.inspect(
+                        target,
+                        prefs.current.experimentalRepackFpsUnlock,
+                        prefs.current.coexistRepack
+                    )
+                }
             }
         }
         scope.launch {
@@ -57,14 +69,26 @@ internal class AndroidMods(
 
     override suspend fun refreshRepackState() {
         withContext(Dispatchers.IO) {
-            runCatching { repackEngine.inspect(prefs.current.target, prefs.current.experimentalRepackFpsUnlock) }
+            runCatching {
+                repackEngine.inspect(
+                    prefs.current.target,
+                    prefs.current.experimentalRepackFpsUnlock,
+                    prefs.current.coexistRepack
+                )
+            }
         }
     }
 
     override suspend fun setExperimentalRepackFpsUnlock(enabled: Boolean): OpResult = operation {
         prefs.update { it.copy(experimentalRepackFpsUnlock = enabled) }
-        repackEngine.inspect(prefs.current.target, enabled)
+        repackEngine.inspect(prefs.current.target, enabled, prefs.current.coexistRepack)
         if (enabled) "已开启实验性 FPS 解除（极大封号风险，重新打包后生效）" else "已关闭实验性 FPS 解除"
+    }
+
+    override suspend fun setCoexistRepack(enabled: Boolean): OpResult = operation {
+        prefs.update { it.copy(coexistRepack = enabled) }
+        repackEngine.inspect(prefs.current.target, prefs.current.experimentalRepackFpsUnlock, enabled)
+        if (enabled) "已开启共存版重打包（独立包名，可与原版或 Void 并存）" else "已关闭共存版重打包（将覆盖原包名）"
     }
     private fun folder(id: String): File {
         require(id.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "无效的 Mod 标识" }
@@ -272,7 +296,8 @@ internal class AndroidMods(
                         presets = presets,
                         uninstallMode = uninstallMode,
                         helper = helper,
-                        experimentalFpsUnlock = snapshot.experimentalRepackFpsUnlock
+                        experimentalFpsUnlock = snapshot.experimentalRepackFpsUnlock,
+                        coexistRepack = snapshot.coexistRepack
                     )
                 }
             }
@@ -294,7 +319,13 @@ internal class AndroidMods(
 
     override suspend fun commitStagedRepackInstall(): OpResult {
         val result = modify {
-            repackEngine.commitStagedInstall(prefs.current.target)
+            val snapshot = prefs.current
+            val outputTarget = if (snapshot.coexistRepack || snapshot.target.isCoexist) {
+                snapshot.target.coexistTarget
+            } else {
+                snapshot.target.sourceTarget
+            }
+            repackEngine.commitStagedInstall(outputTarget)
         }
         journal.log(result.message, if (result.success) "INFO" else "ERROR")
         return result
@@ -311,7 +342,8 @@ internal class AndroidMods(
                 presets = presets,
                 document = document,
                 docs = docs,
-                experimentalFpsUnlock = snapshot.experimentalRepackFpsUnlock
+                experimentalFpsUnlock = snapshot.experimentalRepackFpsUnlock,
+                coexistRepack = snapshot.coexistRepack
             )
         }
         journal.log(result.message, if (result.success) "INFO" else "ERROR")

@@ -563,8 +563,7 @@ internal object OverlayTelemetry {
                         .ifBlank {
                             out.lineSequence().firstOrNull { it.startsWith("FG:") }?.removePrefix("FG:").orEmpty()
                         }
-                    val foreground = fgBlock.contains(RobloxTarget.GLOBAL.packageName) ||
-                        fgBlock.contains(RobloxTarget.VNG.packageName)
+                    val foreground = RobloxTarget.entries.any { fgBlock.contains(it.packageName) }
                     val logBlock = out.substringAfter("LOG_START\n", "")
                         .substringBefore("\nLOG_END", "")
                     val gameLog = if (running && logBlock.isNotBlank()) parseRobloxPlayerLog(logBlock) else GameLogSnapshot()

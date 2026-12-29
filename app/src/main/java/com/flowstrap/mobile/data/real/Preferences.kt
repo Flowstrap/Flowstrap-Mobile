@@ -54,7 +54,8 @@ internal data class Settings(
     val enabledMods: Set<String> = emptySet(),
     val overlay: OverlayConfig = OverlayConfig(),
     val friendMonitor: FriendMonitorConfig = FriendMonitorConfig(),
-    val experimentalRepackFpsUnlock: Boolean = false
+    val experimentalRepackFpsUnlock: Boolean = false,
+    val coexistRepack: Boolean = false
 ) {
     companion object {
         fun defaults() = Settings(1, EngineConfig(), listOf(

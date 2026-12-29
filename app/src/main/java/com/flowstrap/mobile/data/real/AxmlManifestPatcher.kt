@@ -33,10 +33,18 @@ internal object AxmlManifestPatcher {
     private const val TYPE_INT_BOOLEAN = 0x12
 
     // Android framework attribute resource IDs (strictly ascending)
+    private const val RES_ID_LABEL = 0x01010001
     private const val RES_ID_NAME = 0x01010003
+    private const val RES_ID_PERMISSION = 0x01010006
     private const val RES_ID_EXPORTED = 0x01010010
     private const val RES_ID_AUTHORITIES = 0x01010018
     private const val RES_ID_INIT_ORDER = 0x0101001A
+    private const val RES_ID_TARGET_ACTIVITY = 0x01010402
+
+    private val PACKAGE_NAME_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$")
+    private val COMPONENT_TAGS = setOf(
+        "application", "activity", "activity-alias", "service", "receiver", "provider"
+    )
 
     private data class RawChunk(
         val type: Int,
@@ -500,6 +508,234 @@ internal object AxmlManifestPatcher {
         out.putInt(totalSize)
         out.put(newPoolBytes)
         out.put(newResMapBytes)
+        bodyChunks.forEach { out.put(it) }
+        return out.array()
+    }
+
+    fun readManifestPackageName(axml: ByteArray): String? {
+        val chunks = runCatching { parseChunks(axml) }.getOrNull() ?: return null
+        val poolChunk = chunks.firstOrNull { it.type == RES_STRING_POOL_TYPE } ?: return null
+        val pool = parseStringPool(poolChunk)
+        for (chunk in chunks) {
+            if (chunk.type != RES_XML_START_ELEMENT_TYPE || chunk.data.size < 36) continue
+            val buf = wrapLe(chunk.data)
+            val tagIdx = buf.getInt(20)
+            val tagName = pool.strings.getOrNull(tagIdx) ?: continue
+            if (tagName != "manifest") continue
+            val attrStart = buf.getShort(24).toInt() and 0xFFFF
+            val attrSize = buf.getShort(26).toInt() and 0xFFFF
+            val attrCount = buf.getShort(28).toInt() and 0xFFFF
+            val base = 16 + attrStart
+            for (i in 0 until attrCount) {
+                val aOff = base + i * attrSize
+                if (aOff + 20 > chunk.data.size) break
+                val aNs = buf.getInt(aOff)
+                val aNameIdx = buf.getInt(aOff + 4)
+                val aType = buf.get(aOff + 15).toInt() and 0xFF
+                val aData = buf.getInt(aOff + 16)
+                if (aNs == -1 && pool.strings.getOrNull(aNameIdx) == "package" && aType == TYPE_STRING) {
+                    return pool.strings.getOrNull(aData)
+                }
+            }
+        }
+        return null
+    }
+
+    private fun expandComponentClassName(raw: String, oldPackage: String): String = when {
+        raw.isEmpty() -> raw
+        raw.startsWith(".") -> "$oldPackage$raw"
+        '.' !in raw -> "$oldPackage.$raw"
+        else -> raw
+    }
+
+    private fun rewriteAuthorityList(raw: String, oldPackage: String, newPackage: String): String =
+        raw.split(';').joinToString(";") { token ->
+            val part = token.trim()
+            when {
+                part.isEmpty() -> part
+                part == oldPackage -> newPackage
+                part.startsWith("$oldPackage.") -> "$newPackage.${part.removePrefix("$oldPackage.")}"
+                part == newPackage || part.startsWith("$newPackage.") -> part
+                else -> "$part.flowstrap"
+            }
+        }
+
+    private fun rewritePermissionName(raw: String, oldPackage: String, newPackage: String): String = when {
+        raw == oldPackage -> newPackage
+        raw.startsWith("$oldPackage.") -> "$newPackage.${raw.removePrefix("$oldPackage.")}"
+        raw == newPackage || raw.startsWith("$newPackage.") -> raw
+        raw.startsWith("android.permission.") || raw.startsWith("com.google.") -> raw
+        else -> "$raw.flowstrap"
+    }
+
+    /**
+     * Rewrites an Android binary manifest (`base.apk` or `split_*.apk`) so the repacked APK
+     * installs under [newPackage] alongside official [oldPackage] without provider or permission
+     * collisions, while expanding relative component class names back to [oldPackage].
+     */
+    fun rewritePackageForCoexistence(
+        axml: ByteArray,
+        oldPackage: String,
+        newPackage: String,
+        newAppLabel: String? = null
+    ): ByteArray {
+        require(PACKAGE_NAME_REGEX.matches(oldPackage) && PACKAGE_NAME_REGEX.matches(newPackage)) {
+            "无效的共存包名"
+        }
+        require(oldPackage != newPackage) { "共存包名不能与原包名相同" }
+
+        val chunks = parseChunks(axml)
+        val poolPos = chunks.indexOfFirst { it.type == RES_STRING_POOL_TYPE }
+        require(poolPos >= 0) { "AndroidManifest.xml 缺少字符串池" }
+        val pool = parseStringPool(chunks[poolPos])
+
+        val resMapPos = chunks.indexOfFirst { it.type == RES_XML_RESOURCE_MAP_TYPE }
+        val resIds = if (resMapPos >= 0) {
+            val rb = wrapLe(chunks[resMapPos].data)
+            rb.position(8)
+            val count = (chunks[resMapPos].data.size - 8) / 4
+            List(count) { rb.int }
+        } else {
+            emptyList()
+        }
+
+        fun ensurePlainString(text: String): Int {
+            for (i in resIds.size until pool.strings.size) {
+                if (pool.strings[i] == text) return i
+            }
+            pool.strings.add(text)
+            return pool.strings.lastIndex
+        }
+
+        fun isAndroidAttr(nsIdx: Int, attrNameIdx: Int, expectedResId: Int, expectedName: String): Boolean {
+            if (nsIdx < 0) return false
+            val nsUri = pool.strings.getOrNull(nsIdx) ?: return false
+            if (nsUri != ANDROID_NS) return false
+            if (attrNameIdx in resIds.indices && resIds[attrNameIdx] == expectedResId) return true
+            return pool.strings.getOrNull(attrNameIdx) == expectedName
+        }
+
+        // Pass 1: collect custom <permission android:name="..."/> declarations so <uses-permission>
+        // and component android:permission attributes stay in sync.
+        val declaredPermRemap = mutableMapOf<String, String>()
+        for (chunk in chunks) {
+            if (chunk.type != RES_XML_START_ELEMENT_TYPE || chunk.data.size < 36) continue
+            val buf = wrapLe(chunk.data)
+            val tagName = pool.strings.getOrNull(buf.getInt(20)) ?: continue
+            if (tagName != "permission") continue
+            val attrStart = buf.getShort(24).toInt() and 0xFFFF
+            val attrSize = buf.getShort(26).toInt() and 0xFFFF
+            val attrCount = buf.getShort(28).toInt() and 0xFFFF
+            val base = 16 + attrStart
+            for (i in 0 until attrCount) {
+                val aOff = base + i * attrSize
+                if (aOff + 20 > chunk.data.size) break
+                val aNs = buf.getInt(aOff)
+                val aNameIdx = buf.getInt(aOff + 4)
+                val aType = buf.get(aOff + 15).toInt() and 0xFF
+                val aData = buf.getInt(aOff + 16)
+                if (aType == TYPE_STRING && isAndroidAttr(aNs, aNameIdx, RES_ID_NAME, "name")) {
+                    val origPerm = pool.strings.getOrNull(aData) ?: continue
+                    val mapped = rewritePermissionName(origPerm, oldPackage, newPackage)
+                    if (mapped != origPerm) declaredPermRemap[origPerm] = mapped
+                }
+            }
+        }
+
+        // Pass 2: rewrite manifest package, component names, authorities, permissions, and app label.
+        var manifestPackageRewritten = false
+        val bodyChunks = mutableListOf<ByteArray>()
+        for ((idx, chunk) in chunks.withIndex()) {
+            if (idx == poolPos || idx == resMapPos) continue
+            if (chunk.type != RES_XML_START_ELEMENT_TYPE || chunk.data.size < 36) {
+                bodyChunks.add(chunk.data)
+                continue
+            }
+            val copy = chunk.data.copyOf()
+            val buf = wrapLe(copy)
+            val tagName = pool.strings.getOrNull(buf.getInt(20))
+            if (tagName != null) {
+                val attrStart = buf.getShort(24).toInt() and 0xFFFF
+                val attrSize = buf.getShort(26).toInt() and 0xFFFF
+                val attrCount = buf.getShort(28).toInt() and 0xFFFF
+                val base = 16 + attrStart
+
+                fun setAttrString(aOff: Int, newValue: String) {
+                    val newIdx = ensurePlainString(newValue)
+                    buf.putInt(aOff + 8, newIdx)
+                    buf.put(aOff + 15, TYPE_STRING.toByte())
+                    buf.putInt(aOff + 16, newIdx)
+                }
+
+                for (i in 0 until attrCount) {
+                    val aOff = base + i * attrSize
+                    if (aOff + 20 > copy.size) break
+                    val aNs = buf.getInt(aOff)
+                    val aNameIdx = buf.getInt(aOff + 4)
+                    val aType = buf.get(aOff + 15).toInt() and 0xFF
+                    val aData = buf.getInt(aOff + 16)
+
+                    if (tagName == "manifest" && aNs == -1 && pool.strings.getOrNull(aNameIdx) == "package" && aType == TYPE_STRING) {
+                        val curPkg = pool.strings.getOrNull(aData)
+                        if (curPkg == oldPackage || curPkg == newPackage) {
+                            setAttrString(aOff, newPackage)
+                            manifestPackageRewritten = true
+                        }
+                        continue
+                    }
+
+                    if (tagName == "application" && newAppLabel != null && isAndroidAttr(aNs, aNameIdx, RES_ID_LABEL, "label")) {
+                        setAttrString(aOff, newAppLabel)
+                        continue
+                    }
+
+                    if (aType != TYPE_STRING) continue
+                    val curStr = pool.strings.getOrNull(aData) ?: continue
+
+                    if (tagName in COMPONENT_TAGS && isAndroidAttr(aNs, aNameIdx, RES_ID_NAME, "name")) {
+                        val expanded = expandComponentClassName(curStr, oldPackage)
+                        if (expanded != curStr) setAttrString(aOff, expanded)
+                    } else if (tagName == "activity-alias" && isAndroidAttr(aNs, aNameIdx, RES_ID_TARGET_ACTIVITY, "targetActivity")) {
+                        val expanded = expandComponentClassName(curStr, oldPackage)
+                        if (expanded != curStr) setAttrString(aOff, expanded)
+                    } else if (tagName == "provider" && isAndroidAttr(aNs, aNameIdx, RES_ID_AUTHORITIES, "authorities")) {
+                        val rewritten = rewriteAuthorityList(curStr, oldPackage, newPackage)
+                        if (rewritten != curStr) setAttrString(aOff, rewritten)
+                    } else if (tagName == "permission" && isAndroidAttr(aNs, aNameIdx, RES_ID_NAME, "name")) {
+                        val rewritten = declaredPermRemap[curStr] ?: rewritePermissionName(curStr, oldPackage, newPackage)
+                        if (rewritten != curStr) setAttrString(aOff, rewritten)
+                    } else if ((tagName == "uses-permission" || tagName == "uses-permission-sdk-23") &&
+                        isAndroidAttr(aNs, aNameIdx, RES_ID_NAME, "name")
+                    ) {
+                        val rewritten = declaredPermRemap[curStr]
+                            ?: if (curStr == oldPackage || curStr.startsWith("$oldPackage.")) {
+                                rewritePermissionName(curStr, oldPackage, newPackage)
+                            } else curStr
+                        if (rewritten != curStr) setAttrString(aOff, rewritten)
+                    } else if (isAndroidAttr(aNs, aNameIdx, RES_ID_PERMISSION, "permission")) {
+                        val rewritten = declaredPermRemap[curStr]
+                            ?: if (curStr == oldPackage || curStr.startsWith("$oldPackage.")) {
+                                rewritePermissionName(curStr, oldPackage, newPackage)
+                            } else curStr
+                        if (rewritten != curStr) setAttrString(aOff, rewritten)
+                    }
+                }
+            }
+            bodyChunks.add(copy)
+        }
+
+        check(manifestPackageRewritten) { "未能在 AndroidManifest.xml 中改写包名（期望 $oldPackage）" }
+
+        val newPoolBytes = encodeStringPool(pool) { it }
+        val resMapBytes = if (resMapPos >= 0) chunks[resMapPos].data else ByteArray(0)
+        val totalBodySize = newPoolBytes.size + resMapBytes.size + bodyChunks.sumOf { it.size }
+        val totalSize = 8 + totalBodySize
+        val out = ByteBuffer.allocate(totalSize).order(ByteOrder.LITTLE_ENDIAN)
+        out.putShort(RES_XML_TYPE.toShort())
+        out.putShort(8.toShort())
+        out.putInt(totalSize)
+        out.put(newPoolBytes)
+        if (resMapBytes.isNotEmpty()) out.put(resMapBytes)
         bodyChunks.forEach { out.put(it) }
         return out.array()
     }

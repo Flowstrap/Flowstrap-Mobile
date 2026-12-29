@@ -121,8 +121,8 @@ fun ModsScreen(
         fileNameProvider = {
             val isSplit = repack.stagedSplitCount > 1
             val ext = if (isSplit) "apks" else "apk"
-            val tag = state.selectedTarget.shortName
-            "Flowstrap-$tag-modded.$ext"
+            val outTarget = if (repack.coexistRepackEnabled) state.selectedTarget.coexistTarget else state.selectedTarget
+            "Flowstrap-${outTarget.shortName}-modded.$ext"
         },
         mimeTypeProvider = {
             if (repack.stagedSplitCount > 1) "application/octet-stream"
@@ -181,7 +181,7 @@ fun ModsScreen(
                         repack = repack,
                         onOpenHelper = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
                         onApply = {
-                            if (!repack.installedUsesFlowstrapSignature && state.selectedAppInfo?.installed == true) {
+                            if (!repack.coexistRepackEnabled && !repack.installedUsesFlowstrapSignature && state.selectedAppInfo?.installed == true) {
                                 dialogRiskChecked = false
                                 confirmAction = "apply"
                             } else if (!riskAcknowledgedSession) {
@@ -216,6 +216,9 @@ fun ModsScreen(
                             } else {
                                 viewModel.setExperimentalRepackFpsUnlock(false)
                             }
+                        },
+                        onToggleCoexist = { enable ->
+                            viewModel.setCoexistRepack(enable)
                         }
                     )
                 } else {
@@ -451,10 +454,15 @@ fun ModsScreen(
             } else {
                 "即将生成并导出使用本地密钥重签名的 Roblox 安装包，请先确认已知晓风险。"
             }
-            "apply_direct" -> if (repack.experimentalFpsUnlockEnabled) {
-                "当前已开启实验性 FPS 注入（DEX + 清单修改），覆盖安装存在极大封号风险，请先确认。"
-            } else {
-                "即将使用本地密钥重签名并覆盖安装 Roblox（不丢失登录态），请先确认已知晓风险。"
+            "apply_direct" -> when {
+                repack.coexistRepackEnabled && repack.experimentalFpsUnlockEnabled ->
+                    "即将生成独立共存版（${state.selectedTarget.coexistAppLabel}）并注入实验性 FPS 解锁，无需卸载原版，但存在极大封号风险，请先确认。"
+                repack.coexistRepackEnabled ->
+                    "即将生成独立共存版（${state.selectedTarget.coexistAppLabel}），可与原版或其他启动器并存、无需卸载原版，请先确认已知晓风险。"
+                repack.experimentalFpsUnlockEnabled ->
+                    "当前已开启实验性 FPS 注入（DEX + 清单修改），覆盖安装存在极大封号风险，请先确认。"
+                else ->
+                    "即将使用本地密钥重签名并覆盖安装 Roblox（不丢失登录态），请先确认已知晓风险。"
             }
             "enable_exp_fps" -> "此功能仅用于用户自行测试：重打包时会向 Roblox 的 base.apk 注入额外 DEX（classesN.dex）并修改 AndroidManifest.xml，用于启动时改写 GlobalBasicSettings_13.xml 的 FramerateCap。"
             else -> "首次应用需卸载官方原版并重装本地签名版（会清除登录态）。后续增删 Mod 或换字体可直接覆盖更新、不丢登录。\n\n" +
@@ -1251,11 +1259,15 @@ private fun NonRootRepackCard(
     onUninstall: () -> Unit,
     onInstallStaged: () -> Unit,
     onClearBackup: () -> Unit,
-    onToggleExperimentalFps: (Boolean) -> Unit
+    onToggleExperimentalFps: (Boolean) -> Unit,
+    onToggleCoexist: (Boolean) -> Unit
 ) {
-    val installed = state.selectedAppInfo?.installed == true
+    val sourceInstalled = state.installedApps.firstOrNull { it.target == state.selectedTarget.sourceTarget }?.installed == true
+    val installed = state.selectedAppInfo?.installed == true || sourceInstalled
     val backupSizeMb = repack.backupSizeBytes / (1024.0 * 1024.0)
     val sigPillText = when {
+        repack.coexistRepackEnabled && repack.installedUsesFlowstrapSignature -> "共存版已安装"
+        repack.coexistRepackEnabled -> "共存模式"
         repack.installedUsesFlowstrapSignature -> "本地签名"
         installed -> "官方原版"
         repack.hasPristineBackup -> "已有备份"
@@ -1353,6 +1365,41 @@ private fun NonRootRepackCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "共存版重打包",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "改写包名为 ${state.selectedTarget.coexistTarget.packageName}，可与原版或 Void 并存，无需卸载原版",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = repack.coexistRepackEnabled,
+                        enabled = !state.busy && !repack.isBusy && !state.selectedTarget.isCoexist,
+                        onCheckedChange = onToggleCoexist
+                    )
+                }
+            }
 
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -1563,19 +1610,21 @@ private fun NonRootRepackCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (repack.hasPristineBackup) {
-                        FilledTonalButton(
-                            onClick = onRestore,
-                            enabled = !state.busy && !repack.isBusy,
-                            shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Restore,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("还原原版")
+                        if (!repack.coexistRepackEnabled) {
+                            FilledTonalButton(
+                                onClick = onRestore,
+                                enabled = !state.busy && !repack.isBusy,
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Restore,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("还原原版")
+                            }
                         }
                         TextButton(
                             onClick = onClearBackup,

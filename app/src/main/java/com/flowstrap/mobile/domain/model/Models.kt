@@ -9,7 +9,8 @@ enum class RobloxTarget(
     val packageName: String,
     val displayName: String,
     val shortName: String,
-    val storeUrl: String
+    val storeUrl: String,
+    val isCoexist: Boolean = false
 ) {
     GLOBAL(
         packageName = "com.roblox.client",
@@ -17,12 +18,44 @@ enum class RobloxTarget(
         shortName = "国际版",
         storeUrl = "https://play.google.com/store/apps/details?id=com.roblox.client"
     ),
+    GLOBAL_COEXIST(
+        packageName = "com.roblox.client.flowstrap",
+        displayName = "Roblox（国际共存版）",
+        shortName = "国际共存版",
+        storeUrl = "https://play.google.com/store/apps/details?id=com.roblox.client",
+        isCoexist = true
+    ),
     VNG(
         packageName = "com.roblox.client.vnggames",
         displayName = "Roblox VNG（越南服）",
         shortName = "VNG",
         storeUrl = "https://play.google.com/store/apps/details?id=com.roblox.client.vnggames"
-    )
+    ),
+    VNG_COEXIST(
+        packageName = "com.roblox.client.vnggames.flowstrap",
+        displayName = "Roblox VNG（共存版）",
+        shortName = "VNG 共存版",
+        storeUrl = "https://play.google.com/store/apps/details?id=com.roblox.client.vnggames",
+        isCoexist = true
+    );
+
+    val sourceTarget: RobloxTarget
+        get() = when (this) {
+            GLOBAL, GLOBAL_COEXIST -> GLOBAL
+            VNG, VNG_COEXIST -> VNG
+        }
+
+    val coexistTarget: RobloxTarget
+        get() = when (this) {
+            GLOBAL, GLOBAL_COEXIST -> GLOBAL_COEXIST
+            VNG, VNG_COEXIST -> VNG_COEXIST
+        }
+
+    val coexistAppLabel: String
+        get() = when (sourceTarget) {
+            VNG -> "Roblox VNG (Flowstrap)"
+            else -> "Roblox (Flowstrap)"
+        }
 }
 
 data class InstalledAppInfo(
@@ -127,6 +160,7 @@ data class ModRepackState(
     val stagedSplitCount: Int = 0,
     val stagedVersionName: String? = null,
     val experimentalFpsUnlockEnabled: Boolean = false,
+    val coexistRepackEnabled: Boolean = false,
     val preferredInstallerName: String? = null,
     val bakedFpsCap: Int? = null
 ) {

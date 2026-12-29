@@ -49,5 +49,17 @@ class RealFlowstrapBridge(context: Context) : FlowstrapMobileBridge {
                     }
                 }
         }
+        scope.launch {
+            ApkInstallReceiver.events.collect { event ->
+                if (event.status == android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+                    runCatching { targetsImpl.refreshInstalledApps() }
+                    val installedTarget = com.flowstrap.mobile.domain.model.RobloxTarget.entries
+                        .firstOrNull { it.packageName == event.targetPackage }
+                    if (installedTarget != null && installedTarget.isCoexist) {
+                        runCatching { targetsImpl.selectTarget(installedTarget) }
+                    }
+                }
+            }
+        }
     }
 }
