@@ -535,14 +535,28 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
             echo 'skip:non_miui'
             exit 0
         fi
-        pid=`pidof '$pkg' 2>/dev/null || true`
-        if [ -z "${'$'}pid" ]; then
-            echo 'skip:dead'
-            exit 0
-        fi
-        focused=`dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -F '$pkg' || true`
-        if [ -z "${'$'}focused" ]; then
-            echo 'skip:bg'
+        active_pkg=''
+        fg_win=`dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' || true`
+        for cand in '$pkg' 'com.roblox.client' 'com.roblox.client.flowstrap' 'com.roblox.client.vnggames' 'com.roblox.client.vnggames.flowstrap'; do
+            if printf '%s\n' "${'$'}fg_win" | grep -F -q "${'$'}cand/"; then
+                active_pkg="${'$'}cand"
+                break
+            fi
+        done
+        if [ -z "${'$'}active_pkg" ]; then
+            any_pid=''
+            for cand in '$pkg' 'com.roblox.client' 'com.roblox.client.flowstrap' 'com.roblox.client.vnggames' 'com.roblox.client.vnggames.flowstrap'; do
+                p=`pidof "${'$'}cand" 2>/dev/null || true`
+                if [ -n "${'$'}p" ]; then
+                    any_pid="${'$'}p"
+                    break
+                fi
+            done
+            if [ -z "${'$'}any_pid" ]; then
+                echo 'skip:dead'
+            else
+                echo 'skip:bg'
+            fi
             exit 0
         fi
         if [ -n "${'$'}vivo_ver" ]; then
@@ -946,14 +960,12 @@ internal fun buildSampleOverlayTelemetryScript(
 ): String {
     require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999) { "不支持的目标包名" }
     val logBlock = if (readAppData) {
-        val primaryLogs = "/data/user/$user/$pkg/files/appData/logs"
-        val fallbackLogs = if (user == 0) "/data/data/$pkg/files/appData/logs" else ""
         """
         logs_dir=''
-        if [ -d '$primaryLogs' ] && [ ! -L '$primaryLogs' ]; then
-            logs_dir='$primaryLogs'
-        elif [ -n '$fallbackLogs' ] && [ -d '$fallbackLogs' ] && [ ! -L '$fallbackLogs' ]; then
-            logs_dir='$fallbackLogs'
+        if [ -d "/data/user/$user/${'$'}active_pkg/files/appData/logs" ] && [ ! -L "/data/user/$user/${'$'}active_pkg/files/appData/logs" ]; then
+            logs_dir="/data/user/$user/${'$'}active_pkg/files/appData/logs"
+        elif [ "$user" -eq 0 ] && [ -d "/data/data/${'$'}active_pkg/files/appData/logs" ] && [ ! -L "/data/data/${'$'}active_pkg/files/appData/logs" ]; then
+            logs_dir="/data/data/${'$'}active_pkg/files/appData/logs"
         fi
         if [ -n "${'$'}logs_dir" ]; then
             latest_log=`ls -t "${'$'}logs_dir"/*_Player_*.log 2>/dev/null | head -n 1 || true`
@@ -968,48 +980,63 @@ internal fun buildSampleOverlayTelemetryScript(
         ""
     }
     return """
-        pid=`pidof '$pkg' 2>/dev/null || true`
-        echo "PID:${'$'}pid"
         fg=`dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4 || true`
         if [ -z "${'$'}fg" ]; then
             fg=`dumpsys activity top 2>/dev/null | grep -E 'ACTIVITY ' | tail -n 2 || true`
         fi
+        active_pkg='$pkg'
+        for cand in 'com.roblox.client.flowstrap' 'com.roblox.client.vnggames.flowstrap' 'com.roblox.client' 'com.roblox.client.vnggames'; do
+            if printf '%s\n' "${'$'}fg" | grep -F -q "${'$'}cand/"; then
+                active_pkg="${'$'}cand"
+                break
+            fi
+        done
+        pid=`pidof "${'$'}active_pkg" 2>/dev/null || true`
+        echo "PKG:${'$'}active_pkg"
+        echo "PID:${'$'}pid"
         echo "FG_START"
         printf '%s\n' "${'$'}fg"
         echo "FG_END"
         if [ -n "${'$'}pid" ]; then
-            sf_list=`dumpsys SurfaceFlinger --list 2>/dev/null | grep -F '$pkg' | grep -v 'Background for ' || true`
-            if [ -n "${'$'}sf_list" ]; then
-                blast_layers=`printf '%s\n' "${'$'}sf_list" | grep -F 'SurfaceView[$pkg/' | grep -F 'BLAST' | tail -n 4 || true`
-                sv_layers=`printf '%s\n' "${'$'}sf_list" | grep -F 'SurfaceView[$pkg/' | grep -v 'BLAST' | tail -n 2 || true`
-                win_layers=`printf '%s\n' "${'$'}sf_list" | grep -v 'SurfaceView\[' | grep -F '$pkg/' | tail -n 2 || true`
-                candidates=`printf '%s\n%s\n%s\n' "${'$'}blast_layers" "${'$'}sv_layers" "${'$'}win_layers" | sed 's/^RequestedLayerState{//; s/ parentId=.*//; s/}$//' | grep -v '^$' || true`
-                emitted=0
-                got_frames=0
-                IFS='
+            sf_frame=`dumpsys SurfaceFlinger --layers 2>/dev/null | grep -F -A 1 "SurfaceView[${'$'}active_pkg/" | grep -E 'Layer \[|frame=' | head -n 16 || true`
+            if printf '%s\n' "${'$'}sf_frame" | grep -q 'frame='; then
+                echo "SF_FRAME_START"
+                printf '%s\n' "${'$'}sf_frame"
+                echo "SF_FRAME_END"
+            else
+                sf_list=`dumpsys SurfaceFlinger --list 2>/dev/null | grep -F "${'$'}active_pkg" | grep -v 'Background for ' || true`
+                if [ -n "${'$'}sf_list" ]; then
+                    blast_layers=`printf '%s\n' "${'$'}sf_list" | grep -F "SurfaceView[${'$'}active_pkg/" | grep -F 'BLAST' | tail -n 4 || true`
+                    sv_layers=`printf '%s\n' "${'$'}sf_list" | grep -F "SurfaceView[${'$'}active_pkg/" | grep -v 'BLAST' | tail -n 2 || true`
+                    win_layers=`printf '%s\n' "${'$'}sf_list" | grep -v 'SurfaceView\[' | grep -F "${'$'}active_pkg/" | tail -n 2 || true`
+                    candidates=`printf '%s\n%s\n%s\n' "${'$'}blast_layers" "${'$'}sv_layers" "${'$'}win_layers" | sed 's/^RequestedLayerState{//; s/ parentId=.*//; s/}$//' | grep -v '^$' || true`
+                    emitted=0
+                    got_frames=0
+                    IFS='
 '
-                for layer in ${'$'}candidates; do
-                    [ "${'$'}emitted" -ge 5 ] && break
-                    lat=`dumpsys SurfaceFlinger --latency "${'$'}layer" 2>/dev/null || true`
-                    line_cnt=`printf '%s\n' "${'$'}lat" | grep -c '[0-9]' 2>/dev/null || true`
-                    if [ -n "${'$'}line_cnt" ] && [ "${'$'}line_cnt" -ge 3 ] 2>/dev/null; then
-                        echo "SF_LAYER_BEGIN:${'$'}layer"
-                        printf '%s\n' "${'$'}lat"
-                        echo "SF_LAYER_END"
-                        got_frames=1
+                    for layer in ${'$'}candidates; do
+                        [ "${'$'}emitted" -ge 5 ] && break
+                        lat=`dumpsys SurfaceFlinger --latency "${'$'}layer" 2>/dev/null || true`
+                        line_cnt=`printf '%s\n' "${'$'}lat" | grep -c '[0-9]' 2>/dev/null || true`
+                        if [ -n "${'$'}line_cnt" ] && [ "${'$'}line_cnt" -ge 3 ] 2>/dev/null; then
+                            echo "SF_LAYER_BEGIN:${'$'}layer"
+                            printf '%s\n' "${'$'}lat"
+                            echo "SF_LAYER_END"
+                            got_frames=1
+                        fi
+                        emitted=`expr "${'$'}emitted" + 1`
+                    done
+                    unset IFS
+                    if [ "${'$'}got_frames" -eq 0 ]; then
+                        echo "GFX_START"
+                        dumpsys gfxinfo "${'$'}active_pkg" framestats 2>/dev/null | grep -A 130 '---PROFILEDATA---' | head -n 135 || true
+                        echo "GFX_END"
                     fi
-                    emitted=`expr "${'$'}emitted" + 1`
-                done
-                unset IFS
-                if [ "${'$'}got_frames" -eq 0 ]; then
+                else
                     echo "GFX_START"
-                    dumpsys gfxinfo '$pkg' framestats 2>/dev/null | grep -A 130 '---PROFILEDATA---' | head -n 135 || true
+                    dumpsys gfxinfo "${'$'}active_pkg" framestats 2>/dev/null | grep -A 130 '---PROFILEDATA---' | head -n 135 || true
                     echo "GFX_END"
                 fi
-            else
-                echo "GFX_START"
-                dumpsys gfxinfo '$pkg' framestats 2>/dev/null | grep -A 130 '---PROFILEDATA---' | head -n 135 || true
-                echo "GFX_END"
             fi
             $logBlock
         fi

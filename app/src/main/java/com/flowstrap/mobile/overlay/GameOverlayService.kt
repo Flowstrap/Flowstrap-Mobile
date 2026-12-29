@@ -143,6 +143,8 @@ class GameOverlayService : Service() {
     @Volatile private var freshLogPingAtMs: Long = 0L
     private var lastRealFpsValue: Int? = null
     private var lastRealFpsAtMs: Long = 0L
+    private var prevLayerFrame: LayerFrameCounter? = null
+    private var prevLayerFrameMonoNs: Long = 0L
 
     private fun overlayBridge(): AndroidOverlay? = AppContainer.bridge.overlay as? AndroidOverlay
 
@@ -777,12 +779,28 @@ class GameOverlayService : Service() {
 
                 val sample = OverlayTelemetry.sampleFps(this@GameOverlayService, target, helper)
                 val nowMs = System.currentTimeMillis()
+                val frameDeltaFps = sample.layerFrame?.let { curr ->
+                    val prev = prevLayerFrame
+                    val prevNs = prevLayerFrameMonoNs
+                    prevLayerFrame = curr
+                    prevLayerFrameMonoNs = sample.sampledMonoNs
+                    if (prev != null && prevNs > 0L) {
+                        OverlayTelemetry.computeFrameCounterFps(prev, prevNs, curr, sample.sampledMonoNs)
+                    } else null
+                } ?: run {
+                    if (!sample.robloxRunning || !sample.robloxForeground) {
+                        prevLayerFrame = null
+                        prevLayerFrameMonoNs = 0L
+                    }
+                    null
+                }
+                val resolvedRealFps = frameDeltaFps ?: if (sample.isRealGameFps) sample.value else null
                 val displayFps: Int?
                 val displayIsRealFps: Boolean
-                if (sample.isRealGameFps && sample.value != null) {
-                    lastRealFpsValue = sample.value
+                if (resolvedRealFps != null) {
+                    lastRealFpsValue = resolvedRealFps
                     lastRealFpsAtMs = nowMs
-                    displayFps = sample.value
+                    displayFps = resolvedRealFps
                     displayIsRealFps = true
                 } else if (sample.hasPrivilegedSampler && sample.robloxRunning && sample.robloxForeground) {
                     // Hold last real FPS briefly (1.8s) over static pause/menu frames instead of flashing panel Hz.

@@ -1509,7 +1509,7 @@ class RealLogicTest {
         assertNotNull(gfxFps)
         assertTrue("Expected ~90 FPS from gfxinfo framestats, got $gfxFps", gfxFps!! in 88..92)
 
-        // 6. Telemetry script: fast window displays, multi-layer BLAST, gfxinfo fallback, NO CRTC measured_fps
+        // 6. Telemetry script: fast window displays, BLAST frame counter + multi-layer fallback, NO CRTC measured_fps
         val shellTelemetry = com.flowstrap.mobile.data.real.buildSampleOverlayTelemetryScript(
             pkg = RobloxTarget.GLOBAL.packageName,
             user = 0,
@@ -1518,9 +1518,28 @@ class RealLogicTest {
         assertTrue(shellTelemetry.contains("dumpsys window displays"))
         assertFalse(shellTelemetry.contains("dumpsys activity activities"))
         assertFalse(shellTelemetry.contains("measured_fps"))
+        assertTrue(shellTelemetry.contains("SF_FRAME_START"))
         assertTrue(shellTelemetry.contains("SF_LAYER_BEGIN:"))
-        assertTrue(shellTelemetry.contains("dumpsys gfxinfo 'com.roblox.client' framestats"))
+        assertTrue(shellTelemetry.contains("dumpsys gfxinfo"))
         assertFalse(shellTelemetry.contains("LOG_START"))
+
+        // 6b. BLAST Layer frame counter parser & delta FPS (HyperOS Android 17 verified format)
+        val sfFrameOut = """
+            SF_FRAME_START
+              Layer [73551] bb199ff SurfaceView[com.roblox.client.flowstrap/com.roblox.client.ActivityNativeMain](BLAST)#73551
+                visible reason= buffer=102473624715527 frame=10423 contentDirty
+            SF_FRAME_END
+        """.trimIndent()
+        val f1 = com.flowstrap.mobile.overlay.OverlayTelemetry.parseSurfaceFlingerLayerFrame(sfFrameOut)
+        assertNotNull(f1)
+        assertEquals("73551", f1!!.layerId)
+        assertEquals(10423L, f1.frameNumber)
+        val f2 = com.flowstrap.mobile.overlay.LayerFrameCounter("73551", 10578L)
+        val deltaFps = com.flowstrap.mobile.overlay.OverlayTelemetry.computeFrameCounterFps(
+            f1, 1_000_000_000L, f2, 2_085_293_000L
+        )
+        assertNotNull(deltaFps)
+        assertTrue("Expected ~143 FPS from frame counter delta, got $deltaFps", deltaFps!! in 141..145)
 
         val rootTelemetry = com.flowstrap.mobile.data.real.buildSampleOverlayTelemetryScript(
             pkg = RobloxTarget.GLOBAL.packageName,

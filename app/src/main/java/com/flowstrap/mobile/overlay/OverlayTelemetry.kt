@@ -39,13 +39,20 @@ internal data class GameLogSnapshot(
     val logFps: Int? = null
 )
 
+internal data class LayerFrameCounter(
+    val layerId: String,
+    val frameNumber: Long
+)
+
 internal data class FpsSample(
     val value: Int?,
     val isRealGameFps: Boolean,
     val robloxRunning: Boolean,
     val robloxForeground: Boolean,
     val gameLog: GameLogSnapshot = GameLogSnapshot(),
-    val hasPrivilegedSampler: Boolean = false
+    val hasPrivilegedSampler: Boolean = false,
+    val layerFrame: LayerFrameCounter? = null,
+    val sampledMonoNs: Long = 0L
 )
 
 internal data class BatteryStats(
@@ -263,6 +270,70 @@ internal object OverlayTelemetry {
         return ((recent.size - 1).toDouble() * 1_000_000_000.0 / effectiveSpanNs.toDouble())
             .roundToInt()
             .coerceIn(1, 360)
+    }
+
+    private val SF_LAYER_ID_REGEX = Regex("""Layer\s+\[(\d+)\]\s+(.+)""")
+    private val SF_FRAME_NUM_REGEX = Regex("""\bframe=(\d+)\b""")
+
+    /**
+     * Parses `SF_FRAME_START` ... `SF_FRAME_END` output from `dumpsys SurfaceFlinger --layers`
+     * to extract the active BLAST SurfaceView's monotonic `frame=<N>` counter.
+     * Works across Android 13–17 (including HyperOS / OriginOS where `--latency` can be empty)
+     * and scales cleanly to 240–360+ FPS with zero ring-buffer wraparound.
+     */
+    internal fun parseSurfaceFlingerLayerFrame(rawOutput: String): LayerFrameCounter? {
+        val block = rawOutput.substringAfter("SF_FRAME_START\n", "").substringBefore("\nSF_FRAME_END", "")
+        if (block.isBlank()) return null
+        var currentLayerId: String? = null
+        var currentIsBlast = false
+        var best: LayerFrameCounter? = null
+        var bestIsBlast = false
+        var bestVisible = false
+
+        for (rawLine in block.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty() || line == "--") continue
+            val layerMatch = SF_LAYER_ID_REGEX.find(line)
+            if (layerMatch != null) {
+                currentLayerId = layerMatch.groupValues[1]
+                val desc = layerMatch.groupValues[2]
+                currentIsBlast = desc.contains("BLAST") && !desc.contains("Background for")
+                continue
+            }
+            val id = currentLayerId ?: continue
+            val frameNum = SF_FRAME_NUM_REGEX.find(line)?.groupValues?.get(1)?.toLongOrNull() ?: continue
+            val visible = line.startsWith("visible")
+            val better = when {
+                best == null -> true
+                currentIsBlast && !bestIsBlast -> true
+                !currentIsBlast && bestIsBlast -> false
+                visible && !bestVisible -> true
+                !visible && bestVisible -> false
+                else -> frameNum > best.frameNumber
+            }
+            if (better) {
+                best = LayerFrameCounter(layerId = id, frameNumber = frameNum)
+                bestIsBlast = currentIsBlast
+                bestVisible = visible
+            }
+        }
+        return best
+    }
+
+    internal fun computeFrameCounterFps(
+        prev: LayerFrameCounter,
+        prevMonoNs: Long,
+        curr: LayerFrameCounter,
+        currMonoNs: Long
+    ): Int? {
+        if (prev.layerId != curr.layerId) return null
+        val dtNs = currMonoNs - prevMonoNs
+        if (dtNs < 200_000_000L || dtNs > 4_000_000_000L) return null
+        val dFrames = curr.frameNumber - prev.frameNumber
+        if (dFrames <= 0L) return null
+        return ((dFrames.toDouble() * 1_000_000_000.0) / dtNs.toDouble())
+            .roundToInt()
+            .coerceIn(1, 999)
     }
 
     internal fun parseSysfsFps(raw: String): Int? {
@@ -567,10 +638,11 @@ internal object OverlayTelemetry {
                     val logBlock = out.substringAfter("LOG_START\n", "")
                         .substringBefore("\nLOG_END", "")
                     val gameLog = if (running && logBlock.isNotBlank()) parseRobloxPlayerLog(logBlock) else GameLogSnapshot()
-                    val sfFps = if (running) parseMultiLayerSurfaceFlingerFps(out, nowMonoNs) else null
+                    val layerFrame = if (running) parseSurfaceFlingerLayerFrame(out) else null
+                    val sfFps = if (running && layerFrame == null) parseMultiLayerSurfaceFlingerFps(out, nowMonoNs) else null
                     val gfxBlock = out.substringAfter("GFX_START\n", "")
                         .substringBefore("\nGFX_END", "")
-                    val gfxFps = if (running && sfFps == null && gfxBlock.isNotBlank()) {
+                    val gfxFps = if (running && layerFrame == null && sfFps == null && gfxBlock.isNotBlank()) {
                         parseGfxInfoFramestatsFps(gfxBlock, nowMonoNs)
                     } else null
                     val bestRealFps = sfFps ?: gameLog.logFps ?: gfxFps
@@ -581,7 +653,9 @@ internal object OverlayTelemetry {
                             robloxRunning = running,
                             robloxForeground = foreground,
                             gameLog = gameLog,
-                            hasPrivilegedSampler = true
+                            hasPrivilegedSampler = true,
+                            layerFrame = layerFrame,
+                            sampledMonoNs = nowMonoNs
                         )
                     }
                     // Privileged sampler is active: NEVER fabricate panel refresh rate as game FPS.
@@ -591,7 +665,9 @@ internal object OverlayTelemetry {
                         robloxRunning = running,
                         robloxForeground = foreground,
                         gameLog = gameLog,
-                        hasPrivilegedSampler = true
+                        hasPrivilegedSampler = true,
+                        layerFrame = layerFrame,
+                        sampledMonoNs = nowMonoNs
                     )
                 }
             }
