@@ -504,6 +504,17 @@ data class FriendMonitorState(
     val lastCheckedLabel: String? = null
 )
 
+data class FpsDiagnosticState(
+    val monitoring: Boolean = false,
+    val capturing: Boolean = false,
+    val startedAt: String? = null,
+    val lastUpdatedAt: String? = null,
+    val hookEventCount: Int = 0,
+    val displayChangeCount: Int = 0,
+    val snapshotCount: Int = 0,
+    val reportText: String = ""
+)
+
 enum class MainDestination(val label: String) {
     HOME("概览"),
     ENGINE("引擎"),

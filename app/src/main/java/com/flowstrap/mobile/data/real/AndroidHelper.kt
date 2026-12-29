@@ -445,4 +445,18 @@ internal class AndroidHelper(
             PrivilegeMode.NONE -> error("未连接权限助手")
         }
     }
+
+    suspend fun collectFpsDiagnostics(target: RobloxTarget): String? = withContext(Dispatchers.IO) {
+        val pkg = target.packageName
+        when (state.value.mode) {
+            PrivilegeMode.ROOT -> runCatching { collectFpsDiagnosticsViaShell(pkg, useSu = true) }.getOrNull()
+            PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
+                runCatching { collectFpsDiagnosticsViaShell(pkg, useSu = false, runner = ::runViaShizukuDirect) }.getOrNull()
+            } else {
+                runCatching { service?.collectFpsDiagnostics(pkg) }.getOrNull()
+            }
+            PrivilegeMode.ADB_HELPER -> runCatching { AdbSettingsService.collectFpsDiagnostics(pkg) }.getOrNull()
+            PrivilegeMode.NONE -> null
+        }
+    }
 }

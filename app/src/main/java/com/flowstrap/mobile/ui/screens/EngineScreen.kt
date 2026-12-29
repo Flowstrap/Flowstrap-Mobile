@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,11 +30,15 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Grass
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -172,6 +177,10 @@ fun EngineScreen(
                             fpsPresets = fpsPresets,
                             viewModel = viewModel
                         )
+                        FpsDiagnosticMonitorCard(
+                            state = state,
+                            viewModel = viewModel
+                        )
                     }
                     Column(
                         modifier = Modifier.weight(1f),
@@ -195,6 +204,13 @@ fun EngineScreen(
                     state = state,
                     engine = engine,
                     fpsPresets = fpsPresets,
+                    viewModel = viewModel
+                )
+            }
+
+            item(key = "fps_diag_card") {
+                FpsDiagnosticMonitorCard(
+                    state = state,
                     viewModel = viewModel
                 )
             }
@@ -554,6 +570,114 @@ private fun FrameRateSection(
                     actionLabel = "去配置",
                     onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FpsDiagnosticMonitorCard(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel
+) {
+    val diag = state.fpsDiagnosticState
+    val totalRecords = diag.hookEventCount + diag.displayChangeCount + diag.snapshotCount
+    val statusText = when {
+        diag.monitoring -> "监测中"
+        diag.capturing -> "采样中"
+        totalRecords > 0 -> "已记录 $totalRecords 条"
+        else -> "待机"
+    }
+    val pillContainer = when {
+        diag.monitoring || diag.capturing -> MaterialTheme.colorScheme.primaryContainer
+        totalRecords > 0 -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val pillContent = when {
+        diag.monitoring || diag.capturing -> MaterialTheme.colorScheme.onPrimaryContainer
+        totalRecords > 0 -> MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BugReport,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "帧率诊断监测",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                StatusPill(
+                    text = statusText,
+                    containerColor = pillContainer,
+                    contentColor = pillContent,
+                    dotColor = if (diag.monitoring) MaterialTheme.colorScheme.primary else null
+                )
+            }
+
+            Text(
+                text = if (state.helperStatus.mode == PrivilegeMode.NONE) {
+                    "启动游戏后记录屏幕刷新率变化与重打包注入状态。连接 Shizuku 后还可采集系统层限帧日志。"
+                } else {
+                    "启动游戏后会在前台自动采样屏幕模式、系统限帧投票、SurfaceFlinger 帧率与重打包注入日志。"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = {
+                        if (diag.monitoring) {
+                            viewModel.stopFpsDiagnosticMonitor()
+                        } else {
+                            viewModel.startFpsDiagnosticMonitor(launchGame = true)
+                        }
+                    },
+                    enabled = !state.busy,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(
+                        imageVector = if (diag.monitoring) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (diag.monitoring) "停止监测" else "监测并启动")
+                }
+                FilledTonalButton(
+                    onClick = { viewModel.openDiagnosticLogSheet() },
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text("查看与导出")
+                }
             }
         }
     }

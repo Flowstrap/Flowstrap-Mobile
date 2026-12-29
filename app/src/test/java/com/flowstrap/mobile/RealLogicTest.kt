@@ -1319,6 +1319,81 @@ class RealLogicTest {
         assertTrue(shellScript.contains("oem_hint='vivo_origin'"))
         assertTrue(shellScript.contains("oem_hint='miui60'"))
     }
+
+    @Test
+    fun fpsDiagnosticCollectorScriptAndReportFormatting() {
+        val script = com.flowstrap.mobile.data.real.buildCollectFpsDiagnosticsScript(RobloxTarget.GLOBAL.packageName)
+        assertTrue(script.contains("[props]"))
+        assertTrue(script.contains("ro.vivo.os.version"))
+        assertTrue(script.contains("[settings]"))
+        assertTrue(script.contains("[display]"))
+        assertTrue(script.contains("dumpsys display"))
+        assertTrue(script.contains("[rms]"))
+        assertTrue(script.contains("dumpsys rms"))
+        assertTrue(script.contains("[surfaceflinger]"))
+        assertTrue(script.contains("SurfaceFlinger --latency"))
+        assertTrue(script.contains("[logcat_fpshook]"))
+        assertTrue(script.contains("FlowstrapFps:V"))
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildCollectFpsDiagnosticsScript("com.evil.pkg")
+        }
+
+        val longOut = "x".repeat(com.flowstrap.mobile.data.real.FPS_DIAG_MAX_CHARS + 500)
+        val truncated = com.flowstrap.mobile.data.real.collectFpsDiagnosticsViaShell(
+            pkg = RobloxTarget.GLOBAL.packageName,
+            useSu = false,
+            runner = { _, _, _ -> longOut }
+        )
+        assertTrue(truncated.endsWith("...(truncated)"))
+        assertTrue(truncated.length <= com.flowstrap.mobile.data.real.FPS_DIAG_MAX_CHARS + 32)
+
+        assertEquals(
+            "abc def",
+            com.flowstrap.mobile.data.real.sanitizeDiagField("  abc\ndef\u0007 ", 64)
+        )
+        val hookLine = com.flowstrap.mobile.data.real.formatHookDiagLine(
+            "16:50:01.123",
+            RobloxTarget.GLOBAL.packageName,
+            "vsync_probe",
+            "samples=300 avgHz=120.0"
+        )
+        assertEquals("16:50:01.123 [com.roblox.client] vsync_probe: samples=300 avgHz=120.0", hookLine)
+
+        val report = com.flowstrap.mobile.data.real.formatFpsDiagnosticReport(
+            com.flowstrap.mobile.data.real.FpsDiagnosticReportInput(
+                generatedAt = "2026-12-29 16:50:00 +0800",
+                flowstrapVersion = "0.1.3",
+                flowstrapVersionCode = 123,
+                manufacturer = "vivo",
+                brand = "iQOO",
+                model = "V2454A",
+                device = "PD2454",
+                androidRelease = "16",
+                androidSdk = 36,
+                buildDisplay = "PD2454_A_16.0.1",
+                targetPackage = RobloxTarget.GLOBAL.packageName,
+                targetVersion = "2.750.0 (100)",
+                targetInstaller = "com.flowstrap.mobile",
+                targetCategory = "GAME(0)",
+                privilegeMode = "SHIZUKU (uid=2000)",
+                engineFpsCap = 144,
+                unlock60HzCap = true,
+                experimentalRepackFps = true,
+                usesFlowstrapSignature = true,
+                bakedFpsCap = 144,
+                displaySummary = "currentHz=120.00 activeMode=1:1440x3168@120.0",
+                displayTimeline = listOf("16:50:00 [start] 144.0Hz (mode=2)"),
+                hookEvents = listOf(hookLine),
+                privilegedSnapshots = listOf("16:50:08 (前台 T+8s)" to "[rms]\nService rms: found"),
+                launcherLogs = emptyList()
+            )
+        )
+        assertTrue(report.contains("=== Flowstrap Mobile FPS Diagnostic Report ==="))
+        assertTrue(report.contains("vivo / iQOO / V2454A"))
+        assertTrue(report.contains("baked_fps_cap=144 (144 FPS)"))
+        assertTrue(report.contains("vsync_probe: samples=300 avgHz=120.0"))
+        assertTrue(report.contains("--- snapshot @ 16:50:08 (前台 T+8s) ---"))
+    }
 }
 
 

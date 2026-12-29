@@ -690,7 +690,66 @@ internal fun captureScreenshotViaShell(
     return runner?.invoke(script, byteArrayOf(), 20L) ?: shell(script, root = useSu, seconds = 20)
 }
 
-/** Binder only exposes the fixed settings, uninstall, game-hint, refresh-rate, recent-place and screenshot operations, not a general purpose shell. */
+internal const val FPS_DIAG_MAX_CHARS = 14_000
+
+/**
+ * Strictly read-only diagnostic script for OEM refresh-rate & FPS troubleshooting
+ * (OriginOS / HyperOS / ColorOS / AOSP). Captures display modes, game interventions,
+ * vendor RMS refresh votes, SurfaceFlinger latency, and `FlowstrapFps` logcat lines
+ * without touching any account, cookie, serial, or personal data.
+ */
+internal fun buildCollectFpsDiagnosticsScript(pkg: String): String {
+    require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
+    return """
+        echo '[props]'
+        for k in ro.product.manufacturer ro.product.brand ro.product.model ro.build.version.release ro.build.version.sdk ro.build.display.id ro.vivo.os.version ro.vivo.os.build.display.id ro.miui.ui.version.name ro.oplus.version.my_product debug.graphics.game_default_frame_rate.disabled persist.graphics.game_default_frame_rate.enabled; do
+            v=`getprop "${'$'}k" 2>/dev/null || true`
+            [ -n "${'$'}v" ] && echo "${'$'}k=${'$'}v"
+        done
+        getprop 2>/dev/null | grep -iE '(vivo|iqoo).*(refresh|fps|rms|rate|game)' | head -n 25 || true
+        echo '[settings]'
+        for ns in system secure global; do
+            settings list "${'$'}ns" 2>/dev/null | grep -iE 'refresh|fps|frame_rate|rate_mode|vivo_screen|miui_refresh|smart_fps|monster|peak_refresh|min_refresh|game_mode' | head -n 25 | sed "s/^/${'$'}ns:/" || true
+        done
+        echo '[process]'
+        echo "pid=`pidof '$pkg' 2>/dev/null || true`"
+        dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n 6 || true
+        echo '[game]'
+        dumpsys game 2>/dev/null | grep -A 10 -F '$pkg' | head -n 24 || true
+        echo '[display]'
+        dumpsys display 2>/dev/null | grep -E 'DisplayDeviceInfo\{|mActiveModeId|renderFrameRate|DesiredDisplayModeSpecs|Vote|supportedModes|mBaseDisplayInfo|mRefreshRate' | head -n 55 || true
+        echo '[rms]'
+        service check rms 2>/dev/null || true
+        dumpsys rms --display 2>/dev/null | head -n 35 || true
+        dumpsys rms 2>/dev/null | grep -iE 'refresh|fps|rate|vote|scene|limit|policy|roblox' | head -n 45 || true
+        echo '[surfaceflinger]'
+        dumpsys SurfaceFlinger --display-id 2>/dev/null | head -n 8 || true
+        dumpsys SurfaceFlinger 2>/dev/null | grep -iE 'refresh-rate|active-mode|hwc|fps|vrr' | head -n 16 || true
+        layer=`dumpsys SurfaceFlinger --list 2>/dev/null | grep -F '$pkg' | grep -F 'BLAST' | grep -v 'Background for' | head -n 1 || true`
+        if [ -n "${'$'}layer" ]; then
+            clean_layer=`echo "${'$'}layer" | sed 's/^RequestedLayerState{//; s/ parentId=.*//; s/}$//'`
+            echo "layer=${'$'}clean_layer"
+            dumpsys SurfaceFlinger --latency "${'$'}clean_layer" 2>/dev/null | head -n 1 || true
+            dumpsys SurfaceFlinger --latency "${'$'}clean_layer" 2>/dev/null | tail -n 12 || true
+        else
+            echo 'layer=none'
+        fi
+        echo '[logcat_fpshook]'
+        logcat -d -t 80 -s FlowstrapFps:V 2>/dev/null | tail -n 50 || true
+    """.trimIndent()
+}
+
+internal fun collectFpsDiagnosticsViaShell(
+    pkg: String,
+    useSu: Boolean,
+    runner: ShellRunner? = null
+): String {
+    val script = buildCollectFpsDiagnosticsScript(pkg)
+    val raw = runner?.invoke(script, byteArrayOf(), 20L) ?: shell(script, root = useSu, seconds = 20)
+    return if (raw.length > FPS_DIAG_MAX_CHARS) raw.take(FPS_DIAG_MAX_CHARS) + "\n...(truncated)" else raw
+}
+
+/** Binder only exposes the fixed settings, uninstall, game-hint, refresh-rate, recent-place, screenshot and diagnostic operations, not a general purpose shell. */
 @Keep
 class SettingsUserService : ISettingsHelper.Stub() {
     override fun destroy(): Unit {
@@ -714,4 +773,6 @@ class SettingsUserService : ISettingsHelper.Stub() {
     }
     override fun captureScreenshot(fileName: String): String =
         captureScreenshotViaShell(fileName, useSu = false)
+    override fun collectFpsDiagnostics(target: String): String =
+        collectFpsDiagnosticsViaShell(target, useSu = false)
 }

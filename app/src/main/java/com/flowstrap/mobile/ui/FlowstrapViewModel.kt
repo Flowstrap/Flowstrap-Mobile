@@ -22,6 +22,7 @@ import com.flowstrap.mobile.domain.model.FlagCategory
 import com.flowstrap.mobile.domain.model.FlagProfile
 import com.flowstrap.mobile.domain.model.FontOption
 import com.flowstrap.mobile.domain.model.FontScope
+import com.flowstrap.mobile.domain.model.FpsDiagnosticState
 import com.flowstrap.mobile.domain.model.FriendMonitorConfig
 import com.flowstrap.mobile.domain.model.FriendMonitorState
 import com.flowstrap.mobile.domain.model.GameFontConfig
@@ -96,6 +97,8 @@ data class FlowstrapUiState(
     val overlayRuntime: OverlayRuntimeState = OverlayRuntimeState(),
     val friendMonitorConfig: FriendMonitorConfig = FriendMonitorConfig(),
     val friendMonitorState: FriendMonitorState = FriendMonitorState(),
+    val fpsDiagnosticState: FpsDiagnosticState = FpsDiagnosticState(),
+    val logSheetInitialTab: Int = 0,
     val themeConfig: ThemeConfig = ThemeConfig(),
     val currentTimePeriod: TimePeriod = TimePalette.currentPeriod(),
     val currentTimeSeed: TimeSeedColor = TimePalette.chooseColor(TimePalette.currentPeriod()),
@@ -169,6 +172,7 @@ class FlowstrapViewModel(
             overlayRuntime = bridge.overlay.runtimeState.value,
             friendMonitorConfig = bridge.friendMonitor.config.value,
             friendMonitorState = bridge.friendMonitor.state.value,
+            fpsDiagnosticState = bridge.diagnostics?.state?.value ?: FpsDiagnosticState(),
             themeConfig = bridge.theme.themeConfig.value,
             updateState = bridge.updates.updateState.value,
             hasDemoControls = bridge.demoControls != null
@@ -313,6 +317,13 @@ class FlowstrapViewModel(
                 _uiState.update { it.copy(updateState = upd) }
             }
         }
+        bridge.diagnostics?.let { diag ->
+            viewModelScope.launch {
+                diag.state.collect { ds ->
+                    _uiState.update { it.copy(fpsDiagnosticState = ds) }
+                }
+            }
+        }
     }
 
     private fun task(block: suspend () -> Unit) {
@@ -330,6 +341,7 @@ class FlowstrapViewModel(
         viewModelScope.launch { bridge.robloxTarget.refreshInstalledApps() }
         viewModelScope.launch { bridge.helper.refreshStatus() }
         viewModelScope.launch { bridge.mods.refreshRepackState() }
+        bridge.diagnostics?.refreshReport()
         bridge.overlay.refreshPermission()
     }
 
@@ -355,9 +367,61 @@ class FlowstrapViewModel(
                 }
                 _uiState.update { it.copy(activeSheet = sheet, jsonEditorDraft = json) }
             }
+        } else if (sheet == ActiveSheet.LAUNCH_LOG) {
+            bridge.diagnostics?.refreshReport()
+            _uiState.update { it.copy(activeSheet = sheet, logSheetInitialTab = 0) }
         } else {
             _uiState.update { it.copy(activeSheet = sheet) }
         }
+    }
+
+    fun openDiagnosticLogSheet() {
+        bridge.diagnostics?.refreshReport()
+        _uiState.update { it.copy(activeSheet = ActiveSheet.LAUNCH_LOG, logSheetInitialTab = 1) }
+    }
+
+    fun startFpsDiagnosticMonitor(launchGame: Boolean = true) {
+        val diag = bridge.diagnostics ?: run {
+            postSnackbar("当前环境不支持诊断监测")
+            return
+        }
+        viewModelScope.launch {
+            val res = diag.startMonitoring()
+            postSnackbar(res.message)
+            if (launchGame && res.success) {
+                launchRoblox(saveFirst = false)
+            }
+        }
+    }
+
+    fun stopFpsDiagnosticMonitor() {
+        val diag = bridge.diagnostics ?: return
+        viewModelScope.launch {
+            postSnackbar(diag.stopMonitoring().message)
+        }
+    }
+
+    fun captureFpsDiagnosticNow() {
+        val diag = bridge.diagnostics ?: run {
+            postSnackbar("当前环境不支持诊断采样")
+            return
+        }
+        viewModelScope.launch {
+            postSnackbar(diag.captureNow().message)
+        }
+    }
+
+    fun clearFpsDiagnostics() {
+        val diag = bridge.diagnostics ?: return
+        viewModelScope.launch {
+            postSnackbar(diag.clear().message)
+        }
+    }
+
+    fun exportFpsDiagnosticReport(document: String) = task {
+        bridge.diagnostics?.refreshReport()
+        val text = _uiState.value.fpsDiagnosticState.reportText.ifBlank { "暂无帧率诊断数据" }
+        postSnackbar(requireNotNull(bridge.documents).writeText(document, text).message)
     }
 
     fun dismissSheet() {

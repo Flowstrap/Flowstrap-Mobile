@@ -2,14 +2,20 @@ package com.flowstrap.fpshook;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.ComponentName;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
+import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
+import android.view.Choreographer;
 import android.view.Display;
 import android.view.Window;
 import android.view.WindowManager;
@@ -23,6 +29,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
@@ -32,14 +39,18 @@ import java.util.regex.Pattern;
  * Experimental secondary-DEX ContentProvider injected into repacked Roblox APKs.
  * Runs inside Roblox's own UID on cold start, reads the target FPS cap from
  * `assets/flowstrap_fps_cap.txt`, atomically updates `FramerateCap` in
- * `GlobalBasicSettings_13.xml`, and requests a matching high-refresh display
- * mode on every resumed Activity.
+ * `GlobalBasicSettings_13.xml`, requests a matching high-refresh display mode
+ * on every resumed Activity, and emits non-sensitive refresh-rate diagnostics
+ * back to Flowstrap Mobile (and logcat) for OEM troubleshooting.
  *
  * Pure Android Framework Java (no AndroidX / Kotlin stdlib dependencies).
  */
 public final class FpsCapProvider extends ContentProvider {
 
     private static final String TAG = "FlowstrapFps";
+    private static final String FLOWSTRAP_PKG = "com.flowstrap.mobile";
+    private static final String FLOWSTRAP_RECEIVER = "com.flowstrap.mobile.data.real.FpsDiagReceiver";
+    private static final String ACTION_FPS_DIAG = "com.flowstrap.mobile.ACTION_FPS_DIAG";
     private static final String CONFIG_ASSET = "flowstrap_fps_cap.txt";
     private static final String SETTINGS_FILE = "GlobalBasicSettings_13.xml";
     private static final long RECHECK_INTERVAL_MS = 5000L;
@@ -52,7 +63,13 @@ public final class FpsCapProvider extends ContentProvider {
 
     private final AtomicBoolean xmlConfirmed = new AtomicBoolean(false);
     private final AtomicBoolean recheckRunning = new AtomicBoolean(false);
+    private final AtomicBoolean modesLogged = new AtomicBoolean(false);
+    private final AtomicBoolean vsyncProbing = new AtomicBoolean(false);
+    private final AtomicBoolean xmlVerifyScheduled = new AtomicBoolean(false);
     private final AtomicLong lastRecheckMs = new AtomicLong(0L);
+    private volatile Context appContext;
+    private volatile float lastReportedDisplayHz = -1f;
+    private volatile int lastReportedModeId = -1;
 
     @Override
     public boolean onCreate() {
@@ -62,8 +79,14 @@ public final class FpsCapProvider extends ContentProvider {
                 Log.w(TAG, "onCreate: context is null");
                 return true;
             }
+            appContext = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
             final int targetFps = readTargetFps(ctx);
-            Log.i(TAG, "onCreate: pkg=" + ctx.getPackageName() + " targetFps=" + targetFps);
+            emitDiag(appContext, "boot",
+                    "pkg=" + ctx.getPackageName()
+                            + " targetFps=" + targetFps
+                            + " sdk=" + Build.VERSION.SDK_INT
+                            + " device=" + Build.MANUFACTURER + "/" + Build.BRAND + "/" + Build.MODEL
+                            + " display=" + Build.DISPLAY);
             if (targetFps <= 0) return true;
 
             final List<File> roots = new ArrayList<File>();
@@ -72,15 +95,16 @@ public final class FpsCapProvider extends ContentProvider {
             final File extFilesDir = ctx.getExternalFilesDir(null);
             if (extFilesDir != null) roots.add(extFilesDir);
 
+            registerDisplayListener(appContext);
             registerLifecycleHooks(ctx, targetFps, roots);
 
             final File found = findSettingsXml(roots);
             if (found != null) {
-                if (patchXmlAtomically(found, targetFps)) {
+                if (patchXmlAtomically(appContext, found, targetFps)) {
                     xmlConfirmed.set(true);
                 }
             } else {
-                logDirectoryHint(filesDir);
+                logDirectoryHint(appContext, filesDir);
                 Thread watcher = new Thread(new Runnable() {
                     @Override
                     public void run() {
@@ -90,16 +114,17 @@ public final class FpsCapProvider extends ContentProvider {
                                 if (xmlConfirmed.get()) return;
                                 File delayed = findSettingsXml(roots);
                                 if (delayed != null) {
-                                    Log.i(TAG, "watcher found XML after " + (i + 1) + "s: " + delayed.getAbsolutePath());
-                                    if (patchXmlAtomically(delayed, targetFps)) {
+                                    emitDiag(appContext, "xml_found_delayed",
+                                            "after=" + (i + 1) + "s path=" + delayed.getName());
+                                    if (patchXmlAtomically(appContext, delayed, targetFps)) {
                                         xmlConfirmed.set(true);
                                     }
                                     return;
                                 }
                             }
-                            Log.w(TAG, "watcher timed out after 45s without finding " + SETTINGS_FILE);
+                            emitDiag(appContext, "xml_missing", "timeout=45s file=" + SETTINGS_FILE);
                         } catch (Throwable t) {
-                            Log.w(TAG, "watcher error: " + t);
+                            emitDiag(appContext, "xml_error", "watcher=" + t);
                         }
                     }
                 }, "FlowstrapFpsInit");
@@ -112,17 +137,55 @@ public final class FpsCapProvider extends ContentProvider {
         return true;
     }
 
-    private void registerLifecycleHooks(Context ctx, final int targetFps, final List<File> roots) {
+    private void registerDisplayListener(final Context ctx) {
+        try {
+            final DisplayManager dm = (DisplayManager) ctx.getSystemService(Context.DISPLAY_SERVICE);
+            if (dm == null) return;
+            final Handler mainHandler = new Handler(Looper.getMainLooper());
+            dm.registerDisplayListener(new DisplayManager.DisplayListener() {
+                @Override
+                public void onDisplayAdded(int displayId) {
+                }
+
+                @Override
+                public void onDisplayRemoved(int displayId) {
+                }
+
+                @Override
+                public void onDisplayChanged(int displayId) {
+                    if (displayId != Display.DEFAULT_DISPLAY) return;
+                    try {
+                        Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+                        if (d == null) return;
+                        float hz = d.getRefreshRate();
+                        int modeId = Build.VERSION.SDK_INT >= 23 && d.getMode() != null ? d.getMode().getModeId() : -1;
+                        if (Math.abs(hz - lastReportedDisplayHz) >= 0.4f || modeId != lastReportedModeId) {
+                            float prev = lastReportedDisplayHz;
+                            lastReportedDisplayHz = hz;
+                            lastReportedModeId = modeId;
+                            emitDiag(ctx, "display_changed",
+                                    String.format(Locale.US, "prevHz=%.1f nowHz=%.1f modeId=%d", prev, hz, modeId));
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, mainHandler);
+        } catch (Throwable t) {
+            Log.w(TAG, "registerDisplayListener failed: " + t);
+        }
+    }
+
+    private void registerLifecycleHooks(final Context ctx, final int targetFps, final List<File> roots) {
         try {
             Context appCtx = ctx.getApplicationContext();
             if (!(appCtx instanceof Application)) {
-                Log.w(TAG, "registerLifecycleHooks: appCtx is not Application");
+                emitDiag(ctx, "lifecycle_error", "appCtx is not Application");
                 return;
             }
             ((Application) appCtx).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override
                 public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
-                    applyPreferredDisplayMode(activity, targetFps);
+                    applyPreferredDisplayMode(activity, targetFps, false);
                 }
 
                 @Override
@@ -131,8 +194,11 @@ public final class FpsCapProvider extends ContentProvider {
 
                 @Override
                 public void onActivityResumed(Activity activity) {
-                    applyPreferredDisplayMode(activity, targetFps);
+                    applyPreferredDisplayMode(activity, targetFps, true);
                     scheduleXmlRecheck(roots, targetFps);
+                    scheduleDelayedDisplayVerify(activity);
+                    scheduleVsyncProbe(activity);
+                    scheduleReadOnlyXmlAudit(roots, targetFps);
                 }
 
                 @Override
@@ -157,7 +223,7 @@ public final class FpsCapProvider extends ContentProvider {
         }
     }
 
-    private void applyPreferredDisplayMode(Activity activity, int targetFps) {
+    private void applyPreferredDisplayMode(Activity activity, int targetFps, boolean onResume) {
         try {
             if (activity == null) return;
             Window window = activity.getWindow();
@@ -166,18 +232,27 @@ public final class FpsCapProvider extends ContentProvider {
             if (lp == null) return;
 
             Display display = resolveDisplay(activity);
+            String actName = activity.getClass().getSimpleName();
             if (Build.VERSION.SDK_INT >= 23 && display != null) {
                 Display.Mode current = display.getMode();
                 Display.Mode[] modes = display.getSupportedModes();
+                if (onResume && modesLogged.compareAndSet(false, true)) {
+                    emitDiag(appContext, "display_modes", formatSupportedModes(current, modes));
+                }
                 Display.Mode best = pickBestMode(modes, current, targetFps);
                 if (best != null) {
                     lp.preferredDisplayModeId = best.getModeId();
                     lp.preferredRefreshRate = best.getRefreshRate();
                     window.setAttributes(lp);
-                    Log.i(TAG, "applied display mode on " + activity.getClass().getSimpleName()
-                            + ": modeId=" + best.getModeId()
-                            + " preferredHz=" + best.getRefreshRate()
-                            + " currentDisplayHz=" + display.getRefreshRate());
+                    float curHz = display.getRefreshRate();
+                    lastReportedDisplayHz = curHz;
+                    lastReportedModeId = current != null ? current.getModeId() : -1;
+                    emitDiag(appContext, "window_mode",
+                            String.format(Locale.US,
+                                    "act=%s phase=%s targetFps=%d bestMode=%d(%.1fHz) curMode=%d curHz=%.1f",
+                                    actName, onResume ? "resume" : "create", targetFps,
+                                    best.getModeId(), best.getRefreshRate(),
+                                    current != null ? current.getModeId() : -1, curHz));
                     return;
                 }
             }
@@ -185,11 +260,188 @@ public final class FpsCapProvider extends ContentProvider {
             float fallbackHz = targetFps == 9999 ? 240f : (float) targetFps;
             lp.preferredRefreshRate = fallbackHz;
             window.setAttributes(lp);
-            Log.i(TAG, "applied preferredRefreshRate=" + fallbackHz
-                    + " on " + activity.getClass().getSimpleName()
-                    + " currentDisplayHz=" + (display != null ? display.getRefreshRate() : -1f));
+            emitDiag(appContext, "window_mode_fallback",
+                    String.format(Locale.US, "act=%s fallbackHz=%.1f curHz=%.1f",
+                            actName, fallbackHz, display != null ? display.getRefreshRate() : -1f));
         } catch (Throwable t) {
-            Log.w(TAG, "applyPreferredDisplayMode failed: " + t);
+            emitDiag(appContext, "window_mode_error", String.valueOf(t));
+        }
+    }
+
+    private void scheduleDelayedDisplayVerify(final Activity activity) {
+        try {
+            final Handler h = new Handler(Looper.getMainLooper());
+            final long[] delays = new long[]{1500L, 4500L};
+            for (final long delayMs : delays) {
+                h.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            if (activity == null || activity.isFinishing()) return;
+                            Display d = resolveDisplay(activity);
+                            Window w = activity.getWindow();
+                            WindowManager.LayoutParams lp = w != null ? w.getAttributes() : null;
+                            int activeModeId = (Build.VERSION.SDK_INT >= 23 && d != null && d.getMode() != null)
+                                    ? d.getMode().getModeId() : -1;
+                            float activeHz = d != null ? d.getRefreshRate() : -1f;
+                            int reqModeId = (Build.VERSION.SDK_INT >= 23 && lp != null) ? lp.preferredDisplayModeId : -1;
+                            float reqHz = lp != null ? lp.preferredRefreshRate : -1f;
+                            emitDiag(appContext, "display_check",
+                                    String.format(Locale.US,
+                                            "after=%dms act=%s activeMode=%d activeHz=%.1f reqMode=%d reqHz=%.1f",
+                                            delayMs, activity.getClass().getSimpleName(),
+                                            activeModeId, activeHz, reqModeId, reqHz));
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }, delayMs);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void scheduleVsyncProbe(final Activity activity) {
+        if (!vsyncProbing.compareAndSet(false, true)) return;
+        try {
+            final Handler h = new Handler(Looper.getMainLooper());
+            h.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        final Choreographer choreographer = Choreographer.getInstance();
+                        final long[] firstNs = new long[]{0L};
+                        final long[] lastNs = new long[]{0L};
+                        final int[] count = new int[]{0};
+                        final long[] minDelta = new long[]{Long.MAX_VALUE};
+                        final long[] maxDelta = new long[]{0L};
+                        final Choreographer.FrameCallback cb = new Choreographer.FrameCallback() {
+                            @Override
+                            public void doFrame(long frameTimeNanos) {
+                                if (firstNs[0] == 0L) {
+                                    firstNs[0] = frameTimeNanos;
+                                    lastNs[0] = frameTimeNanos;
+                                } else {
+                                    long dt = frameTimeNanos - lastNs[0];
+                                    lastNs[0] = frameTimeNanos;
+                                    if (dt > 0L) {
+                                        count[0]++;
+                                        if (dt < minDelta[0]) minDelta[0] = dt;
+                                        if (dt > maxDelta[0]) maxDelta[0] = dt;
+                                    }
+                                }
+                                long elapsed = frameTimeNanos - firstNs[0];
+                                if (elapsed >= 2_500_000_000L || count[0] >= 400) {
+                                    vsyncProbing.set(false);
+                                    if (count[0] >= 5 && elapsed > 0L) {
+                                        double avgHz = (count[0] * 1_000_000_000.0) / elapsed;
+                                        double minMs = minDelta[0] / 1_000_000.0;
+                                        double maxMs = maxDelta[0] / 1_000_000.0;
+                                        Display d = resolveDisplay(activity);
+                                        float curHz = d != null ? d.getRefreshRate() : -1f;
+                                        emitDiag(appContext, "vsync_probe",
+                                                String.format(Locale.US,
+                                                        "samples=%d avgHz=%.1f minMs=%.2f maxMs=%.2f displayHz=%.1f",
+                                                        count[0], avgHz, minMs, maxMs, curHz));
+                                    }
+                                    return;
+                                }
+                                choreographer.postFrameCallback(this);
+                            }
+                        };
+                        choreographer.postFrameCallback(cb);
+                    } catch (Throwable t) {
+                        vsyncProbing.set(false);
+                        emitDiag(appContext, "vsync_error", String.valueOf(t));
+                    }
+                }
+            }, 2000L);
+        } catch (Throwable ignored) {
+            vsyncProbing.set(false);
+        }
+    }
+
+    private void scheduleReadOnlyXmlAudit(final List<File> roots, final int targetFps) {
+        if (!xmlVerifyScheduled.compareAndSet(false, true)) return;
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    long[] sleeps = new long[]{6000L, 10000L};
+                    int elapsedSec = 0;
+                    for (long ms : sleeps) {
+                        Thread.sleep(ms);
+                        elapsedSec += (int) (ms / 1000L);
+                        File xml = findSettingsXml(roots);
+                        if (xml == null) {
+                            emitDiag(appContext, "xml_audit", "after=" + elapsedSec + "s state=missing");
+                        } else {
+                            String currentCap = readFramerateCapFromXml(xml);
+                            emitDiag(appContext, "xml_audit",
+                                    "after=" + elapsedSec + "s FramerateCap=" + currentCap + " expected=" + targetFps);
+                        }
+                    }
+                } catch (Throwable e) {
+                    emitDiag(appContext, "xml_audit_error", String.valueOf(e));
+                }
+            }
+        }, "FlowstrapXmlAudit");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static String readFramerateCapFromXml(File xml) {
+        try {
+            byte[] raw = readAll(xml);
+            String text = new String(raw, StandardCharsets.UTF_8);
+            Matcher m = FRAMERATE_TAG.matcher(text);
+            return m.find() ? m.group(1) : "absent";
+        } catch (Throwable t) {
+            return "err:" + t.getClass().getSimpleName();
+        }
+    }
+
+    private static String formatSupportedModes(Display.Mode current, Display.Mode[] modes) {
+        StringBuilder sb = new StringBuilder();
+        if (Build.VERSION.SDK_INT >= 23) {
+            if (current != null) {
+                sb.append("cur=").append(current.getModeId())
+                        .append("(").append(current.getPhysicalWidth()).append("x").append(current.getPhysicalHeight())
+                        .append("@").append(String.format(Locale.US, "%.1f", current.getRefreshRate())).append(")");
+            }
+            sb.append(" modes=[");
+            if (modes != null) {
+                int limit = Math.min(modes.length, 16);
+                for (int i = 0; i < limit; i++) {
+                    Display.Mode m = modes[i];
+                    if (m == null) continue;
+                    if (i > 0) sb.append(", ");
+                    sb.append(m.getModeId()).append(":")
+                            .append(m.getPhysicalWidth()).append("x").append(m.getPhysicalHeight())
+                            .append("@").append(String.format(Locale.US, "%.1f", m.getRefreshRate()));
+                }
+                if (modes.length > limit) sb.append(", ...+").append(modes.length - limit);
+            }
+            sb.append("]");
+        }
+        return sb.toString();
+    }
+
+    private static void emitDiag(Context ctx, String event, String detail) {
+        String safeDetail = detail == null ? "" : detail;
+        if (safeDetail.length() > 480) {
+            safeDetail = safeDetail.substring(0, 480);
+        }
+        Log.i(TAG, event + ": " + safeDetail);
+        if (ctx == null) return;
+        try {
+            Intent intent = new Intent(ACTION_FPS_DIAG);
+            intent.setComponent(new ComponentName(FLOWSTRAP_PKG, FLOWSTRAP_RECEIVER));
+            intent.putExtra("pkg", ctx.getPackageName());
+            intent.putExtra("event", event);
+            intent.putExtra("detail", safeDetail);
+            intent.putExtra("ts", System.currentTimeMillis());
+            ctx.sendBroadcast(intent);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -246,11 +498,11 @@ public final class FpsCapProvider extends ContentProvider {
             public void run() {
                 try {
                     File xml = findSettingsXml(roots);
-                    if (xml != null && patchXmlAtomically(xml, targetFps)) {
+                    if (xml != null && patchXmlAtomically(appContext, xml, targetFps)) {
                         xmlConfirmed.set(true);
                     }
                 } catch (Throwable e) {
-                    Log.w(TAG, "recheck error: " + e);
+                    emitDiag(appContext, "xml_recheck_error", String.valueOf(e));
                 } finally {
                     recheckRunning.set(false);
                 }
@@ -321,11 +573,11 @@ public final class FpsCapProvider extends ContentProvider {
         return null;
     }
 
-    private static void logDirectoryHint(File root) {
+    private static void logDirectoryHint(Context ctx, File root) {
         if (root == null) return;
         List<String> items = new ArrayList<String>();
         collectHints(root, root, 0, 3, items);
-        Log.i(TAG, SETTINGS_FILE + " not found yet; sample files under filesDir=" + items);
+        emitDiag(ctx, "xml_pending", SETTINGS_FILE + " not found yet; files=" + items);
     }
 
     private static void collectHints(File root, File dir, int depth, int maxDepth, List<String> out) {
@@ -344,7 +596,7 @@ public final class FpsCapProvider extends ContentProvider {
         }
     }
 
-    private static boolean patchXmlAtomically(File xml, int targetFps) {
+    private static boolean patchXmlAtomically(Context ctx, File xml, int targetFps) {
         if (xml == null || !xml.isFile() || xml.length() <= 0 || xml.length() > 4 * 1024 * 1024) {
             return false;
         }
@@ -362,19 +614,19 @@ public final class FpsCapProvider extends ContentProvider {
             } else {
                 Matcher ugs = USER_GAME_SETTINGS.matcher(text);
                 if (!ugs.find()) {
-                    Log.w(TAG, "UserGameSettings not found in " + xml.getAbsolutePath());
+                    emitDiag(ctx, "xml_error", "UserGameSettings not found");
                     return false;
                 }
                 int propsIdx = text.indexOf("<Properties>", ugs.end());
                 if (propsIdx < 0) {
-                    Log.w(TAG, "<Properties> not found in " + xml.getAbsolutePath());
+                    emitDiag(ctx, "xml_error", "<Properties> not found");
                     return false;
                 }
                 int insertAt = propsIdx + "<Properties>".length();
                 updated = text.substring(0, insertAt) + "\n\t\t\t" + replacementTag + text.substring(insertAt);
             }
             if (updated.equals(text)) {
-                Log.i(TAG, "already set: " + xml.getAbsolutePath() + " FramerateCap=" + oldVal);
+                emitDiag(ctx, "xml_already", "FramerateCap=" + oldVal);
                 return true;
             }
 
@@ -397,10 +649,10 @@ public final class FpsCapProvider extends ContentProvider {
                 }
                 tmp.delete();
             }
-            Log.i(TAG, "patched " + xml.getAbsolutePath() + " FramerateCap: " + oldVal + " -> " + targetFps);
+            emitDiag(ctx, "xml_patched", "FramerateCap=" + oldVal + "->" + targetFps);
             return true;
         } catch (Throwable t) {
-            Log.w(TAG, "patchXmlAtomically failed: " + t);
+            emitDiag(ctx, "xml_error", "patch=" + t);
             if (tmp.exists()) tmp.delete();
             return false;
         }

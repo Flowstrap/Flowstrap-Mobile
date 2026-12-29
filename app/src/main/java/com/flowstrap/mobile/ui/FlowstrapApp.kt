@@ -51,6 +51,8 @@ import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Home
@@ -77,6 +79,9 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -89,6 +94,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -110,6 +116,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.material3.LinearProgressIndicator
 import com.flowstrap.mobile.domain.model.DarkModePreference
+import com.flowstrap.mobile.domain.model.FpsDiagnosticState
 import com.flowstrap.mobile.domain.model.InstalledAppInfo
 import com.flowstrap.mobile.domain.model.LaunchLogEntry
 import com.flowstrap.mobile.domain.model.MainDestination
@@ -419,6 +426,11 @@ private fun AdaptiveMainShell(
                 )
                 ActiveSheet.LAUNCH_LOG -> LaunchLogSheetContent(
                     logs = state.launchLogs,
+                    diagnosticState = state.fpsDiagnosticState,
+                    initialTab = state.logSheetInitialTab,
+                    onCaptureDiagnostic = { viewModel.captureFpsDiagnosticNow() },
+                    onClearDiagnostic = { viewModel.clearFpsDiagnostics() },
+                    onExportDiagnostic = { uri -> viewModel.exportFpsDiagnosticReport(uri) },
                     onDismiss = { viewModel.dismissSheet() }
                 )
                 ActiveSheet.JSON_EDITOR -> JsonEditorSheetContent(
@@ -899,8 +911,24 @@ private fun HelperSetupSheetContent(
 @Composable
 private fun LaunchLogSheetContent(
     logs: List<LaunchLogEntry>,
+    diagnosticState: FpsDiagnosticState,
+    initialTab: Int,
+    onCaptureDiagnostic: () -> Unit,
+    onClearDiagnostic: () -> Unit,
+    onExportDiagnostic: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+    var copiedReport by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    val exportText = rememberTextExportPicker(
+        fileNameProvider = {
+            val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+            "Flowstrap-fps-diag-$stamp.txt"
+        },
+        onSelection = onExportDiagnostic
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -916,12 +944,16 @@ private fun LaunchLogSheetContent(
         ) {
             Column {
                 Text(
-                    text = "启动与同步日志",
+                    text = if (selectedTab == 0) "启动与同步日志" else "帧率诊断日志",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "共 ${logs.size} 条实时运行记录",
+                    text = if (selectedTab == 0) {
+                        "共 ${logs.size} 条运行记录"
+                    } else {
+                        "注入事件 ${diagnosticState.hookEventCount} 条，刷新变化 ${diagnosticState.displayChangeCount} 条，系统快照 ${diagnosticState.snapshotCount} 次"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -931,65 +963,180 @@ private fun LaunchLogSheetContent(
             }
         }
 
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 180.dp, max = 380.dp)
-        ) {
-            if (logs.isEmpty()) {
+        val tabs = listOf("运行日志", "帧率诊断")
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            tabs.forEachIndexed { index, label ->
+                SegmentedButton(
+                    selected = selectedTab == index,
+                    onClick = { selectedTab = index },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
+                    label = { Text(label) }
+                )
+            }
+        }
+
+        if (selectedTab == 0) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 180.dp, max = 380.dp)
+            ) {
+                if (logs.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "暂无启动日志",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(logs) { entry ->
+                            val levelColor = when (entry.level.uppercase()) {
+                                "OK" -> MaterialTheme.colorScheme.primary
+                                "WARN" -> MaterialTheme.colorScheme.tertiary
+                                "ERROR" -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.secondary
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Text(
+                                    text = entry.timestamp,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "[${entry.level}]",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    color = levelColor
+                                )
+                                Text(
+                                    text = entry.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = onCaptureDiagnostic,
+                    enabled = !diagnosticState.capturing,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (diagnosticState.capturing) "采样中" else "立即采样")
+                }
+                FilledTonalButton(
+                    onClick = {
+                        if (diagnosticState.reportText.isNotBlank()) {
+                            clipboard.setText(AnnotatedString(diagnosticState.reportText))
+                            copiedReport = true
+                        }
+                    },
+                    enabled = diagnosticState.reportText.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ContentCopy,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (copiedReport) "已复制" else "复制报告")
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = exportText,
+                    enabled = diagnosticState.reportText.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("导出 .txt")
+                }
+                OutlinedButton(
+                    onClick = {
+                        copiedReport = false
+                        onClearDiagnostic()
+                    },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("清空")
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 180.dp, max = 340.dp)
+            ) {
+                val previewText = diagnosticState.reportText.ifBlank {
+                    "暂无诊断数据。请先在引擎页点击「监测并启动」进入游戏游玩约 10 秒后切回，或点上方「立即采样」。"
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(180.dp),
-                    contentAlignment = Alignment.Center
+                        .verticalScroll(rememberScrollState())
+                        .padding(14.dp)
                 ) {
                     Text(
-                        text = "暂无启动日志",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = previewText,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            lineHeight = 18.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(logs) { entry ->
-                        val levelColor = when (entry.level.uppercase()) {
-                            "OK" -> MaterialTheme.colorScheme.primary
-                            "WARN" -> MaterialTheme.colorScheme.tertiary
-                            "ERROR" -> MaterialTheme.colorScheme.error
-                            else -> MaterialTheme.colorScheme.secondary
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Text(
-                                text = entry.timestamp,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "[${entry.level}]",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                color = levelColor
-                            )
-                            Text(
-                                text = entry.message,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
                 }
             }
         }

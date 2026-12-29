@@ -6,6 +6,7 @@ import com.flowstrap.mobile.domain.model.CatalogMod
 import com.flowstrap.mobile.domain.model.CursorStyle
 import com.flowstrap.mobile.domain.model.EngineConfig
 import com.flowstrap.mobile.domain.model.FlagProfile
+import com.flowstrap.mobile.domain.model.FpsDiagnosticState
 import com.flowstrap.mobile.domain.model.FriendMonitorConfig
 import com.flowstrap.mobile.domain.model.FriendMonitorState
 import com.flowstrap.mobile.domain.model.GameFontConfig
@@ -193,6 +194,16 @@ interface FriendMonitorBridge {
     suspend fun declineRequest(userId: Long): OpResult
 }
 
+interface FpsDiagnosticsBridge {
+    val state: StateFlow<FpsDiagnosticState>
+
+    suspend fun startMonitoring(): OpResult
+    suspend fun stopMonitoring(): OpResult
+    suspend fun captureNow(): OpResult
+    suspend fun clear(): OpResult
+    fun refreshReport()
+}
+
 /**
  * Single aggregated contract injected into [com.flowstrap.mobile.ui.FlowstrapViewModel].
  * To wire real Android / Shizuku / Root / Rust JNI logic, implement this interface and swap it
@@ -200,6 +211,7 @@ interface FriendMonitorBridge {
  */
 interface FlowstrapMobileBridge {
     val documents: DocumentBridge? get() = null
+    val diagnostics: FpsDiagnosticsBridge? get() = null
     val robloxTarget: RobloxTargetBridge
     val helper: HelperBridge
     val flags: FlagRepository
@@ -216,4 +228,5 @@ interface FlowstrapMobileBridge {
 interface DocumentBridge {
     suspend fun readJson(document: String): String
     suspend fun writeJson(document: String, json: String): OpResult
+    suspend fun writeText(document: String, text: String): OpResult = writeJson(document, text)
 }

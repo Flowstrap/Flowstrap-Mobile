@@ -21,9 +21,9 @@ internal class Documents(private val context: Context) : DocumentBridge {
         open(document).use { it.copyLimited(bytes, BACKUP_LIMIT.toLong()) }
         bytes.toByteArray().decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF")
     }
-    override suspend fun writeJson(document: String, json: String) = operation {
+    private suspend fun writeUtf8Verified(document: String, content: String, successMessage: String) = operation {
         val target = uri(document)
-        val bytes = json.toByteArray(Charsets.UTF_8)
+        val bytes = content.toByteArray(Charsets.UTF_8)
         var lastError: Exception? = null
         // Some Android 15 Downloads providers reject the optional truncate mode ("wt")
         // even though the URI came from ACTION_CREATE_DOCUMENT. Start with the portable
@@ -48,8 +48,14 @@ internal class Documents(private val context: Context) : DocumentBridge {
             ByteArrayOutputStream().also { input.copyLimited(it, BACKUP_LIMIT.toLong()) }.toByteArray()
         } ?: error("无法验证导出的文件")
         check(readBack.contentEquals(bytes)) { "文件提供方未完整保存导出内容" }
-        "JSON 已导出到所选位置"
+        successMessage
     }
+
+    override suspend fun writeJson(document: String, json: String) =
+        writeUtf8Verified(document, json, "JSON 已导出到所选位置")
+
+    override suspend fun writeText(document: String, text: String) =
+        writeUtf8Verified(document, text, "诊断报告已导出到所选位置")
 
     fun writeStream(document: String, writer: (OutputStream) -> Unit) {
         val target = uri(document)

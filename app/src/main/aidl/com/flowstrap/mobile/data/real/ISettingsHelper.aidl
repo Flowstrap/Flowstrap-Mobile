@@ -9,4 +9,5 @@ interface ISettingsHelper {
     String boostDisplayRefreshRate(String target, int targetHz) = 5;
     String readRecentPlaces(String target, int userId) = 6;
     String captureScreenshot(String fileName) = 7;
+    String collectFpsDiagnostics(String target) = 8;
 }
