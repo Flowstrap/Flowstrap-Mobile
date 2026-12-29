@@ -563,22 +563,31 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
             echo 'vivo:fg:$targetHz'
             exit 0
         fi
-        cur=`settings get secure miui_refresh_rate 2>/dev/null || true`
-        if [ "${'$'}cur" = '$targetHz' ]; then
+        cur_miui=`settings get secure miui_refresh_rate 2>/dev/null || true`
+        cur_peak=`settings get system peak_refresh_rate 2>/dev/null || true`
+        cur_user=`settings get secure user_refresh_rate 2>/dev/null || true`
+        active_hz=`dumpsys display 2>/dev/null | grep 'mOverrideDisplayInfo=' | head -n 1 | sed 's/.*renderFrameRate //; s/[., ].*//' || true`
+        if [ -z "${'$'}active_hz" ]; then
             active_hz=`dumpsys display 2>/dev/null | grep 'DisplayDeviceInfo{' | head -n 1 | sed 's/.*renderFrameRate //; s/[., ].*//' || true`
-            case "${'$'}active_hz" in
-                ''|*[!0-9]*)
+        fi
+        case "${'$'}active_hz" in
+            ''|*[!0-9]*)
+                if [ "${'$'}cur_miui" = '$targetHz' ] && [ "${'$'}cur_peak" = '$targetHz' ]; then
                     echo 'ok:$targetHz'
                     exit 0
-                    ;;
-                *)
-                    if [ "${'$'}active_hz" -ge $minActiveHz ]; then
-                        echo 'ok:$targetHz'
-                        exit 0
-                    fi
-                    ;;
-            esac
-        fi
+                fi
+                ;;
+            *)
+                if [ "${'$'}active_hz" -ge $minActiveHz ] && [ "${'$'}cur_miui" = '$targetHz' ]; then
+                    echo 'ok:$targetHz'
+                    exit 0
+                fi
+                ;;
+        esac
+        cmd game mode performance "${'$'}active_pkg" 2>/dev/null || true
+        cmd game set --fps $targetHz "${'$'}active_pkg" 2>/dev/null || true
+        settings put system peak_refresh_rate $targetHz 2>/dev/null || true
+        settings put secure user_refresh_rate $targetHz 2>/dev/null || true
         if settings put secure miui_refresh_rate $targetHz 2>/dev/null; then
             echo 'miui:$targetHz'
         else

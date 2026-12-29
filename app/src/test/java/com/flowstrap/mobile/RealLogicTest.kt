@@ -1339,6 +1339,10 @@ class RealLogicTest {
         val boostScript = com.flowstrap.mobile.data.real.buildBoostDisplayRefreshRateScript(RobloxTarget.GLOBAL.packageName, 144)
         assertTrue(boostScript.contains("ro.vivo.os.version"))
         assertTrue(boostScript.contains("vivo:fg:144"))
+        assertTrue(boostScript.contains("mOverrideDisplayInfo="))
+        assertTrue(boostScript.contains("com.roblox.client.flowstrap"))
+        assertTrue(boostScript.contains("cmd game set --fps 144"))
+        assertTrue(boostScript.contains("settings put system peak_refresh_rate 144"))
         assertThrows(IllegalArgumentException::class.java) {
             com.flowstrap.mobile.data.real.buildCollectFpsDiagnosticsScript("com.evil.pkg")
         }
