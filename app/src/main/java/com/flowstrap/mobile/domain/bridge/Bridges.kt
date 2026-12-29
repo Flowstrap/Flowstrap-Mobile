@@ -24,6 +24,7 @@ import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.RecentExperience
 import com.flowstrap.mobile.domain.model.RepackUninstallMode
 import com.flowstrap.mobile.domain.model.RobloxTarget
+import com.flowstrap.mobile.domain.model.RobloxUpdateState
 import com.flowstrap.mobile.domain.model.SoundPreset
 import com.flowstrap.mobile.domain.model.ThemeConfig
 import kotlinx.coroutines.flow.StateFlow
@@ -140,6 +141,12 @@ interface ThemePreferencesStore {
 /**
  * Checks and downloads Flowstrap Mobile launcher releases across Daily / Alpha / Stable channels.
  */
+interface RobloxUpdateBridge {
+    val state: StateFlow<RobloxUpdateState>
+    suspend fun check(target: RobloxTarget): RobloxUpdateState
+    suspend fun downloadAndInstall(): OpResult
+}
+
 interface AppUpdateBridge {
     val updateState: StateFlow<AppUpdateState>
 
@@ -222,6 +229,7 @@ interface FlowstrapMobileBridge {
     val friendMonitor: FriendMonitorBridge
     val theme: ThemePreferencesStore
     val updates: AppUpdateBridge
+    val robloxUpdates: RobloxUpdateBridge
     val backup: ConfigBackupBridge
     val demoControls: DemoSimulationControls? get() = null
 }

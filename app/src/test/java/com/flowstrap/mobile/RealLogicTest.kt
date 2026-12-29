@@ -307,6 +307,11 @@ class RealLogicTest {
         assertFalse(GitHub.candidates(otherRepoRelease).any { it.contains("dl.flowstrap.app") })
         assertEquals("Flowstrap CDN", GitHub.routeLabel(GitHub.flowstrapProxyUrl(releaseUrl)))
 
+        val crdApkUrl = "https://github.com/Yatmt/CRD-APK/releases/download/2.750.2046/roblox.apk"
+        assertEquals(GitHub.flowstrapProxyUrl(crdApkUrl), GitHub.candidates(crdApkUrl).first())
+        val crdApiUrl = "https://api.github.com/repos/Yatmt/CRD-APK/releases?per_page=10"
+        assertEquals(GitHub.flowstrapProxyUrl(crdApiUrl), GitHub.candidates(crdApiUrl).first())
+
         val chunks = GitHub.computeChunkRanges(13_554_784L, 4)
         assertEquals(4, chunks.size)
         assertEquals(0L, chunks.first().first)
@@ -1721,6 +1726,58 @@ class RealLogicTest {
             newAppLabel = null
         )
         assertEquals(newPkg, com.flowstrap.mobile.data.real.AxmlManifestPatcher.readManifestPackageName(rewrittenSplit))
+    }
+
+    @Test
+    fun robloxReleaseFeedParsesCrdApkAndComparesVersions() {
+        val sampleDigest = "775287338711fb081e0234c133a0f2eb87c6496e4d4e6005b7e53787ca5f3609"
+        val olderDigest = "7a3112c261b60fe425f35dc7825c6404e9d5ed520c2c1333407ae4e559497419"
+        val json = buildJsonArray {
+            add(buildJsonObject {
+                put("tag_name", "2.739.691")
+                put("draft", false)
+                put("prerelease", false)
+                put("body", "- Version Code: `3120`")
+                put("assets", buildJsonArray {
+                    add(buildJsonObject {
+                        put("name", "roblox.apk")
+                        put("size", 141235306L)
+                        put("digest", "sha256:$olderDigest")
+                        put("browser_download_url", "https://github.com/Yatmt/CRD-APK/releases/download/2.739.691/roblox.apk")
+                    })
+                })
+            })
+            add(buildJsonObject {
+                put("tag_name", "2.750.2046")
+                put("draft", false)
+                put("prerelease", false)
+                put("body", "- Version Code: `25104`")
+                put("assets", buildJsonArray {
+                    add(buildJsonObject {
+                        put("name", "roblox.zapk")
+                        put("size", 154656406L)
+                        put("digest", "sha256:${"b".repeat(64)}")
+                        put("browser_download_url", "https://github.com/Yatmt/CRD-APK/releases/download/2.750.2046/roblox.zapk")
+                    })
+                    add(buildJsonObject {
+                        put("name", "roblox.apk")
+                        put("size", 154790623L)
+                        put("digest", "sha256:$sampleDigest")
+                        put("browser_download_url", "https://github.com/Yatmt/CRD-APK/releases/download/2.750.2046/roblox.apk")
+                    })
+                })
+            })
+        }
+        val latest = com.flowstrap.mobile.data.real.RobloxReleaseFeed.parseLatest(json)
+        assertNotNull(latest)
+        assertEquals("2.750.2046", latest!!.version)
+        assertEquals("roblox.apk", latest.apkName)
+        assertEquals(sampleDigest, latest.sha256)
+        assertEquals(154790623L, latest.sizeBytes)
+        assertEquals(25104L, latest.versionCode)
+        assertTrue(com.flowstrap.mobile.data.real.RobloxReleaseFeed.compareVersions("2.750.2046", "2.739.691") > 0)
+        assertTrue(com.flowstrap.mobile.data.real.RobloxReleaseFeed.compareVersions("2.750.2046", "2.750.2046") == 0)
+        assertTrue(com.flowstrap.mobile.data.real.RobloxReleaseFeed.compareVersions("2.750.100", "2.750.2046") < 0)
     }
 }
 

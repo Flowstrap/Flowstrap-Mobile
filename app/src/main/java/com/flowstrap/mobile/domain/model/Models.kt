@@ -421,6 +421,19 @@ enum class AppUpdateChannel(
     )
 }
 
+data class RobloxUpdateState(
+    val target: RobloxTarget = RobloxTarget.GLOBAL,
+    val installedVersion: String? = null,
+    val latestVersion: String? = null,
+    val hasUpdate: Boolean = false,
+    val checking: Boolean = false,
+    val downloading: Boolean = false,
+    val downloadProgress: Float = 0f,
+    val downloadStatus: String? = null,
+    val status: String = "尚未检查 Roblox 版本",
+    val failure: String? = null
+)
+
 data class AppUpdateState(
     val channel: AppUpdateChannel = AppUpdateChannel.DAILY,
     val currentVersion: String = "2026.12.22 #79",

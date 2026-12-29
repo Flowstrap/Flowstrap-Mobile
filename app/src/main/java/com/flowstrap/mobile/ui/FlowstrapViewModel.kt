@@ -11,6 +11,7 @@ import com.flowstrap.mobile.di.AppContainer
 import com.flowstrap.mobile.domain.bridge.FlowstrapMobileBridge
 import com.flowstrap.mobile.domain.model.AppUpdateChannel
 import com.flowstrap.mobile.domain.model.AppUpdateState
+import com.flowstrap.mobile.domain.model.RobloxUpdateState
 import com.flowstrap.mobile.domain.model.CatalogMod
 import com.flowstrap.mobile.domain.model.ContrastPreference
 import com.flowstrap.mobile.domain.model.CursorStyle
@@ -104,6 +105,7 @@ data class FlowstrapUiState(
     val currentTimeSeed: TimeSeedColor = TimePalette.chooseColor(TimePalette.currentPeriod()),
     val localClock: String = TimePalette.formatLocalClock(),
     val updateState: AppUpdateState = AppUpdateState(),
+    val robloxUpdateState: RobloxUpdateState = RobloxUpdateState(),
     val activeSheet: ActiveSheet = ActiveSheet.NONE,
     val jsonEditorDraft: String = "",
     val isLaunching: Boolean = false,
@@ -175,6 +177,7 @@ class FlowstrapViewModel(
             fpsDiagnosticState = bridge.diagnostics?.state?.value ?: FpsDiagnosticState(),
             themeConfig = bridge.theme.themeConfig.value,
             updateState = bridge.updates.updateState.value,
+            robloxUpdateState = bridge.robloxUpdates.state.value,
             hasDemoControls = bridge.demoControls != null
         )
     )
@@ -315,6 +318,11 @@ class FlowstrapViewModel(
         viewModelScope.launch {
             bridge.updates.updateState.collect { upd ->
                 _uiState.update { it.copy(updateState = upd) }
+            }
+        }
+        viewModelScope.launch {
+            bridge.robloxUpdates.state.collect { upd ->
+                _uiState.update { it.copy(robloxUpdateState = upd) }
             }
         }
         bridge.diagnostics?.let { diag ->
@@ -962,6 +970,18 @@ class FlowstrapViewModel(
         val hex = _uiState.value.currentTimeSeed.hex
         setFixedSeedHex(hex)
         postSnackbar("已将「${_uiState.value.currentTimeSeed.name}」设为固定主色")
+    }
+
+    fun checkRobloxUpdates(target: RobloxTarget = _uiState.value.selectedTarget) {
+        viewModelScope.launch {
+            val result = bridge.robloxUpdates.check(target)
+            _uiState.update { it.copy(robloxUpdateState = result) }
+            postSnackbar(result.failure ?: result.status)
+        }
+    }
+
+    fun downloadRobloxUpdate() {
+        task { postSnackbar(bridge.robloxUpdates.downloadAndInstall().message) }
     }
 
     // --- Updates & Backup ---

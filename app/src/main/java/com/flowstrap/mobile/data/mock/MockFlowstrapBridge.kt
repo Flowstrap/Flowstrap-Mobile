@@ -10,6 +10,7 @@ import com.flowstrap.mobile.domain.bridge.HelperBridge
 import com.flowstrap.mobile.domain.bridge.ModRepository
 import com.flowstrap.mobile.domain.bridge.OverlayBridge
 import com.flowstrap.mobile.domain.bridge.RobloxTargetBridge
+import com.flowstrap.mobile.domain.bridge.RobloxUpdateBridge
 import com.flowstrap.mobile.domain.bridge.ThemePreferencesStore
 import com.flowstrap.mobile.domain.model.AppUpdateChannel
 import com.flowstrap.mobile.domain.model.AppUpdateState
@@ -39,6 +40,7 @@ import com.flowstrap.mobile.domain.model.RecentExperience
 import com.flowstrap.mobile.domain.model.RepackUninstallMode
 import com.flowstrap.mobile.domain.model.RobloxFriendRequest
 import com.flowstrap.mobile.domain.model.RobloxTarget
+import com.flowstrap.mobile.domain.model.RobloxUpdateState
 import com.flowstrap.mobile.domain.model.SoundPreset
 import com.flowstrap.mobile.domain.model.ThemeConfig
 import kotlinx.coroutines.delay
@@ -676,6 +678,13 @@ class MockFlowstrapBridge(
         override suspend fun setOnboardingCompleted(completed: Boolean) {
             _onboardingCompleted.value = completed
         }
+    }
+
+    override val robloxUpdates: RobloxUpdateBridge = object : RobloxUpdateBridge {
+        private val flow = MutableStateFlow(RobloxUpdateState())
+        override val state: StateFlow<RobloxUpdateState> = flow.asStateFlow()
+        override suspend fun check(target: RobloxTarget) = flow.value.copy(target=target, installedVersion="2.740.931", latestVersion="2.750.2046", hasUpdate=true, status="发现 Roblox 新版本").also { flow.value=it }
+        override suspend fun downloadAndInstall() = OpResult(false, "测试模式不会安装 Roblox")
     }
 
     override val updates: AppUpdateBridge = object : AppUpdateBridge {

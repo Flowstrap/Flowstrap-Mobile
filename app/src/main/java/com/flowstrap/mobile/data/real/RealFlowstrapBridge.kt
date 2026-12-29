@@ -24,6 +24,7 @@ class RealFlowstrapBridge(context: Context) : FlowstrapMobileBridge {
     override val overlay: OverlayBridge = overlayImpl
     override val friendMonitor: FriendMonitorBridge = AndroidFriendMonitor(app, prefs, privileges, overlayImpl, journal, scope)
     override val updates: AppUpdateBridge = AndroidUpdates(app, prefs, scope)
+    override val robloxUpdates: RobloxUpdateBridge = AndroidRobloxUpdates(app, targetsImpl, scope)
     override val theme: ThemePreferencesStore = prefs
     override val backup: ConfigBackupBridge = prefs
     override val documents: DocumentBridge = files

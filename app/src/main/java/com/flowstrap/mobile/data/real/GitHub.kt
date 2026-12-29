@@ -73,7 +73,8 @@ internal object GitHub {
                 path.startsWith("/Flowstrap/Flowstrap/releases/download/") ||
                     path.startsWith("/Flowstrap/Flowstrap-Mobile/releases/download/") ||
                     path.startsWith("/Flowstrap/Flowstrap/archive/") ||
-                    path.startsWith("/Flowstrap/Flowstrap-Mobile/archive/")
+                    path.startsWith("/Flowstrap/Flowstrap-Mobile/archive/") ||
+                    path.startsWith("/Yatmt/CRD-APK/releases/download/")
             "raw.githubusercontent.com" ->
                 path.startsWith("/Flowstrap/Flowstrap/") ||
                     path.startsWith("/Flowstrap/Flowstrap-Mobile/") ||
@@ -83,6 +84,7 @@ internal object GitHub {
                     path.startsWith("/repos/Flowstrap/Flowstrap/actions/") ||
                     path.startsWith("/repos/Flowstrap/Flowstrap-Mobile/releases") ||
                     path.startsWith("/repos/Flowstrap/Flowstrap-Mobile/actions/") ||
+                    path.startsWith("/repos/Yatmt/CRD-APK/releases") ||
                     path.startsWith("/repos/klikos-modloader/marketplace/git/trees/") ||
                     path.startsWith("/repos/klikos-modloader/marketplace/contents/")
             else -> false

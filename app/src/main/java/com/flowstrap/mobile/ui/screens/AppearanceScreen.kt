@@ -806,7 +806,140 @@ internal fun UpdatesSection(
                         }
                     }
                 }
+
+                RobloxUpdateCard(state = state, viewModel = viewModel)
             }
+}
+
+@Composable
+private fun RobloxUpdateCard(
+    state: FlowstrapUiState,
+    viewModel: FlowstrapViewModel
+) {
+    val upd = state.robloxUpdateState
+    val isVng = state.selectedTarget.sourceTarget == com.flowstrap.mobile.domain.model.RobloxTarget.VNG
+    val installedText = upd.installedVersion ?: state.installedApps
+        .firstOrNull { it.target == com.flowstrap.mobile.domain.model.RobloxTarget.GLOBAL }
+        ?.takeIf { it.installed }
+        ?.versionName
+        ?: "未安装"
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ExpressiveSectionHeader(title = "Roblox 客户端更新")
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "国际版 Roblox",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = if (upd.latestVersion != null) {
+                                "当前 $installedText，最新 ${upd.latestVersion}"
+                            } else {
+                                "当前 $installedText"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (upd.hasUpdate && upd.latestVersion != null) {
+                        StatusPill(
+                            text = "新版本 ${upd.latestVersion}",
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            dotColor = MaterialTheme.colorScheme.tertiary
+                        )
+                    } else if (upd.latestVersion != null && !upd.hasUpdate) {
+                        StatusPill(
+                            text = "已最新",
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+
+                Text(
+                    text = if (isVng) {
+                        "当前更新源（Yatmt/CRD-APK）仅提供国际版 Roblox，切换回国际版可检查更新。"
+                    } else {
+                        upd.status
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (upd.failure != null) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+
+                if (upd.downloading) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        LinearProgressIndicator(
+                            progress = { upd.downloadProgress.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = upd.downloadStatus?.let {
+                                "正在下载 ${(upd.downloadProgress * 100).toInt()}%，$it"
+                            } ?: "正在下载 Roblox ${(upd.downloadProgress * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                } else if (upd.checking) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { viewModel.checkRobloxUpdates() },
+                        enabled = !upd.checking && !upd.downloading && !isVng,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("检查更新")
+                    }
+                    Button(
+                        onClick = { viewModel.downloadRobloxUpdate() },
+                        enabled = upd.hasUpdate && upd.latestVersion != null && !upd.downloading && !isVng,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (installedText == "未安装") "下载安装" else "下载更新")
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
