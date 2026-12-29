@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bannerPalette, detectChannelFromVersion, renderBannerSvg } from './release-banner.mjs';
-import { isPrereleaseVersion, publishRelease, withUpdateBanner } from './publish-release-banner.mjs';
+import { attachBannerToRelease, isPrereleaseVersion, publishRelease, withUpdateBanner } from './publish-release-banner.mjs';
 
 const { Hct } = await import(new URL('hct/hct.js', import.meta.resolve('@material/material-color-utilities')));
 
@@ -98,4 +98,43 @@ test('publishRelease verifies draft, uploads APK + banners, and publishes stable
   assert.ok(editCall.args.includes('--draft=false'));
   assert.match(editCall.input, /flowstrap-update-dark\.png/);
   assert.match(editCall.input, /## 0\.1\.4/);
+});
+
+test('attachBannerToRelease uploads only banner assets and updates notes on published release', () => {
+  const calls = [];
+  let uploaded = false;
+  const bannerNames = [
+    'flowstrap-update-light.png',
+    'flowstrap-update-dark.png',
+    'flowstrap-update-light.svg',
+    'flowstrap-update-dark.svg',
+  ];
+  const mockGh = (args, input) => {
+    calls.push({ args, input });
+    if (args[0] === 'view') {
+      return JSON.stringify({
+        tagName: 'v0.1.4',
+        isDraft: false,
+        body: '## 0.1.4\n\n- OriginOS 144Hz',
+        assets: [
+          { name: 'flowstrap-universal-v0.1.4.apk', state: 'uploaded', size: 12345 },
+          ...(uploaded ? bannerNames.map(name => ({ name, state: 'uploaded', size: 2048 })) : []),
+        ],
+      });
+    }
+    if (args[0] === 'upload') {
+      uploaded = true;
+      return '';
+    }
+    return '';
+  };
+
+  attachBannerToRelease({ TAG: 'v0.1.4', GITHUB_REPOSITORY: 'Flowstrap/Flowstrap-Mobile' }, mockGh);
+  const uploadCall = calls.find(c => c.args[0] === 'upload');
+  assert.ok(uploadCall);
+  assert.ok(!uploadCall.args.some(a => a.endsWith('.apk')));
+  const editCall = calls.find(c => c.args[0] === 'edit');
+  assert.ok(editCall);
+  assert.match(editCall.input, /flowstrap-update-dark\.png/);
+  assert.match(editCall.input, /OriginOS 144Hz/);
 });

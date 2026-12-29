@@ -102,6 +102,26 @@ export function createReleaseWithBanner({ TAG: tag, VERSION: version, GITHUB_REP
   gh(['edit', tag, '--title', `Flowstrap Mobile ${tag}`, '--notes-file', '-'], notes);
 }
 
+// Attaches light/dark channel banners to an already-published release without touching existing APK assets.
+export function attachBannerToRelease({ TAG: tag, GITHUB_REPOSITORY: repo }, gh) {
+  validateTarget(repo, tag);
+  const bannerFiles = ['light.png', 'dark.png', 'light.svg', 'dark.svg'].map(suffix =>
+    resolve('release-art', `flowstrap-update-${suffix}`)
+  );
+  const before = JSON.parse(gh(['view', tag, '--json', 'tagName,isDraft,body,assets']));
+  if (before.tagName !== tag) throw new Error(`Release tag mismatch for ${tag}`);
+  gh(['upload', tag, ...bannerFiles, '--clobber']);
+  const after = JSON.parse(gh(['view', tag, '--json', 'tagName,body,assets']));
+  for (const file of bannerFiles) {
+    const name = basename(file);
+    if (!after.assets.some(a => a.name === name && a.state === 'uploaded' && a.size > 0)) {
+      throw new Error(`Missing or incomplete release asset: ${name}`);
+    }
+  }
+  const notes = withUpdateBanner(after.body ?? '', repo, tag);
+  gh(['edit', tag, '--title', `Flowstrap Mobile ${tag}`, '--notes-file', '-'], notes);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const modeIdx = process.argv.indexOf('--mode');
   const mode = modeIdx >= 0 ? process.argv[modeIdx + 1] : 'draft';
@@ -112,6 +132,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     });
   if (mode === 'create') {
     createReleaseWithBanner(process.env, runner);
+  } else if (mode === 'attach') {
+    attachBannerToRelease(process.env, runner);
   } else {
     publishRelease(process.env, runner);
   }

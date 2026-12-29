@@ -1,0 +1,72 @@
+name: Attach Release Update Banner
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach banners to (leave empty for latest release)"
+        required: false
+        type: string
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/backfill-release-banner.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: attach-release-banner
+  cancel-in-progress: false
+
+jobs:
+  attach-banner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve target release tag
+        id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ -n "${INPUT_TAG}" ]; then
+            TAG="${INPUT_TAG}"
+          else
+            TAG=$(gh release list --repo "${GITHUB_REPOSITORY}" --limit 1 --json tagName --jq '.[0].tagName')
+          fi
+          if [ -z "${TAG}" ]; then
+            echo "No release tag found" >&2
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/release-banner/package-lock.json
+
+      - name: Install banner dependencies and CJK fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-inter
+          npm ci --prefix tools/release-banner
+          npm test --prefix tools/release-banner
+
+      - name: Render light and dark update banners
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: node tools/release-banner/generate-release-banner.mjs --changelog --to "${VERSION}" --pack release-art
+
+      - name: Attach banners to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: node tools/release-banner/publish-release-banner.mjs --mode attach
