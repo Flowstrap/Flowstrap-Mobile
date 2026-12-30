@@ -1,0 +1,695 @@
+{
+  "module": "domain",
+  "label": "领域模型与文案枚举 (domain)",
+  "locale": "zh-CN",
+  "fileCount": 3,
+  "entryCount": 112,
+  "files": {
+    "domain/bridge/Bridges.kt": [
+      {
+        "line": 69,
+        "zh-CN": "当前环境不支持",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 110,
+        "zh-CN": "社区目录不可用",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 112,
+        "zh-CN": "无法导入字体",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 122,
+        "zh-CN": "当前环境不支持",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 123,
+        "zh-CN": "没有待安装的重打包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 124,
+        "zh-CN": "不支持导出安装包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 125,
+        "zh-CN": "没有可清理的备份",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 126,
+        "zh-CN": "当前环境不支持",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 127,
+        "zh-CN": "当前环境不支持",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 189,
+        "zh-CN": "当前环境不支持",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "domain/ClientSettings.kt": [
+      {
+        "line": 120,
+        "zh-CN": "无效的 Flag：${key.take(64)}",
+        "en": "",
+        "placeholders": [
+          "${key.take(64)}"
+        ]
+      },
+      {
+        "line": 122,
+        "zh-CN": "$key 需要 True 或 False",
+        "en": "",
+        "placeholders": [
+          "$key"
+        ]
+      },
+      {
+        "line": 125,
+        "zh-CN": "$key 需要整数",
+        "en": "",
+        "placeholders": [
+          "$key"
+        ]
+      },
+      {
+        "line": 129,
+        "zh-CN": "Allowlist 允许项",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 130,
+        "zh-CN": "已移出 Roblox 允许列表，单独添加无效，请改用 Root 或重打包解锁",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 131,
+        "zh-CN": "不在允许列表中，客户端可能忽略",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 154,
+        "zh-CN": "Flags 超过 256 KiB",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 156,
+        "zh-CN": "需要合法的 JSON 对象",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 157,
+        "zh-CN": "最多允许 2048 项",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 159,
+        "zh-CN": "$key 必须是字符串、数字或布尔值",
+        "en": "",
+        "placeholders": [
+          "$key"
+        ]
+      },
+      {
+        "line": 293,
+        "zh-CN": "帧率必须在 0–360 之间，或设为 9999（无限制）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 333,
+        "zh-CN": "合并后的设置超过 256 KiB",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "domain/model/Models.kt": [
+      {
+        "line": 17,
+        "zh-CN": "Roblox（国际版）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 18,
+        "zh-CN": "国际版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 23,
+        "zh-CN": "Roblox（国际共存版）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 24,
+        "zh-CN": "国际共存版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 30,
+        "zh-CN": "Roblox VNG（越南服）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 36,
+        "zh-CN": "Roblox VNG（共存版）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 37,
+        "zh-CN": "VNG 共存版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 66,
+        "zh-CN": "未知",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 84,
+        "zh-CN": "基础模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 85,
+        "zh-CN": "基础模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 91,
+        "zh-CN": "Shizuku 已连接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 98,
+        "zh-CN": "ADB 助手已连接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 99,
+        "zh-CN": "ADB 助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 105,
+        "zh-CN": "Root 已授权",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 131,
+        "zh-CN": "自动卸载",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 131,
+        "zh-CN": "打包后由 Shizuku 或 ADB 直接卸载原版并安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 132,
+        "zh-CN": "系统确认卸载",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 132,
+        "zh-CN": "打包后弹出系统卸载框，确认后回来安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 133,
+        "zh-CN": "手动卸载",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 133,
+        "zh-CN": "仅暂存安装包，可自行卸载或先导出",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 185,
+        "zh-CN": "默认",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 186,
+        "zh-CN": "无限制",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 196,
+        "zh-CN": "默认均衡",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 196,
+        "zh-CN": "跟随系统画质与帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 196,
+        "zh-CN": "均衡",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 197,
+        "zh-CN": "省电流畅",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 197,
+        "zh-CN": "锁定 60 帧，降低画质减少发热",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 198,
+        "zh-CN": "高帧竞技",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 198,
+        "zh-CN": "120 帧，关闭抗锯齿和草地",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 199,
+        "zh-CN": "高清画质",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 199,
+        "zh-CN": "开启 Future 光照和 4x 抗锯齿",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 199,
+        "zh-CN": "高画质",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 203,
+        "zh-CN": "自动选择",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 204,
+        "zh-CN": "Vulkan（推荐）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 209,
+        "zh-CN": "默认",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 210,
+        "zh-CN": "Voxel（体素）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 211,
+        "zh-CN": "ShadowMap（阴影贴图）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 212,
+        "zh-CN": "Future（未来光照）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 216,
+        "zh-CN": "默认",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 217,
+        "zh-CN": "低（省显存）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 218,
+        "zh-CN": "中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 219,
+        "zh-CN": "高",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 223,
+        "zh-CN": "自动",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 224,
+        "zh-CN": "关闭",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 249,
+        "zh-CN": "全部",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 250,
+        "zh-CN": "渲染",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 251,
+        "zh-CN": "界面",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 252,
+        "zh-CN": "网络",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 253,
+        "zh-CN": "自定义",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 309,
+        "zh-CN": "正在下载",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 310,
+        "zh-CN": "正在校验",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 311,
+        "zh-CN": "正在解压安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 324,
+        "zh-CN": "游戏默认",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 325,
+        "zh-CN": "经典 Oof 音效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 326,
+        "zh-CN": "清脆界面提示音",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 330,
+        "zh-CN": "默认指针",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 331,
+        "zh-CN": "经典 2013 光标",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 332,
+        "zh-CN": "极简圆点准星",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 336,
+        "zh-CN": "游戏默认字体",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 336,
+        "zh-CN": "Flowstrap Roblox 默认字形 123456",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 337,
+        "zh-CN": "Flowstrap 清晰无衬线排版 123456",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 338,
+        "zh-CN": "思源黑体（Noto Sans SC）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 338,
+        "zh-CN": "Flowstrap 中文排版预览 123456",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 340,
+        "zh-CN": "本地导入字体 (.ttf / .otf)",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 340,
+        "zh-CN": "Flowstrap 自定义本地字库预览",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 344,
+        "zh-CN": "仅界面与聊天文字",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 345,
+        "zh-CN": "全部游戏内字体",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 356,
+        "zh-CN": "系统莫奈",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 357,
+        "zh-CN": "时段",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 358,
+        "zh-CN": "固定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 362,
+        "zh-CN": "跟随系统",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 363,
+        "zh-CN": "深色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 364,
+        "zh-CN": "浅色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 375,
+        "zh-CN": "标准",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 376,
+        "zh-CN": "中等",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 377,
+        "zh-CN": "高",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 401,
+        "zh-CN": "每日构建版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 403,
+        "zh-CN": "跟随主分支自动构建，抢先体验最新改动。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 409,
+        "zh-CN": "预览测试版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 411,
+        "zh-CN": "阶段性测试版本，适合尝鲜。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 417,
+        "zh-CN": "正式稳定版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 419,
+        "zh-CN": "正式发布版本，日常使用最稳定。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 433,
+        "zh-CN": "尚未检查 Roblox 版本",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 448,
+        "zh-CN": "优化 Android 15 边到边沉浸布局、增强 Shizuku 助手重连提示与莫奈主题融合度。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 523,
+        "zh-CN": "手动同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 524,
+        "zh-CN": "自动同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 567,
+        "zh-CN": "概览",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 568,
+        "zh-CN": "引擎",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 571,
+        "zh-CN": "外观",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 572,
+        "zh-CN": "关于",
+        "en": "",
+        "placeholders": []
+      }
+    ]
+  }
+}

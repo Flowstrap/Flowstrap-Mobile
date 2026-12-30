@@ -1,0 +1,817 @@
+{
+  "module": "data_mock",
+  "label": "演示/Mock 数据 (data/mock)",
+  "locale": "zh-CN",
+  "fileCount": 1,
+  "entryCount": 124,
+  "files": {
+    "data/mock/MockFlowstrapBridge.kt": [
+      {
+        "line": 93,
+        "zh-CN": "动作冒险",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 94,
+        "zh-CN": "18 分钟前",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 100,
+        "zh-CN": "恐怖解谜，推荐 Future 光照",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 101,
+        "zh-CN": "昨天 22:14",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 107,
+        "zh-CN": "射击竞技，推荐 120 帧",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 108,
+        "zh-CN": "3 天前",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 114,
+        "zh-CN": "休闲社交",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 115,
+        "zh-CN": "1 周前",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 123,
+        "zh-CN": "Flowstrap Mobile UI 演示会话已初始化",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 124,
+        "zh-CN": "已检测到 Roblox 国际版 (com.roblox.client v2.674.786)",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 125,
+        "zh-CN": "Shizuku 特权助手已就绪，可同步 /data/local/tmp/ClientAppSettings.json",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 151,
+        "zh-CN": "日常高帧配置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 158,
+        "zh-CN": "设定目标帧率上限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 165,
+        "zh-CN": "优先使用 Android Vulkan 渲染管线",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 172,
+        "zh-CN": "关闭 MSAA 以降低移动端 GPU 负载",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 179,
+        "zh-CN": "启用新版精简顶栏菜单",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 186,
+        "zh-CN": "非官方 Allowlist 项，部分客户端版本可能忽略",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 192,
+        "zh-CN": "外出省电档",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 199,
+        "zh-CN": "锁定 60 FPS 兼顾续航",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 206,
+        "zh-CN": "降低纹理清晰度以减少发热",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 219,
+        "zh-CN": "M3E 清透天空盒",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 222,
+        "zh-CN": "天空与光照",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 223,
+        "zh-CN": "官方精选",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 226,
+        "zh-CN": "柔和低眩光莫奈色调天空盒，提升夜间游玩观感并减少画面杂乱。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 232,
+        "zh-CN": "移动端轻量低噪纹理包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 235,
+        "zh-CN": "性能优化",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 236,
+        "zh-CN": "社区热门",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 239,
+        "zh-CN": "精简草地与地面材质贴图，显著降低中端 SoC 发热降频概率。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 245,
+        "zh-CN": "经典复古音效合集",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 248,
+        "zh-CN": "音效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 249,
+        "zh-CN": "社区热门",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 252,
+        "zh-CN": "还原经典 Oof 与旧版交互提示音，支持独立开关。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 258,
+        "zh-CN": "深色护眼加载界面",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 261,
+        "zh-CN": "界面外观",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 262,
+        "zh-CN": "官方精选",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 265,
+        "zh-CN": "替换刺眼纯白过场背景为低对比度深色画布，适配 OLED 屏幕。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 276,
+        "zh-CN": "M3E 清透天空盒",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 279,
+        "zh-CN": "天空与光照",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 282,
+        "zh-CN": "柔和低眩光天空材质包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 286,
+        "zh-CN": "经典复古音效合集",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 289,
+        "zh-CN": "音效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 292,
+        "zh-CN": "经典 Oof 与旧版 UI 音效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 326,
+        "zh-CN": "已重新扫描已安装的 Roblox 客户端包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 332,
+        "zh-CN": "已切换目标客户端至 ${target.displayName} (${target.packageName})",
+        "en": "",
+        "placeholders": [
+          "${target.displayName}",
+          "${target.packageName}"
+        ]
+      },
+      {
+        "line": 339,
+        "zh-CN": "未检测到 ${target.displayName}，请先安装或切换目标客户端",
+        "en": "",
+        "placeholders": [
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 346,
+        "zh-CN": "准备启动 ${target.displayName} (v${app.versionName})",
+        "en": "",
+        "placeholders": [
+          "${app.versionName}",
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 348,
+        "zh-CN": "已通过 ${mode.shortLabel} 写入 ClientAppSettings.json",
+        "en": "",
+        "placeholders": [
+          "${mode.shortLabel}"
+        ]
+      },
+      {
+        "line": 350,
+        "zh-CN": "已应用 debug.graphics.game_default_frame_rate.disabled=1",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 353,
+        "zh-CN": "当前为基础模式，跳过 FastFlags 写入与 60Hz 解锁",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 357,
+        "zh-CN": "正在拉起体验 Place ID: $placeId",
+        "en": "",
+        "placeholders": [
+          "$placeId"
+        ]
+      },
+      {
+        "line": 360,
+        "zh-CN": "刚刚",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 363,
+        "zh-CN": "体验 #$placeId",
+        "en": "",
+        "placeholders": [
+          "$placeId"
+        ]
+      },
+      {
+        "line": 364,
+        "zh-CN": "通过快速加入启动",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 365,
+        "zh-CN": "刚刚",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 371,
+        "zh-CN": "正在启动 ${target.packageName} 主界面",
+        "en": "",
+        "placeholders": [
+          "${target.packageName}"
+        ]
+      },
+      {
+        "line": 376,
+        "zh-CN": "已模拟拉起体验 #$placeId",
+        "en": "",
+        "placeholders": [
+          "$placeId"
+        ]
+      },
+      {
+        "line": 376,
+        "zh-CN": "已模拟启动 ${target.displayName}",
+        "en": "",
+        "placeholders": [
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 389,
+        "zh-CN": "已清空未收藏的最近游玩记录",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 397,
+        "zh-CN": "权限助手状态校验完成：${_helperStatus.value.mode.label}",
+        "en": "",
+        "placeholders": [
+          "${_helperStatus.value.mode.label}"
+        ]
+      },
+      {
+        "line": 410,
+        "zh-CN": "Shizuku 授权成功，Helper 守护进程已就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 411,
+        "zh-CN": "Shizuku 助手已连接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 421,
+        "zh-CN": "已检测到通过无线调试 ADB 启动的 Helper 守护进程",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 422,
+        "zh-CN": "ADB 助手已连接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 432,
+        "zh-CN": "已通过 KernelSU Next 获取 Root 权限，Mods 与字体应用已解锁",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 433,
+        "zh-CN": "已授权 Root（KernelSU Next）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 443,
+        "zh-CN": "已断开特权助手，切换回基础模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 444,
+        "zh-CN": "已切换为基础模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 448,
+        "zh-CN": "演示模式：已将 ${target.shortName} 标记为游戏分类",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 449,
+        "zh-CN": "演示模式：已将 ${target.shortName} 标记为游戏分类",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 468,
+        "zh-CN": "已保存配置并通过 ${mode.shortLabel} 同步 ClientAppSettings.json",
+        "en": "",
+        "placeholders": [
+          "${mode.shortLabel}"
+        ]
+      },
+      {
+        "line": 470,
+        "zh-CN": "已保存本地配置（连接 Shizuku/Root 后将自动同步到 Roblox）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 495,
+        "zh-CN": "未解析到有效的 FastFlag JSON 键值对",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 511,
+        "zh-CN": "来自 JSON 导入",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 517,
+        "zh-CN": "已导入 ${parsed.size} 条 FastFlags 到当前配置档",
+        "en": "",
+        "placeholders": [
+          "${parsed.size}"
+        ]
+      },
+      {
+        "line": 518,
+        "zh-CN": "已导入 ${parsed.size} 条 FastFlags",
+        "en": "",
+        "placeholders": [
+          "${parsed.size}"
+        ]
+      },
+      {
+        "line": 539,
+        "zh-CN": "未找到该社区资源包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 559,
+        "zh-CN": "已下载资源包：${item.name} v${item.version}",
+        "en": "",
+        "placeholders": [
+          "${item.name}",
+          "${item.version}"
+        ]
+      },
+      {
+        "line": 560,
+        "zh-CN": "已下载「${item.name}」到本地",
+        "en": "",
+        "placeholders": [
+          "${item.name}"
+        ]
+      },
+      {
+        "line": 567,
+        "zh-CN": "已启用资源包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 567,
+        "zh-CN": "已停用资源包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 575,
+        "zh-CN": "已移除本地资源包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 584,
+        "zh-CN": "本地导入",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 586,
+        "zh-CN": "自定义包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 589,
+        "zh-CN": "从设备本地导入的资源压缩包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 592,
+        "zh-CN": "已导入本地资源包：$displayName",
+        "en": "",
+        "placeholders": [
+          "$displayName"
+        ]
+      },
+      {
+        "line": 597,
+        "zh-CN": "已更新游戏字体为「${config.selectedFont.label}」",
+        "en": "",
+        "placeholders": [
+          "${config.selectedFont.label}"
+        ]
+      },
+      {
+        "line": 602,
+        "zh-CN": "音效预设已切换为「${preset.label}」",
+        "en": "",
+        "placeholders": [
+          "${preset.label}"
+        ]
+      },
+      {
+        "line": 607,
+        "zh-CN": "光标样式已切换为「${style.label}」",
+        "en": "",
+        "placeholders": [
+          "${style.label}"
+        ]
+      },
+      {
+        "line": 613,
+        "zh-CN": "已通过 Root 将 $enabledCount 个资源包与字体覆盖至 ${_selectedTarget.value.packageName}",
+        "en": "",
+        "placeholders": [
+          "$enabledCount",
+          "${_selectedTarget.value.packageName}"
+        ]
+      },
+      {
+        "line": 614,
+        "zh-CN": "已将 $enabledCount 个资源包与字体应用到 Roblox",
+        "en": "",
+        "placeholders": [
+          "$enabledCount"
+        ]
+      },
+      {
+        "line": 623,
+        "zh-CN": "演示模式：已模拟重打包签名并安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 625,
+        "zh-CN": "演示模式：已模拟免 Root 重打包安装（$enabledCount 个资源包）",
+        "en": "",
+        "placeholders": [
+          "$enabledCount"
+        ]
+      },
+      {
+        "line": 626,
+        "zh-CN": "演示模式：已重打包并安装 $enabledCount 个资源包",
+        "en": "",
+        "placeholders": [
+          "$enabledCount"
+        ]
+      },
+      {
+        "line": 631,
+        "zh-CN": "已还原 ${_selectedTarget.value.packageName} 原始资源文件",
+        "en": "",
+        "placeholders": [
+          "${_selectedTarget.value.packageName}"
+        ]
+      },
+      {
+        "line": 632,
+        "zh-CN": "已还原 Roblox 原始文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 635,
+        "zh-CN": "演示模式：已还原 ${_selectedTarget.value.packageName} 原始安装包",
+        "en": "",
+        "placeholders": [
+          "${_selectedTarget.value.packageName}"
+        ]
+      },
+      {
+        "line": 636,
+        "zh-CN": "演示模式：已还原原始安装包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 641,
+        "zh-CN": "演示模式：已模拟卸载原版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 652,
+        "zh-CN": "演示模式：已模拟提交安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 656,
+        "zh-CN": "演示模式：已导出重打包安装包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 661,
+        "zh-CN": "演示模式：已清理原包备份",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 666,
+        "zh-CN": "演示模式：已开启实验性 FPS 解除",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 666,
+        "zh-CN": "演示模式：已关闭实验性 FPS 解除",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 686,
+        "zh-CN": "发现 Roblox 新版本",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 687,
+        "zh-CN": "测试模式不会安装 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 731,
+        "zh-CN": "演示模式：已模拟下载并准备安装更新包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 759,
+        "zh-CN": "备份文件格式不匹配（缺少 flowstrap-mobile 标识）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 761,
+        "zh-CN": "已成功导入配置备份",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 790,
+        "zh-CN": "演示模式：悬浮窗权限已就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 795,
+        "zh-CN": "演示模式：游戏悬浮叠加层已开启",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 801,
+        "zh-CN": "演示模式：游戏悬浮叠加层已关闭",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 807,
+        "zh-CN": "已开启防误触穿透",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 807,
+        "zh-CN": "已解除防误触穿透",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 833,
+        "zh-CN": "刚刚",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 843,
+        "zh-CN": "好友通知监测仅支持 Root 模式（实测 Shizuku 无权读取 Roblox 私有会话数据）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 847,
+        "zh-CN": "已开启好友通知监测（${config.mode.label}）",
+        "en": "",
+        "placeholders": [
+          "${config.mode.label}"
+        ]
+      },
+      {
+        "line": 847,
+        "zh-CN": "已关闭好友通知监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 852,
+        "zh-CN": "需要 Root 权限才能读取 Roblox 会话并检测好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 855,
+        "zh-CN": "演示模式：已刷新好友请求列表",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 863,
+        "zh-CN": "已同意 ${target?.displayName ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 863,
+        "zh-CN": "} 的好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 871,
+        "zh-CN": "已拒绝 ${target?.displayName ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 871,
+        "zh-CN": "} 的好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 884,
+        "zh-CN": "[UI 演示模拟] 权限档位已切换为：${mode.label}",
+        "en": "",
+        "placeholders": [
+          "${mode.label}"
+        ]
+      }
+    ]
+  }
+}

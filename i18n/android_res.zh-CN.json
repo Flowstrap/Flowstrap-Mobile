@@ -1,0 +1,33 @@
+{
+  "module": "android_res",
+  "label": "Android 资源与清单",
+  "locale": "zh-CN",
+  "fileCount": 3,
+  "entryCount": 3,
+  "files": {
+    "res/values/strings.xml#accessibility_screenshot_label": [
+      {
+        "line": 1,
+        "zh-CN": "Flowstrap 免 Root 截图",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "res/values/strings.xml#accessibility_screenshot_description": [
+      {
+        "line": 1,
+        "zh-CN": "仅用于响应悬浮叠加层中的一键截图操作，不读取屏幕文字或输入内容。",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "AndroidManifest.xml": [
+      {
+        "line": 85,
+        "zh-CN": "Flowstrap 叠加层",
+        "en": "",
+        "placeholders": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,3048 @@
+{
+  "module": "data_real",
+  "label": "真实业务与错误提示 (data/real)",
+  "locale": "zh-CN",
+  "fileCount": 24,
+  "entryCount": 449,
+  "files": {
+    "data/real/AdbSettingsService.kt": [
+      {
+        "line": 26,
+        "zh-CN": "仅允许 ADB Shell 打开管道",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 130,
+        "zh-CN": "ADB 请求管道未连接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 131,
+        "zh-CN": "ADB 响应管道未连接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 140,
+        "zh-CN": "ADB 助手失去连接，请重新执行启动命令",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/AndroidFlags.kt": [
+      {
+        "line": 28,
+        "zh-CN": "所选方案不存在",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 32,
+        "zh-CN": "，$excluded 项不在 Allowlist 内可能被忽略",
+        "en": "",
+        "placeholders": [
+          "$excluded"
+        ]
+      },
+      {
+        "line": 37,
+        "zh-CN": "已保存到本机，连接助手后可同步$hint",
+        "en": "",
+        "placeholders": [
+          "$hint"
+        ]
+      },
+      {
+        "line": 49,
+        "zh-CN": "已保存到本机，同步失败：${e.message ?: target.displayName}",
+        "en": "",
+        "placeholders": [
+          "${e.message ?: target.displayName}"
+        ]
+      },
+      {
+        "line": 54,
+        "zh-CN": "，临时配置不可读，请检查权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 56,
+        "zh-CN": "，FramerateCap=${fpsStatus.removePrefix(",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 57,
+        "zh-CN": "，FramerateCap 写入失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 58,
+        "zh-CN": "，进入一次游戏后可同步帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 60,
+        "zh-CN": "，已开启重打包解锁，重新打包后生效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 60,
+        "zh-CN": "，改游戏内 FPS 请在 Mods 页开启重打包或用 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 64,
+        "zh-CN": "，请在系统高刷新率设置里开启 Roblox 高刷",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 65,
+        "zh-CN": "，请在 OriginOS 高刷列表与 Monster 模式中放行 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 68,
+        "zh-CN": "已同步至${target.shortName}$fpsHint$oemMsg$hint",
+        "en": "",
+        "placeholders": [
+          "$fpsHint",
+          "$hint",
+          "$oemMsg",
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 82,
+        "zh-CN": "方案不存在",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 85,
+        "zh-CN": "已导入 ${flags.size} 条，${flags.count { !it.allowlisted }} 条未列入 Allowlist",
+        "en": "",
+        "placeholders": [
+          "${flags.count { !it.allowlisted }",
+          "${flags.size}"
+        ]
+      }
+    ],
+    "data/real/AndroidHelper.kt": [
+      {
+        "line": 116,
+        "zh-CN": "自动重连：$msg",
+        "en": "",
+        "placeholders": [
+          "$msg"
+        ]
+      },
+      {
+        "line": 119,
+        "zh-CN": "Shizuku 自动重连失败：${err.message ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 133,
+        "zh-CN": "Shizuku 服务已断开",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 136,
+        "zh-CN": "Shizuku 直连进程启动失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 166,
+        "zh-CN": "Shizuku 命令执行失败（$exitCode）",
+        "en": "",
+        "placeholders": [
+          "$exitCode"
+        ]
+      },
+      {
+        "line": 173,
+        "zh-CN": "Shizuku 命令执行超时",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 197,
+        "zh-CN": "请先启动 Shizuku 服务",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 197,
+        "zh-CN": "未检测到 Shizuku，请先安装并启动",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 202,
+        "zh-CN": "Shizuku 授权已被拒绝或系统拦截，请点「打开 Shizuku」→「已授权应用」手动开启 Flowstrap",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 225,
+        "zh-CN": "未弹出 Shizuku 授权窗，请点「打开 Shizuku」手动授权，或在系统权限中允许 Shizuku「后台弹出界面」",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 227,
+        "zh-CN": "未获得 Shizuku 授权",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 241,
+        "zh-CN": "Shizuku 助手权限不足",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 246,
+        "zh-CN": "Shizuku 已连接（Root，UID 0）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 246,
+        "zh-CN": "Shizuku 已连接（非 Root，UID 2000）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 253,
+        "zh-CN": "Shizuku 助手权限不足",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 258,
+        "zh-CN": "Shizuku 已通过 UserService 连接（UID $uid）",
+        "en": "",
+        "placeholders": [
+          "$uid"
+        ]
+      },
+      {
+        "line": 259,
+        "zh-CN": "Shizuku 已连接（Root，UID 0）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 259,
+        "zh-CN": "Shizuku 已连接（非 Root，UID 2000）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 268,
+        "zh-CN": "Shizuku 助手启动超时，且直连通道不可用（请在系统设置中允许 Shizuku 自启动与无限制省电）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 276,
+        "zh-CN": "Shizuku UserService 超时，已切换直连兼容通道（UID $uid）",
+        "en": "",
+        "placeholders": [
+          "$uid"
+        ]
+      },
+      {
+        "line": 277,
+        "zh-CN": "Shizuku 已连接（Root 兼容模式，UID 0）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 277,
+        "zh-CN": "Shizuku 已连接（非 Root 兼容模式，UID 2000）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 282,
+        "zh-CN": "未连接 ADB 助手，请执行本次安装对应的启动命令",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 284,
+        "zh-CN": "已验证 ADB 助手（Shell UID 2000）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 292,
+        "zh-CN": "未获得 Root 授权，请检查 su 和管理器授权记录",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 296,
+        "zh-CN": "Root 已验证：$provider",
+        "en": "",
+        "placeholders": [
+          "$provider"
+        ]
+      },
+      {
+        "line": 308,
+        "zh-CN": "无法停止 ADB 助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 310,
+        "zh-CN": "已断开助手，未更改系统的长期授权",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 323,
+        "zh-CN": "Shizuku 已断开",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 331,
+        "zh-CN": "权限助手已断开",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 339,
+        "zh-CN": "$TMP_FLAGS 和 $outputPath",
+        "en": "",
+        "placeholders": [
+          "$TMP_FLAGS",
+          "$outputPath"
+        ]
+      },
+      {
+        "line": 340,
+        "zh-CN": "，SELinux 可读",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 340,
+        "zh-CN": "，普通应用无法读取 $TMP_FLAGS",
+        "en": "",
+        "placeholders": [
+          "$TMP_FLAGS"
+        ]
+      },
+      {
+        "line": 343,
+        "zh-CN": "，FramerateCap=${fpsStatus.removePrefix(",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 344,
+        "zh-CN": "，未找到 GlobalBasicSettings_13.xml（先打开一次游戏）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 345,
+        "zh-CN": "，FramerateCap 写入失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 346,
+        "zh-CN": "，系统帧率干预=${fpsStatus.removePrefix(",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 347,
+        "zh-CN": "，已解除系统 60Hz 限帧",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 348,
+        "zh-CN": "，Shell 无法修改游戏内帧率上限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 349,
+        "zh-CN": "，已恢复系统默认帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 353,
+        "zh-CN": "，检测到 HyperOS 60Hz 限制",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 354,
+        "zh-CN": "，检测到 OriginOS，请确认系统高刷与游戏魔盒设置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 357,
+        "zh-CN": "已同步 $targetInfo$readNote$fpsNote$oemNote",
+        "en": "",
+        "placeholders": [
+          "$fpsNote",
+          "$oemNote",
+          "$readNote",
+          "$targetInfo"
+        ]
+      },
+      {
+        "line": 357,
+        "zh-CN": "，限帧解锁=${cap == 1}",
+        "en": "",
+        "placeholders": [
+          "${cap == 1}"
+        ]
+      },
+      {
+        "line": 369,
+        "zh-CN": "Shizuku 已断开",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 373,
+        "zh-CN": "未连接 Shizuku / ADB 助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 375,
+        "zh-CN": "已卸载原版 ${target.shortName}",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 392,
+        "zh-CN": "系统版本低于 Android 8.0，不支持修改应用分类",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 394,
+        "zh-CN": "已将 ${target.shortName} 标记为系统游戏分类（免特权直写）",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 401,
+        "zh-CN": "Shizuku 已断开",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 405,
+        "zh-CN": "此客户端非 Flowstrap 安装，请先连接 Shizuku、ADB 或 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 407,
+        "zh-CN": "已将 ${target.shortName} 标记为系统游戏分类",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 441,
+        "zh-CN": "无效的截图文件名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 447,
+        "zh-CN": "Shizuku 已断开",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 450,
+        "zh-CN": "未连接权限助手",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/AndroidMods.kt": [
+      {
+        "line": 85,
+        "zh-CN": "已开启实验性 FPS 解除（极大封号风险，重新打包后生效）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 85,
+        "zh-CN": "已关闭实验性 FPS 解除",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 91,
+        "zh-CN": "已开启共存版重打包（独立包名，可与原版或 Void 并存）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 91,
+        "zh-CN": "已关闭共存版重打包（将覆盖原包名）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 94,
+        "zh-CN": "无效的 Mod 标识",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 111,
+        "zh-CN": "已加载 ${community.value.size} 个社区资源包",
+        "en": "",
+        "placeholders": [
+          "${community.value.size}"
+        ]
+      },
+      {
+        "line": 122,
+        "zh-CN": "无法保留旧资源包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 125,
+        "zh-CN": "无法保存资源包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 128,
+        "zh-CN": "已导入 ${pack.name}，共 $count 个资源文件",
+        "en": "",
+        "placeholders": [
+          "$count",
+          "${pack.name}"
+        ]
+      },
+      {
+        "line": 132,
+        "zh-CN": "请刷新社区清单",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 189,
+        "zh-CN": "本地",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 189,
+        "zh-CN": "本地",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 194,
+        "zh-CN": "找不到资源包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 197,
+        "zh-CN": "最多启用 256 个 Mod",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 200,
+        "zh-CN": "已启用",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 200,
+        "zh-CN": "已停用",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 203,
+        "zh-CN": "找不到资源包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 205,
+        "zh-CN": "移除失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 207,
+        "zh-CN": "已移除本地资源包；已写入游戏的文件需单独还原",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 212,
+        "zh-CN": "已导入 $name",
+        "en": "",
+        "placeholders": [
+          "$name"
+        ]
+      },
+      {
+        "line": 221,
+        "zh-CN": "字体 ${config.selectedFont.label}",
+        "en": "",
+        "placeholders": [
+          "${config.selectedFont.label}"
+        ]
+      },
+      {
+        "line": 231,
+        "zh-CN": "字体 ${config.selectedFont.label}",
+        "en": "",
+        "placeholders": [
+          "${config.selectedFont.label}"
+        ]
+      },
+      {
+        "line": 241,
+        "zh-CN": "已保存字体：${config.selectedFont.label}",
+        "en": "",
+        "placeholders": [
+          "${config.selectedFont.label}"
+        ]
+      },
+      {
+        "line": 250,
+        "zh-CN": "音效 ${preset.label}",
+        "en": "",
+        "placeholders": [
+          "${preset.label}"
+        ]
+      },
+      {
+        "line": 260,
+        "zh-CN": "音效 ${preset.label}",
+        "en": "",
+        "placeholders": [
+          "${preset.label}"
+        ]
+      },
+      {
+        "line": 270,
+        "zh-CN": "已选择${preset.label}",
+        "en": "",
+        "placeholders": [
+          "${preset.label}"
+        ]
+      },
+      {
+        "line": 274,
+        "zh-CN": "已选择${style.label}",
+        "en": "",
+        "placeholders": [
+          "${style.label}"
+        ]
+      },
+      {
+        "line": 284,
+        "zh-CN": "权限或客户端已更改",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/AndroidRobloxUpdates.kt": [
+      {
+        "line": 129,
+        "zh-CN": "当前更新源仅提供国际版 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 131,
+        "zh-CN": "尚未检查 Roblox 版本",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 149,
+        "zh-CN": "连接中...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 156,
+        "zh-CN": "${stats.threads} 线程",
+        "en": "",
+        "placeholders": [
+          "${stats.threads}"
+        ]
+      },
+      {
+        "line": 156,
+        "zh-CN": "单线程",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 157,
+        "zh-CN": "${stats.routeLabel}，$mode，$sizeText，$speedText",
+        "en": "",
+        "placeholders": [
+          "$mode",
+          "$sizeText",
+          "$speedText",
+          "${stats.routeLabel}"
+        ]
+      },
+      {
+        "line": 168,
+        "zh-CN": "当前更新源仅提供国际版 Roblox（com.roblox.client）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 176,
+        "zh-CN": "正在检查国际版 Roblox 更新...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 182,
+        "zh-CN": "未在 $ROBLOX_UPDATE_REPO 找到可用的 Roblox APK",
+        "en": "",
+        "placeholders": [
+          "$ROBLOX_UPDATE_REPO"
+        ]
+      },
+      {
+        "line": 187,
+        "zh-CN": "发现最新国际版 Roblox ${latest.version}（尚未安装）",
+        "en": "",
+        "placeholders": [
+          "${latest.version}"
+        ]
+      },
+      {
+        "line": 188,
+        "zh-CN": "发现国际版 ${latest.version}（安装后可在 Mods 重打包共存版）",
+        "en": "",
+        "placeholders": [
+          "${latest.version}"
+        ]
+      },
+      {
+        "line": 189,
+        "zh-CN": "发现 Roblox 新版本 ${latest.version}",
+        "en": "",
+        "placeholders": [
+          "${latest.version}"
+        ]
+      },
+      {
+        "line": 190,
+        "zh-CN": "当前已是最新国际版 Roblox ($installedVersion)",
+        "en": "",
+        "placeholders": [
+          "$installedVersion"
+        ]
+      },
+      {
+        "line": 203,
+        "zh-CN": "检查 Roblox 更新失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 217,
+        "zh-CN": "下载的 Roblox APK 无效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 219,
+        "zh-CN": "APK 包名不符（${info.packageName}）",
+        "en": "",
+        "placeholders": [
+          "${info.packageName}"
+        ]
+      },
+      {
+        "line": 239,
+        "zh-CN": "请先检查 Roblox 更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 245,
+        "zh-CN": "正在选择最快下载节点...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 261,
+        "zh-CN": "正在校验 SHA-256 完整性...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 263,
+        "zh-CN": "SHA-256 校验失败，已拒绝安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 274,
+        "zh-CN": "无法保存 Roblox APK",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 288,
+        "zh-CN": "已校验 Roblox ${asset.version}，已调用 ${preferredInstaller.label} 安装",
+        "en": "",
+        "placeholders": [
+          "${asset.version}",
+          "${preferredInstaller.label}"
+        ]
+      },
+      {
+        "line": 310,
+        "zh-CN": "已缓存 Roblox ${asset.version}；请允许安装未知应用后再次点击安装",
+        "en": "",
+        "placeholders": [
+          "${asset.version}"
+        ]
+      },
+      {
+        "line": 312,
+        "zh-CN": "已校验 Roblox ${asset.version}，等待系统确认安装",
+        "en": "",
+        "placeholders": [
+          "${asset.version}"
+        ]
+      },
+      {
+        "line": 317,
+        "zh-CN": "下载 Roblox 更新失败",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/AndroidTargets.kt": [
+      {
+        "line": 161,
+        "zh-CN": "未知",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 168,
+        "zh-CN": "未知",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 198,
+        "zh-CN": "体验 ${item.placeId}",
+        "en": "",
+        "placeholders": [
+          "${item.placeId}"
+        ]
+      },
+      {
+        "line": 220,
+        "zh-CN": "体验 ${ev.placeId}",
+        "en": "",
+        "placeholders": [
+          "${ev.placeId}"
+        ]
+      },
+      {
+        "line": 221,
+        "zh-CN": "体验 ${ev.placeId}",
+        "en": "",
+        "placeholders": [
+          "${ev.placeId}"
+        ]
+      },
+      {
+        "line": 232,
+        "zh-CN": "体验 ${rest.placeId}",
+        "en": "",
+        "placeholders": [
+          "${rest.placeId}"
+        ]
+      },
+      {
+        "line": 264,
+        "zh-CN": "检查 ${target.packageName}",
+        "en": "",
+        "placeholders": [
+          "${target.packageName}"
+        ]
+      },
+      {
+        "line": 269,
+        "zh-CN": "请输入有效的 Place ID、体验链接或 roblox:// 深链",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 272,
+        "zh-CN": "未安装${target.displayName}",
+        "en": "",
+        "placeholders": [
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 275,
+        "zh-CN": "此客户端没有可用的启动入口",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 277,
+        "zh-CN": "请求体验 $place",
+        "en": "",
+        "placeholders": [
+          "$place"
+        ]
+      },
+      {
+        "line": 278,
+        "zh-CN": "请求应用内深链 $deepLink",
+        "en": "",
+        "placeholders": [
+          "$deepLink"
+        ]
+      },
+      {
+        "line": 279,
+        "zh-CN": "请求主界面",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 293,
+        "zh-CN": "体验 $place",
+        "en": "",
+        "placeholders": [
+          "$place"
+        ]
+      },
+      {
+        "line": 294,
+        "zh-CN": "体验 $place",
+        "en": "",
+        "placeholders": [
+          "$place"
+        ]
+      },
+      {
+        "line": 304,
+        "zh-CN": "已向 ${target.displayName} 发送启动请求",
+        "en": "",
+        "placeholders": [
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 340,
+        "zh-CN": "已启用 HyperOS 高刷守护（${res.removePrefix(",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 340,
+        "zh-CN": ")}Hz）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 342,
+        "zh-CN": "已启用 OriginOS 高刷守护（${res.removePrefix(",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 342,
+        "zh-CN": ")}Hz）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 344,
+        "zh-CN": "已启用系统高刷守护（当前 ${res.removePrefix(",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 344,
+        "zh-CN": ")}Hz）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 346,
+        "zh-CN": "已启用系统高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）",
+        "en": "",
+        "placeholders": [
+          "${desiredHz}"
+        ]
+      },
+      {
+        "line": 364,
+        "zh-CN": "已启用 HyperOS 高刷守护（${res.removePrefix(",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 364,
+        "zh-CN": ")}Hz）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 366,
+        "zh-CN": "已启用 OriginOS 高刷守护（${res.removePrefix(",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 366,
+        "zh-CN": ")}Hz）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 368,
+        "zh-CN": "已启用系统高刷守护（当前 ${res.removePrefix(",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 368,
+        "zh-CN": ")}Hz）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 370,
+        "zh-CN": "已启用系统高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）",
+        "en": "",
+        "placeholders": [
+          "${desiredHz}"
+        ]
+      }
+    ],
+    "data/real/AndroidUpdates.kt": [
+      {
+        "line": 37,
+        "zh-CN": "无法比较版本 $name",
+        "en": "",
+        "placeholders": [
+          "$name"
+        ]
+      },
+      {
+        "line": 81,
+        "zh-CN": "发布者未提供 APK 的 SHA-256，已拒绝下载",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 86,
+        "zh-CN": "缺少有效的 APK SHA-256",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 108,
+        "zh-CN": "Actions 构建缺少 SHA-256",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 125,
+        "zh-CN": "尚未检查此频道",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 164,
+        "zh-CN": "${base.channel.label} 频道暂无可用的 Android 构建",
+        "en": "",
+        "placeholders": [
+          "${base.channel.label}"
+        ]
+      },
+      {
+        "line": 167,
+        "zh-CN": "发布者未填写说明",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 170,
+        "zh-CN": "更新检查失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 181,
+        "zh-CN": "无效的 APK",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 184,
+        "zh-CN": "APK 包名或签名不匹配",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 188,
+        "zh-CN": "更新包版本号（$candidateCode）未高于当前版本（$installedCode），无法覆盖安装",
+        "en": "",
+        "placeholders": [
+          "$candidateCode",
+          "$installedCode"
+        ]
+      },
+      {
+        "line": 219,
+        "zh-CN": "连接中...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 226,
+        "zh-CN": "${stats.threads} 线程",
+        "en": "",
+        "placeholders": [
+          "${stats.threads}"
+        ]
+      },
+      {
+        "line": 226,
+        "zh-CN": "单线程",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 227,
+        "zh-CN": "${stats.routeLabel}，$mode，$sizeText，$speedText",
+        "en": "",
+        "placeholders": [
+          "$mode",
+          "$sizeText",
+          "$speedText",
+          "${stats.routeLabel}"
+        ]
+      },
+      {
+        "line": 232,
+        "zh-CN": "请先检查更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 234,
+        "zh-CN": "正在选择最快下载节点...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 248,
+        "zh-CN": "正在校验 SHA-256 完整性...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 249,
+        "zh-CN": "SHA-256 不匹配，已拒绝安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 258,
+        "zh-CN": "正在解压并校验 APK 签名...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 262,
+        "zh-CN": "构建压缩包必须只包含一个 APK",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 268,
+        "zh-CN": "无法暂存 APK",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 275,
+        "zh-CN": "无法保存已校验的 APK",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 286,
+        "zh-CN": "更新包不存在",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 296,
+        "zh-CN": "已校验更新包，已调用 ${preferredInstaller.label} 安装",
+        "en": "",
+        "placeholders": [
+          "${preferredInstaller.label}"
+        ]
+      },
+      {
+        "line": 307,
+        "zh-CN": "已缓存并校验更新包；请允许此来源安装应用后再次点击安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 307,
+        "zh-CN": "已校验完整性、签名和版本，等待系统确认安装",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/ApkAssetPatcher.kt": [
+      {
+        "line": 66,
+        "zh-CN": "安装包中缺少 $entryName",
+        "en": "",
+        "placeholders": [
+          "$entryName"
+        ]
+      },
+      {
+        "line": 128,
+        "zh-CN": "找不到原始 Roblox 安装包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 129,
+        "zh-CN": "没有需要应用的 Mod 或字体文件",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/ApkInstallReceiver.kt": [
+      {
+        "line": 47,
+        "zh-CN": "无法拉起系统安装界面",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 52,
+        "zh-CN": "系统未返回安装确认入口",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 57,
+        "zh-CN": "安装成功",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 60,
+        "zh-CN": "已取消安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 64,
+        "zh-CN": "签名冲突：请先卸载当前不同签名的 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 68,
+        "zh-CN": "存储空间不足，无法完成安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 72,
+        "zh-CN": "安装被系统或 Play Protect 拦截",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 77,
+        "zh-CN": "安装包与当前系统或架构不兼容",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 82,
+        "zh-CN": "安装包校验无效（${rawMsg.ifBlank {",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 82,
+        "zh-CN": "}}）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 87,
+        "zh-CN": "安装失败（状态码 $status）",
+        "en": "",
+        "placeholders": [
+          "$status"
+        ]
+      }
+    ],
+    "data/real/ApkRepackEngine.kt": [
+      {
+        "line": 187,
+        "zh-CN": "已通过 ${preferredInstaller?.label ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 187,
+        "zh-CN": "} 安装完成",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 209,
+        "zh-CN": "已还原官方原版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 252,
+        "zh-CN": "原版安装包已就绪，点击即可装回",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 253,
+        "zh-CN": "重打包版本已就绪，点击覆盖安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 254,
+        "zh-CN": "共存版已就绪，点击直接安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 255,
+        "zh-CN": "已检测到旧版已卸载，点击立即安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 258,
+        "zh-CN": "请先卸载当前自签名版以还原原版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 258,
+        "zh-CN": "请先卸载原版 Roblox 后返回安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 321,
+        "zh-CN": "未安装 ${target.displayName}，且本地没有原版备份",
+        "en": "",
+        "placeholders": [
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 326,
+        "zh-CN": "当前已为本地签名版，但缺少原版备份，请先卸载并重装官方 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 335,
+        "zh-CN": "无法读取 ${target.displayName} 安装信息",
+        "en": "",
+        "placeholders": [
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 340,
+        "zh-CN": "未找到 ${target.displayName} 的 APK 文件",
+        "en": "",
+        "placeholders": [
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 344,
+        "zh-CN": "无法读取安装包：${file.name}",
+        "en": "",
+        "placeholders": [
+          "${file.name}"
+        ]
+      },
+      {
+        "line": 349,
+        "zh-CN": "可用空间不足（需约 ${requiredSpace / (1024L * 1024L)} MB 用于备份与重打包）",
+        "en": "",
+        "placeholders": [
+          "${requiredSpace / (1024L * 1024L)}"
+        ]
+      },
+      {
+        "line": 356,
+        "zh-CN": "正在备份原版 ${target.shortName}（${sourceFiles.size} 个分包）...",
+        "en": "",
+        "placeholders": [
+          "${sourceFiles.size}",
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 406,
+        "zh-CN": "无法保存原版备份",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 437,
+        "zh-CN": "已开启实验性免 Root 解锁帧率，请先在「引擎」页设置大于 0 的目标帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 498,
+        "zh-CN": "正在打包共存版（${replacements.size} 个资源 + FPS 注入）...",
+        "en": "",
+        "placeholders": [
+          "${replacements.size}"
+        ]
+      },
+      {
+        "line": 500,
+        "zh-CN": "正在改写共存包名并写入 ${replacements.size} 个资源...",
+        "en": "",
+        "placeholders": [
+          "${replacements.size}"
+        ]
+      },
+      {
+        "line": 502,
+        "zh-CN": "正在写入 ${replacements.size} 个资源与实验性 FPS 注入...",
+        "en": "",
+        "placeholders": [
+          "${replacements.size}"
+        ]
+      },
+      {
+        "line": 504,
+        "zh-CN": "正在写入 ${replacements.size} 个资源到 $baseApkName...",
+        "en": "",
+        "placeholders": [
+          "$baseApkName",
+          "${replacements.size}"
+        ]
+      },
+      {
+        "line": 537,
+        "zh-CN": "正在写入 ${replacements.size} 个资源到 ${backup.assetApkName}...",
+        "en": "",
+        "placeholders": [
+          "${backup.assetApkName}",
+          "${replacements.size}"
+        ]
+      },
+      {
+        "line": 559,
+        "zh-CN": "正在改写 $baseApkName 为共存版...",
+        "en": "",
+        "placeholders": [
+          "$baseApkName"
+        ]
+      },
+      {
+        "line": 561,
+        "zh-CN": "正在注入实验性 FPS 解锁模块到 $baseApkName...",
+        "en": "",
+        "placeholders": [
+          "$baseApkName"
+        ]
+      },
+      {
+        "line": 598,
+        "zh-CN": "正在改写共存分包清单：$splitName",
+        "en": "",
+        "placeholders": [
+          "$splitName"
+        ]
+      },
+      {
+        "line": 617,
+        "zh-CN": "正在签名分包 (${index + 1}/$total)：$name",
+        "en": "",
+        "placeholders": [
+          "$name",
+          "$total",
+          "${index + 1}"
+        ]
+      },
+      {
+        "line": 638,
+        "zh-CN": "无法暂存签名后的安装包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 672,
+        "zh-CN": "已重打包 ${staged.assetCount} 个资源并签名完成",
+        "en": "",
+        "placeholders": [
+          "${staged.assetCount}"
+        ]
+      },
+      {
+        "line": 676,
+        "zh-CN": "重打包失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 688,
+        "zh-CN": "没有找到 ${target.shortName} 的原版备份",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 699,
+        "zh-CN": "正在准备原始安装包...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 719,
+        "zh-CN": "无法暂存原始安装包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 732,
+        "zh-CN": "原始安装包已就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 745,
+        "zh-CN": "待安装安装包已就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 763,
+        "zh-CN": "正在通过助手自动卸载旧版 ${target.shortName}...",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 770,
+        "zh-CN": "自动卸载失败：${uninstallResult.message}，请改用系统卸载",
+        "en": "",
+        "placeholders": [
+          "${uninstallResult.message}"
+        ]
+      },
+      {
+        "line": 772,
+        "zh-CN": "自动卸载失败（${uninstallResult.message}），请点「卸载原版」手动确认",
+        "en": "",
+        "placeholders": [
+          "${uninstallResult.message}"
+        ]
+      },
+      {
+        "line": 784,
+        "zh-CN": "等待系统完成卸载...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 786,
+        "zh-CN": "卸载请求已发出，请确认卸载完成后点「立即安装」",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 793,
+        "zh-CN": "$readyDetail，请先卸载旧版 ${target.shortName}",
+        "en": "",
+        "placeholders": [
+          "$readyDetail",
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 804,
+        "zh-CN": "$readyDetail，卸载旧版后返回点「立即安装」",
+        "en": "",
+        "placeholders": [
+          "$readyDetail"
+        ]
+      },
+      {
+        "line": 810,
+        "zh-CN": "$readyDetail，可先导出安装包或自行卸载旧版",
+        "en": "",
+        "placeholders": [
+          "$readyDetail"
+        ]
+      },
+      {
+        "line": 812,
+        "zh-CN": "$readyDetail，请自行卸载旧版后点「立即安装」，或直接导出",
+        "en": "",
+        "placeholders": [
+          "$readyDetail"
+        ]
+      },
+      {
+        "line": 819,
+        "zh-CN": "没有待安装的重打包，请先执行打包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 864,
+        "zh-CN": "已调用 ${preferredInstaller.label} 安装 ${target.shortName}",
+        "en": "",
+        "placeholders": [
+          "${preferredInstaller.label}",
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 868,
+        "zh-CN": "已移交 ${preferredInstaller.label} 安装，完成后返回 Flowstrap",
+        "en": "",
+        "placeholders": [
+          "${preferredInstaller.label}"
+        ]
+      },
+      {
+        "line": 883,
+        "zh-CN": "请先允许「安装未知应用」权限后重试",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 892,
+        "zh-CN": "请开启「允许安装未知应用」权限后返回点「立即安装」",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 905,
+        "zh-CN": "正在提交系统安装会话（${apkFiles.size} 个分包）...",
+        "en": "",
+        "placeholders": [
+          "${apkFiles.size}"
+        ]
+      },
+      {
+        "line": 945,
+        "zh-CN": "提交安装会话失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 953,
+        "zh-CN": "已拉起系统安装器，请确认还原原版 ${target.shortName}",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 955,
+        "zh-CN": "已拉起系统安装器，请确认安装重打包的 ${target.shortName}",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 979,
+        "zh-CN": "正在导出安装包到所选位置...",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1012,
+        "zh-CN": ".apks 分包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1014,
+        "zh-CN": "已导出重打包安装包（$kind，${staged.assetCount} 项资源）",
+        "en": "",
+        "placeholders": [
+          "$kind",
+          "${staged.assetCount}"
+        ]
+      },
+      {
+        "line": 1027,
+        "zh-CN": "已清理 ${source.shortName} 的原版备份与暂存文件",
+        "en": "",
+        "placeholders": [
+          "${source.shortName}"
+        ]
+      }
+    ],
+    "data/real/AssetPlanBuilder.kt": [
+      {
+        "line": 24,
+        "zh-CN": "无效资源：$relative",
+        "en": "",
+        "placeholders": [
+          "$relative"
+        ]
+      },
+      {
+        "line": 26,
+        "zh-CN": "资源冲突：$relative，请关闭其中一个 Mod 或预设",
+        "en": "",
+        "placeholders": [
+          "$relative"
+        ]
+      },
+      {
+        "line": 30,
+        "zh-CN": "缺少已启用的 Mod 目录，请重新导入",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 66,
+        "zh-CN": "未在该客户端安装包内发现可替换的游戏字体",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 76,
+        "zh-CN": "请至少启用一个 Mod、音效、光标或字体预设",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/AxmlManifestPatcher.kt": [
+      {
+        "line": 212,
+        "zh-CN": "AndroidManifest.xml 过短",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 217,
+        "zh-CN": "无效的二进制 AndroidManifest.xml",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 228,
+        "zh-CN": "AndroidManifest.xml Chunk 长度异常",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 396,
+        "zh-CN": "AndroidManifest.xml 缺少字符串池",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 466,
+        "zh-CN": "未在 AndroidManifest.xml 中找到 application 标签",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 501,
+        "zh-CN": "未在 AndroidManifest.xml 中找到 </application>",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 583,
+        "zh-CN": "无效的共存包名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 585,
+        "zh-CN": "共存包名不能与原包名相同",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 589,
+        "zh-CN": "AndroidManifest.xml 缺少字符串池",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 727,
+        "zh-CN": "未能在 AndroidManifest.xml 中改写包名（期望 $oldPackage）",
+        "en": "",
+        "placeholders": [
+          "$oldPackage"
+        ]
+      }
+    ],
+    "data/real/Documents.kt": [
+      {
+        "line": 16,
+        "zh-CN": "请选择系统文件提供方中的文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 17,
+        "zh-CN": "无法打开所选文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 35,
+        "zh-CN": "无法写入目标文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 49,
+        "zh-CN": "无法验证导出的文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 50,
+        "zh-CN": "文件提供方未完整保存导出内容",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 55,
+        "zh-CN": "JSON 已导出到所选位置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 58,
+        "zh-CN": "诊断报告已导出到所选位置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 66,
+        "zh-CN": "无法写入目标文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 83,
+        "zh-CN": "无法读取文件名",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/FpsDiagnostics.kt": [
+      {
+        "line": 375,
+        "zh-CN": "已采集帧率诊断快照（$label）",
+        "en": "",
+        "placeholders": [
+          "$label"
+        ]
+      },
+      {
+        "line": 407,
+        "zh-CN": "已开启帧率诊断监测（90 秒后自动停止）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 414,
+        "zh-CN": "前台 T+8s",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 418,
+        "zh-CN": "前台 T+22s",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 429,
+        "zh-CN": "已开启诊断监测，进游戏玩 10 秒后切回导出报告",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 439,
+        "zh-CN": "已停止帧率诊断监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 440,
+        "zh-CN": "已停止监测，可复制或导出诊断报告",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 446,
+        "zh-CN": "手动采样",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 447,
+        "zh-CN": "已采集完整系统与刷新率快照",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 450,
+        "zh-CN": "已刷新基础与重打包诊断报告（连接 Shizuku 可采集系统层信息）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 459,
+        "zh-CN": "已清空帧率诊断记录",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/FriendRequestActionReceiver.kt": [
+      {
+        "line": 35,
+        "zh-CN": "用户 #$userId",
+        "en": "",
+        "placeholders": [
+          "$userId"
+        ]
+      },
+      {
+        "line": 57,
+        "zh-CN": "已同意好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 57,
+        "zh-CN": "已拒绝好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 59,
+        "zh-CN": "好友操作失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 62,
+        "zh-CN": "已同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 62,
+        "zh-CN": "已拒绝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 62,
+        "zh-CN": "错误",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/GitHub.kt": [
+      {
+        "line": 101,
+        "zh-CN": "非受信任的 GitHub 下载地址",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 109,
+        "zh-CN": "GH Proxy 香港",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 112,
+        "zh-CN": "GitHub 直连",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 215,
+        "zh-CN": "无效的重定向",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 220,
+        "zh-CN": "下载文件过大",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 234,
+        "zh-CN": "服务端返回了无效的 Content-Range",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 238,
+        "zh-CN": "下载分段范围异常",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 240,
+        "zh-CN": "服务端返回的分段位置不符",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 244,
+        "zh-CN": "分段大小不符",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 256,
+        "zh-CN": "GitHub 限制匿名下载此 Actions 构建，请使用已发布的 APK",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 256,
+        "zh-CN": "GitHub 暂时拒绝访问，请检查网络或稍后重试（$status）",
+        "en": "",
+        "placeholders": [
+          "$status"
+        ]
+      },
+      {
+        "line": 257,
+        "zh-CN": "GitHub 请求失败（HTTP $status）",
+        "en": "",
+        "placeholders": [
+          "$status"
+        ]
+      },
+      {
+        "line": 263,
+        "zh-CN": "GitHub 重定向次数过多",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 287,
+        "zh-CN": "GitHub 请求失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 361,
+        "zh-CN": "下载超过大小限制",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 365,
+        "zh-CN": "文件下载不完整",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 419,
+        "zh-CN": "分段下载响应异常",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 444,
+        "zh-CN": "分段下载不完整",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 474,
+        "zh-CN": "并行下载大小不完整",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/LocalApkSigner.kt": [
+      {
+        "line": 75,
+        "zh-CN": "本地签名密钥缺失",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 77,
+        "zh-CN": "本地签名证书缺失",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 99,
+        "zh-CN": "无法保存本地签名密钥",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 140,
+        "zh-CN": "未知校验错误",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 142,
+        "zh-CN": "重签名校验失败：$detail",
+        "en": "",
+        "placeholders": [
+          "$detail"
+        ]
+      }
+    ],
+    "data/real/Marketplace.kt": [
+      {
+        "line": 46,
+        "zh-CN": "社区",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 47,
+        "zh-CN": "音效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 47,
+        "zh-CN": "视觉",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 49,
+        "zh-CN": "社区清单中没有兼容资源",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 54,
+        "zh-CN": "社区文件长度不符",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 65,
+        "zh-CN": "Git 对象校验失败",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/ModArchive.kt": [
+      {
+        "line": 20,
+        "zh-CN": "资源包含有不安全的路径",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 24,
+        "zh-CN": "不支持的资源文件名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 29,
+        "zh-CN": "资源包无效或无法创建解压目录",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 34,
+        "zh-CN": "资源包条目过多",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 35,
+        "zh-CN": "资源包展开后过大",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 39,
+        "zh-CN": "存在重名资源：$relative",
+        "en": "",
+        "placeholders": [
+          "$relative"
+        ]
+      },
+      {
+        "line": 41,
+        "zh-CN": "非法资源路径",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 45,
+        "zh-CN": "文件长度不符",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 47,
+        "zh-CN": "压缩包 CRC 校验失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 56,
+        "zh-CN": "不支持删除类型的 7z 条目",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 61,
+        "zh-CN": "仅支持 .zip 或 .7z",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 63,
+        "zh-CN": "未发现 content、ExtraContent 或 PlatformContent 下的纹理、音频或字体",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/Preferences.kt": [
+      {
+        "line": 27,
+        "zh-CN": "文件超出大小限制",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 37,
+        "zh-CN": "操作失败：${e.javaClass.simpleName}",
+        "en": "",
+        "placeholders": [
+          "${e.javaClass.simpleName}"
+        ]
+      },
+      {
+        "line": 62,
+        "zh-CN": "默认配置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 62,
+        "zh-CN": "自定义",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 65,
+        "zh-CN": "备份文件超过 4 MiB",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 67,
+        "zh-CN": "备份格式错误或缺少必填项",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 73,
+        "zh-CN": "不支持的备份版本",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 74,
+        "zh-CN": "无效的主题颜色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 76,
+        "zh-CN": "最近游玩记录无效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 77,
+        "zh-CN": "Mod ID 无效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 78,
+        "zh-CN": "叠加层参数无效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 79,
+        "zh-CN": "好友监测轮询间隔无效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 81,
+        "zh-CN": "配置方案重复或当前方案不存在",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 84,
+        "zh-CN": "无效的配置方案或重复的 Flag",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 110,
+        "zh-CN": "配置总大小不能超过 4 MiB",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 111,
+        "zh-CN": "无法写入本地配置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 126,
+        "zh-CN": "已恢复配置（Mod 与字体需单独导入）",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/PresetAssets.kt": [
+      {
+        "line": 35,
+        "zh-CN": "预设文件 SHA-256 不匹配",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 38,
+        "zh-CN": "无法保存预设",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 45,
+        "zh-CN": "请选择 TTF 或 OTF 文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 47,
+        "zh-CN": "字体文件不完整",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 48,
+        "zh-CN": "无效的字体文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 54,
+        "zh-CN": "无法保存字体文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 65,
+        "zh-CN": "请先导入本地字体",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/RobloxFriendMonitor.kt": [
+      {
+        "line": 61,
+        "zh-CN": "Roblox 登录会话已过期",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 62,
+        "zh-CN": "请求过于频繁，稍后自动重试",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 83,
+        "zh-CN": "仅允许 HTTPS 访问 Roblox 官方接口",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 84,
+        "zh-CN": "拒绝访问非 Roblox 官方域名：${url.host}",
+        "en": "",
+        "placeholders": [
+          "${url.host}"
+        ]
+      },
+      {
+        "line": 91,
+        "zh-CN": "无法解析 Roblox 账号 ID",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 93,
+        "zh-CN": "无法解析 Roblox 用户名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 204,
+        "zh-CN": "请求被拒绝 (403)，请检查网络或代理",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 206,
+        "zh-CN": "获取账号失败 (HTTP ${res.code})",
+        "en": "",
+        "placeholders": [
+          "${res.code}"
+        ]
+      },
+      {
+        "line": 220,
+        "zh-CN": "请求被拒绝 (403)，请检查网络或代理",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 222,
+        "zh-CN": "获取好友请求失败 (HTTP ${res.code})",
+        "en": "",
+        "placeholders": [
+          "${res.code}"
+        ]
+      },
+      {
+        "line": 227,
+        "zh-CN": "无效的 Roblox 用户 ID",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 246,
+        "zh-CN": "该好友请求已失效或已被处理",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 249,
+        "zh-CN": "同意好友请求失败 (HTTP ${res.code})",
+        "en": "",
+        "placeholders": [
+          "${res.code}"
+        ]
+      },
+      {
+        "line": 249,
+        "zh-CN": "拒绝好友请求失败 (HTTP ${res.code})",
+        "en": "",
+        "placeholders": [
+          "${res.code}"
+        ]
+      },
+      {
+        "line": 267,
+        "zh-CN": "不支持的目标包名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 268,
+        "zh-CN": "无效的 Android 用户 ID",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 269,
+        "zh-CN": "无效的应用 UID",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 275,
+        "zh-CN": "临时路径不安全",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 362,
+        "zh-CN": "Roblox 好友请求通知",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 365,
+        "zh-CN": "实时提醒游戏账号收到的新好友请求，支持快捷同意或拒绝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 414,
+        "zh-CN": "新的好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 415,
+        "zh-CN": "${request.displayName} (@${request.username}) 请求添加你为好友",
+        "en": "",
+        "placeholders": [
+          "${request.displayName}",
+          "${request.username}"
+        ]
+      },
+      {
+        "line": 425,
+        "zh-CN": "同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 426,
+        "zh-CN": "拒绝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 446,
+        "zh-CN": "同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 447,
+        "zh-CN": "拒绝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 468,
+        "zh-CN": "已自动同意好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 469,
+        "zh-CN": "${request.displayName} (@${request.username}) 已加入你的好友列表",
+        "en": "",
+        "placeholders": [
+          "${request.displayName}",
+          "${request.username}"
+        ]
+      },
+      {
+        "line": 571,
+        "zh-CN": "已启动 Roblox 好友通知实时监测（${config.value.mode.label}）",
+        "en": "",
+        "placeholders": [
+          "${config.value.mode.label}"
+        ]
+      },
+      {
+        "line": 608,
+        "zh-CN": "已停止 Roblox 好友通知监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 615,
+        "zh-CN": "好友监测仅支持 Root 模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 620,
+        "zh-CN": "已开启好友监测（${clamped.mode.label}）",
+        "en": "",
+        "placeholders": [
+          "${clamped.mode.label}"
+        ]
+      },
+      {
+        "line": 620,
+        "zh-CN": "已关闭好友监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 626,
+        "zh-CN": "需要 Root 权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 631,
+        "zh-CN": "当前账号",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 632,
+        "zh-CN": "$acct 有 $count 条待处理请求",
+        "en": "",
+        "placeholders": [
+          "$acct",
+          "$count"
+        ]
+      },
+      {
+        "line": 634,
+        "zh-CN": "检查失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 644,
+        "zh-CN": "处理好友请求需要 Root 权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 648,
+        "zh-CN": "用户 #$userId",
+        "en": "",
+        "placeholders": [
+          "$userId"
+        ]
+      },
+      {
+        "line": 660,
+        "zh-CN": "已同意 $label 的好友请求",
+        "en": "",
+        "placeholders": [
+          "$label"
+        ]
+      },
+      {
+        "line": 660,
+        "zh-CN": "已拒绝 $label 的好友请求",
+        "en": "",
+        "placeholders": [
+          "$label"
+        ]
+      },
+      {
+        "line": 666,
+        "zh-CN": "同意好友请求失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 666,
+        "zh-CN": "拒绝好友请求失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 682,
+        "zh-CN": "未检测到登录会话，请先打开 Roblox 登录",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 690,
+        "zh-CN": "登录会话已过期，请重新打开 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 699,
+        "zh-CN": "Root 权限未就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 717,
+        "zh-CN": "好友监测已关联账号：${user.displayName} (@${user.name})，当前待处理 ${requests.size} 条",
+        "en": "",
+        "placeholders": [
+          "${requests.size}",
+          "${user.displayName}",
+          "${user.name}"
+        ]
+      },
+      {
+        "line": 750,
+        "zh-CN": "已自动同意好友请求：${req.displayName} (@${req.username})",
+        "en": "",
+        "placeholders": [
+          "${req.displayName}",
+          "${req.username}"
+        ]
+      },
+      {
+        "line": 754,
+        "zh-CN": "已自动同意好友",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 756,
+        "zh-CN": "已同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 764,
+        "zh-CN": "收到好友请求：${req.displayName} (@${req.username})",
+        "en": "",
+        "placeholders": [
+          "${req.displayName}",
+          "${req.username}"
+        ]
+      },
+      {
+        "line": 768,
+        "zh-CN": "新的好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 770,
+        "zh-CN": "待处理",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 796,
+        "zh-CN": "请求过于频繁，稍后重试",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 800,
+        "zh-CN": "监测好友请求失败",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "data/real/RootAssets.kt": [
+      {
+        "line": 34,
+        "zh-CN": "未找到 ${target.displayName} 的安装包路径",
+        "en": "",
+        "placeholders": [
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 60,
+        "zh-CN": "已通过 Root 挂载应用 $patchedCount 个资源文件（未改写原安装包，下次启动即生效）",
+        "en": "",
+        "placeholders": [
+          "$patchedCount"
+        ]
+      },
+      {
+        "line": 69,
+        "zh-CN": "已卸载 Root 资源挂载并还原 ${target.shortName} 原始安装包",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 76,
+        "zh-CN": "不支持的目标包名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 78,
+        "zh-CN": "安装包路径无效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 82,
+        "zh-CN": "[ `id -u` = 0 ] || { echo '未获得 Root 权限'; exit 1; }",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 111,
+        "zh-CN": "临时安装包路径无效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 116,
+        "zh-CN": "[ -e \"${'$'}T\" ] || { echo '未找到目标 Roblox 安装包'; exit 4; }",
+        "en": "",
+        "placeholders": [
+          "${'$'}"
+        ]
+      },
+      {
+        "line": 117,
+        "zh-CN": "[ -f \"${'$'}B\" ] || { echo '未找到构建好的补丁安装包'; exit 2; }",
+        "en": "",
+        "placeholders": [
+          "${'$'}"
+        ]
+      },
+      {
+        "line": 131,
+        "zh-CN": "${'$'}NS mount -o bind \"${'$'}D\" \"${'$'}T\" || { echo 'Root 挂载失败，请检查内核/挂载命名空间权限'; exit 5; }",
+        "en": "",
+        "placeholders": [
+          "${'$'}"
+        ]
+      }
+    ],
+    "data/real/SettingsService.kt": [
+      {
+        "line": 73,
+        "zh-CN": "权限不足或命令执行失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 78,
+        "zh-CN": "授权或命令执行超时",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 195,
+        "zh-CN": "[ -n \"${'$'}base\" ] || { echo '无法访问目标应用私有目录，请确认 Roblox 已安装且 Root 具备全局挂载命名空间权限'; exit 1; }",
+        "en": "",
+        "placeholders": [
+          "${'$'}"
+        ]
+      },
+      {
+        "line": 200,
+        "zh-CN": "echo '无法识别目标应用 UID'",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 222,
+        "zh-CN": "[ -s \"${'$'}base/files/exe/ClientSettings/ClientAppSettings.json\" ] || { echo '写入目标 ClientAppSettings.json 失败'; exit 1; }",
+        "en": "",
+        "placeholders": [
+          "${'$'}"
+        ]
+      },
+      {
+        "line": 433,
+        "zh-CN": "[ ! -L '$TMP_FLAGS' ] && [ ! -d '$TMP_FLAGS' ] || { echo '临时配置路径异常（符号链接或目录）'; exit 1; }",
+        "en": "",
+        "placeholders": [
+          "$TMP_FLAGS"
+        ]
+      },
+      {
+        "line": 438,
+        "zh-CN": "[ `wc -c < \"${'$'}tmp\"` -eq $byteSize ] || { echo '写入配置字节数校验失败'; exit 1; }",
+        "en": "",
+        "placeholders": [
+          "$byteSize",
+          "${'$'}"
+        ]
+      },
+      {
+        "line": 448,
+        "zh-CN": "[ -r '$TMP_FLAGS' ] || { echo '无法读取写入后的临时配置文件'; exit 1; }",
+        "en": "",
+        "placeholders": [
+          "$TMP_FLAGS"
+        ]
+      },
+      {
+        "line": 500,
+        "zh-CN": "不支持的目标包名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 525,
+        "zh-CN": "不支持的目标包名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 526,
+        "zh-CN": "无效的刷新率：$targetHz",
+        "en": "",
+        "placeholders": [
+          "$targetHz"
+        ]
+      },
+      {
+        "line": 761,
+        "zh-CN": "不支持的目标包名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 766,
+        "zh-CN": "无效的刷新率：$targetHz",
+        "en": "",
+        "placeholders": [
+          "$targetHz"
+        ]
+      },
+      {
+        "line": 820,
+        "zh-CN": "不支持的目标包名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 878,
+        "zh-CN": "无效的截图文件名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 881,
+        "zh-CN": "[ ! -L \"${'$'}dir\" ] || { echo '截图目录异常'; exit 1; }",
+        "en": "",
+        "placeholders": [
+          "${'$'}"
+        ]
+      },
+      {
+        "line": 884,
+        "zh-CN": "[ ! -L \"${'$'}out\" ] && [ ! -d \"${'$'}out\" ] || { echo '截图路径异常'; exit 1; }",
+        "en": "",
+        "placeholders": [
+          "${'$'}"
+        ]
+      },
+      {
+        "line": 887,
+        "zh-CN": "[ -s \"${'$'}out\" ] || { echo '截图文件为空'; exit 1; }",
+        "en": "",
+        "placeholders": [
+          "${'$'}"
+        ]
+      },
+      {
+        "line": 910,
+        "zh-CN": "不支持的目标包名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 970,
+        "zh-CN": "不支持的目标包名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1067,
+        "zh-CN": "不支持的目标包名",
+        "en": "",
+        "placeholders": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,2531 @@
+{
+  "module": "ui_screens",
+  "label": "界面页面 (ui/screens)",
+  "locale": "zh-CN",
+  "fileCount": 7,
+  "entryCount": 398,
+  "files": {
+    "ui/screens/AboutScreen.kt": [
+      {
+        "line": 130,
+        "zh-CN": "由 Flowstrap 社区开发的开源 Android Roblox 启动器，适配手机与平板双栏。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 140,
+        "zh-CN": "访问官网",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 149,
+        "zh-CN": "加入 QQ 群",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 166,
+        "zh-CN": "支持与鸣谢",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 171,
+        "zh-CN": "由 Flowstrap 社区维护的开源项目，随缘更新。感谢每一位在爱发电支持的朋友，你的昵称会出现在鸣谢名单里。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 179,
+        "zh-CN": "查看鸣谢名单",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 188,
+        "zh-CN": "去爱发电",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 208,
+        "zh-CN": "官方网站",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 209,
+        "zh-CN": "GitHub 仓库",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 210,
+        "zh-CN": "爱发电主页",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 211,
+        "zh-CN": "官方 QQ 群",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 211,
+        "zh-CN": "Flowstrap启动器交流群",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 216,
+        "zh-CN": "官方与社区链接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 319,
+        "zh-CN": "GNU General Public License v3.0（GPL-3.0）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 324,
+        "zh-CN": "Flowstrap Mobile 由 Flowstrap 社区开源维护，为独立第三方启动器，与 Roblox Corporation 无隶属关系。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 331,
+        "zh-CN": "查看许可",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 417,
+        "zh-CN": "鸣谢名单尚未开放。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 418,
+        "zh-CN": "目前还没有公开署名。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 419,
+        "zh-CN": "共 ${result.size} 位公开署名的支持者，感谢一路同行。",
+        "en": "",
+        "placeholders": [
+          "${result.size}"
+        ]
+      },
+      {
+        "line": 422,
+        "zh-CN": "暂时无法获取名单，请稍后重试。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 424,
+        "zh-CN": "暂时无法获取名单，请稍后重试。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 439,
+        "zh-CN": "返回关于",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 445,
+        "zh-CN": "刷新名单",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 447,
+        "zh-CN": "爱发电",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 459,
+        "zh-CN": "感谢每一位在爱发电支持的朋友",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/screens/AppearanceScreen.kt": [
+      {
+        "line": 184,
+        "zh-CN": "关于 Flowstrap 和版本更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 198,
+        "zh-CN": "莫奈取色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 251,
+        "zh-CN": "系统莫奈取色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 265,
+        "zh-CN": "已跟随系统",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 271,
+        "zh-CN": "跟随壁纸自动换色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 295,
+        "zh-CN": "低于 Android 12，系统莫奈取色将回退为时段配色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 332,
+        "zh-CN": "当前时段：${state.currentTimePeriod.name}",
+        "en": "",
+        "placeholders": [
+          "${state.currentTimePeriod.name}"
+        ]
+      },
+      {
+        "line": 396,
+        "zh-CN": "再抽一枚",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 409,
+        "zh-CN": "用作固定色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 421,
+        "zh-CN": "自定义主色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 439,
+        "zh-CN": "固定莫奈主色：$matchedName",
+        "en": "",
+        "placeholders": [
+          "$matchedName"
+        ]
+      },
+      {
+        "line": 483,
+        "zh-CN": "已选中 $name",
+        "en": "",
+        "placeholders": [
+          "$name"
+        ]
+      },
+      {
+        "line": 534,
+        "zh-CN": "深浅色模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 555,
+        "zh-CN": "色板风格",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 575,
+        "zh-CN": "对比度",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 601,
+        "zh-CN": "弹性动效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 606,
+        "zh-CN": "页面切换与浮层使用弹簧过渡",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 620,
+        "zh-CN": "实时莫奈色板预览",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 670,
+        "zh-CN": "启动器更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 709,
+        "zh-CN": "当前版本：${upd.currentVersion}",
+        "en": "",
+        "placeholders": [
+          "${upd.currentVersion}"
+        ]
+      },
+      {
+        "line": 723,
+        "zh-CN": "新版本 ${upd.latestVersion}",
+        "en": "",
+        "placeholders": [
+          "${upd.latestVersion}"
+        ]
+      },
+      {
+        "line": 739,
+        "zh-CN": "更新说明",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 764,
+        "zh-CN": "正在下载 ${(upd.downloadProgress * 100).toInt()}%，$it",
+        "en": "",
+        "placeholders": [
+          "$it",
+          "${(upd.downloadProgress * 100).toInt()}"
+        ]
+      },
+      {
+        "line": 765,
+        "zh-CN": "正在下载更新 ${(upd.downloadProgress * 100).toInt()}%",
+        "en": "",
+        "placeholders": [
+          "${(upd.downloadProgress * 100).toInt()}"
+        ]
+      },
+      {
+        "line": 790,
+        "zh-CN": "检查更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 804,
+        "zh-CN": "下载更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 825,
+        "zh-CN": "未安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 828,
+        "zh-CN": "Roblox 客户端更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 845,
+        "zh-CN": "国际版 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 851,
+        "zh-CN": "当前 $installedText，最新 ${upd.latestVersion}",
+        "en": "",
+        "placeholders": [
+          "$installedText",
+          "${upd.latestVersion}"
+        ]
+      },
+      {
+        "line": 853,
+        "zh-CN": "当前 $installedText",
+        "en": "",
+        "placeholders": [
+          "$installedText"
+        ]
+      },
+      {
+        "line": 861,
+        "zh-CN": "新版本 ${upd.latestVersion}",
+        "en": "",
+        "placeholders": [
+          "${upd.latestVersion}"
+        ]
+      },
+      {
+        "line": 868,
+        "zh-CN": "已最新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 877,
+        "zh-CN": "当前更新源（Yatmt/CRD-APK）仅提供国际版 Roblox，切换回国际版可检查更新。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 897,
+        "zh-CN": "正在下载 ${(upd.downloadProgress * 100).toInt()}%，$it",
+        "en": "",
+        "placeholders": [
+          "$it",
+          "${(upd.downloadProgress * 100).toInt()}"
+        ]
+      },
+      {
+        "line": 898,
+        "zh-CN": "正在下载 Roblox ${(upd.downloadProgress * 100).toInt()}%",
+        "en": "",
+        "placeholders": [
+          "${(upd.downloadProgress * 100).toInt()}"
+        ]
+      },
+      {
+        "line": 923,
+        "zh-CN": "检查更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 937,
+        "zh-CN": "未安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 937,
+        "zh-CN": "下载安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 937,
+        "zh-CN": "下载更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 954,
+        "zh-CN": "${state.selectedTarget.displayName}（未安装）",
+        "en": "",
+        "placeholders": [
+          "${state.selectedTarget.displayName}"
+        ]
+      },
+      {
+        "line": 962,
+        "zh-CN": "设备与权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 967,
+        "zh-CN": "目标客户端",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 988,
+        "zh-CN": "权限助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1009,
+        "zh-CN": "重新打开引导",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1010,
+        "zh-CN": "客户端与权限设置向导",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1045,
+        "zh-CN": "备份",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1046,
+        "zh-CN": "请先保存或重置修改",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1046,
+        "zh-CN": "不含 Mod 与字体文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1064,
+        "zh-CN": "导出 JSON",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1078,
+        "zh-CN": "导入备份",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1111,
+        "zh-CN": "UI 演示模拟",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1116,
+        "zh-CN": "实时切换权限等级与客户端安装状态",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1128,
+        "zh-CN": "收起",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1128,
+        "zh-CN": "展开",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1140,
+        "zh-CN": "模拟权限等级",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1160,
+        "zh-CN": "模拟客户端安装状态",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/screens/EngineScreen.kt": [
+      {
+        "line": 97,
+        "zh-CN": "默认",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 103,
+        "zh-CN": "无限制",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 118,
+        "zh-CN": "性能预设",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 173,
+        "zh-CN": "帧率与高刷",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 189,
+        "zh-CN": "图形与渲染",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 199,
+        "zh-CN": "帧率与高刷",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 219,
+        "zh-CN": "图形与渲染",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 242,
+        "zh-CN": "悬浮叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 263,
+        "zh-CN": "好友通知监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 279,
+        "zh-CN": "悬浮叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 301,
+        "zh-CN": "好友通知监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 361,
+        "zh-CN": "帧率上限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 367,
+        "zh-CN": "已打包 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，重新打包后更新",
+        "en": "",
+        "placeholders": [
+          "${formatFpsCapLabel(repack.bakedFpsCap!!)}"
+        ]
+      },
+      {
+        "line": 368,
+        "zh-CN": "重打包解锁已开启，改完重新打包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 370,
+        "zh-CN": "实际数值 9999 FPS",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 370,
+        "zh-CN": "默认跟随系统",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 371,
+        "zh-CN": "免 Root 可在 Mods 页开启重打包解锁",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 383,
+        "zh-CN": "当前屏幕最高 ${maxDisplayHz}Hz，实际显示帧率不会超过屏幕上限",
+        "en": "",
+        "placeholders": [
+          "${maxDisplayHz}"
+        ]
+      },
+      {
+        "line": 385,
+        "zh-CN": "当前屏幕最高 ${maxDisplayHz}Hz",
+        "en": "",
+        "placeholders": [
+          "${maxDisplayHz}"
+        ]
+      },
+      {
+        "line": 451,
+        "zh-CN": "需重新打包才会生效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 452,
+        "zh-CN": "当前重打包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，改到 ${formatFpsCapLabel(engine.fpsCap)} 后请到 Mods 页重新打包安装。",
+        "en": "",
+        "placeholders": [
+          "${formatFpsCapLabel(engine.fpsCap)}",
+          "${formatFpsCapLabel(repack.bakedFpsCap!!)}"
+        ]
+      },
+      {
+        "line": 453,
+        "zh-CN": "去 Mods 页",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 460,
+        "zh-CN": "如何解除游戏内帧率限制",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 461,
+        "zh-CN": "免 Root 可在 Mods 页开启实验性重打包解锁（有高封号风险），或使用 Root 直接写入 FramerateCap。新版 Roblox 已忽略手动添加的帧率 Flag。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 462,
+        "zh-CN": "去 Mods 页",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 480,
+        "zh-CN": "OriginOS 高刷说明",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 485,
+        "zh-CN": "未在白名单的应用常被系统锁在 120Hz 或 60Hz，请在系统设置开启高刷应用列表与 Monster 模式。游戏魔盒超帧属于插帧，会增加输入延迟。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 514,
+        "zh-CN": "解除系统 60Hz 限帧",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 520,
+        "zh-CN": "写入 FramerateCap 并解除系统 60Hz 限帧",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 522,
+        "zh-CN": "解除系统 60Hz 限帧与系统级帧率干预",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 550,
+        "zh-CN": "将 Roblox 标记为游戏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 555,
+        "zh-CN": "写入系统游戏分类，方便游戏空间和高刷识别。Flowstrap 安装的包可直接写入，其他来源需要 Shizuku 或 Root。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 565,
+        "zh-CN": "标记",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 572,
+        "zh-CN": "需要权限助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 573,
+        "zh-CN": "连接 Shizuku、ADB 或 Root 后可解除 60Hz 限帧",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 574,
+        "zh-CN": "去配置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 590,
+        "zh-CN": "监测中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 591,
+        "zh-CN": "采样中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 592,
+        "zh-CN": "已记录 $totalRecords 条",
+        "en": "",
+        "placeholders": [
+          "$totalRecords"
+        ]
+      },
+      {
+        "line": 593,
+        "zh-CN": "待机",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 632,
+        "zh-CN": "帧率诊断监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 647,
+        "zh-CN": "启动游戏后记录屏幕刷新率变化与重打包注入状态。连接 Shizuku 后还可采集系统层限帧日志。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 649,
+        "zh-CN": "启动游戏后会在前台自动采样屏幕模式、系统限帧投票、SurfaceFlinger 帧率与重打包注入日志。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 677,
+        "zh-CN": "停止监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 677,
+        "zh-CN": "监测并启动",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 683,
+        "zh-CN": "查看与导出",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 700,
+        "zh-CN": "Allowlist 兼容模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 701,
+        "zh-CN": "与当前方案合并，非允许列表项可能被游戏忽略",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 724,
+        "zh-CN": "图形接口",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 725,
+        "zh-CN": "现代设备推荐 Vulkan",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 746,
+        "zh-CN": "光照技术",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 747,
+        "zh-CN": "Voxel 更省性能，Future 观感更精细",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 770,
+        "zh-CN": "纹理质量",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 771,
+        "zh-CN": "调低可减少显存占用与掉帧",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 794,
+        "zh-CN": "抗锯齿 (MSAA)",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 795,
+        "zh-CN": "关闭或自动可获得更稳帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 816,
+        "zh-CN": "简化草地",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 817,
+        "zh-CN": "缩短草丛渲染距离",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 845,
+        "zh-CN": "纯灰天空",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 846,
+        "zh-CN": "替换天空盒为纯灰背景",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 870,
+        "zh-CN": "禁用阴影",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 871,
+        "zh-CN": "关闭实时阴影，降低发热",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/screens/FastFlagsScreen.kt": [
+      {
+        "line": 124,
+        "zh-CN": "同步已就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 125,
+        "zh-CN": "保存时写入 $syncPath",
+        "en": "",
+        "placeholders": [
+          "$syncPath"
+        ]
+      },
+      {
+        "line": 126,
+        "zh-CN": "状态",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 132,
+        "zh-CN": "未连接权限助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 133,
+        "zh-CN": "同步配置到 Roblox 需连接 Shizuku、ADB 或 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 134,
+        "zh-CN": "配置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 144,
+        "zh-CN": "配置方案",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 145,
+        "zh-CN": "当前共 ${activeFlags.size} 条 FastFlags",
+        "en": "",
+        "placeholders": [
+          "${activeFlags.size}"
+        ]
+      },
+      {
+        "line": 190,
+        "zh-CN": "JSON 编辑",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 198,
+        "zh-CN": "导入 JSON",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 206,
+        "zh-CN": "导出合并设置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 219,
+        "zh-CN": "清空",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 238,
+        "zh-CN": "JSON 编辑",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 251,
+        "zh-CN": "清空",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 255,
+        "zh-CN": "导入 JSON",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 256,
+        "zh-CN": "导出合并设置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 266,
+        "zh-CN": "快捷预设",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 267,
+        "zh-CN": "常用 Allowlist 项",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 298,
+        "zh-CN": "Flag 列表",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 300,
+        "zh-CN": "显示全部 ${activeFlags.size} 项",
+        "en": "",
+        "placeholders": [
+          "${activeFlags.size}"
+        ]
+      },
+      {
+        "line": 302,
+        "zh-CN": "筛选结果 ${filteredFlags.size} / ${activeFlags.size} 项",
+        "en": "",
+        "placeholders": [
+          "${activeFlags.size}",
+          "${filteredFlags.size}"
+        ]
+      },
+      {
+        "line": 316,
+        "zh-CN": "收起添加",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 316,
+        "zh-CN": "快速添加",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 336,
+        "zh-CN": "快速添加 FastFlag",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 348,
+        "zh-CN": "键名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 357,
+        "zh-CN": "值",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 368,
+        "zh-CN": "键名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 377,
+        "zh-CN": "值",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 417,
+        "zh-CN": "添加到方案",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 427,
+        "zh-CN": "搜索 Flag",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 439,
+        "zh-CN": "清除搜索",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 467,
+        "zh-CN": "无匹配项",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 467,
+        "zh-CN": "暂无 FastFlags",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 469,
+        "zh-CN": "请清除搜索词或切换分类",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 471,
+        "zh-CN": "可从上方开启预设或手动添加",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 473,
+        "zh-CN": "重置筛选",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 473,
+        "zh-CN": "快速添加",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 579,
+        "zh-CN": "编辑 Flag",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 590,
+        "zh-CN": "删除 Flag",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 609,
+        "zh-CN": "允许列表内",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 616,
+        "zh-CN": "可能被忽略",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 654,
+        "zh-CN": "编辑 FastFlag",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 670,
+        "zh-CN": "Flag 值",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 696,
+        "zh-CN": "保存",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 701,
+        "zh-CN": "取消",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/screens/HomeScreen.kt": [
+      {
+        "line": 165,
+        "zh-CN": "查看更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 177,
+        "zh-CN": "帧率上限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 179,
+        "zh-CN": "默认",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 180,
+        "zh-CN": "无限制",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 185,
+        "zh-CN": "重打包解锁",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 187,
+        "zh-CN": "需重打包或 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 199,
+        "zh-CN": "${state.activeFlags.size} 项",
+        "en": "",
+        "placeholders": [
+          "${state.activeFlags.size}"
+        ]
+      },
+      {
+        "line": 200,
+        "zh-CN": "默认方案",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 209,
+        "zh-CN": "Mods & 字体",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 210,
+        "zh-CN": "${state.enabledModsCount} 启用",
+        "en": "",
+        "placeholders": [
+          "${state.enabledModsCount}"
+        ]
+      },
+      {
+        "line": 220,
+        "zh-CN": "权限助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 222,
+        "zh-CN": "已连接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 222,
+        "zh-CN": "点击配置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 347,
+        "zh-CN": "快速直连",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 352,
+        "zh-CN": "输入 Place ID 或 Roblox 链接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 366,
+        "zh-CN": "Place ID 或游戏链接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 379,
+        "zh-CN": "清除",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 412,
+        "zh-CN": "立即加入",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 454,
+        "zh-CN": "最近游玩",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 458,
+        "zh-CN": "清空",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 469,
+        "zh-CN": "暂无游玩记录",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 471,
+        "zh-CN": "在 Roblox 中进入体验会自动记录，也可通过上方快速直连添加",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 473,
+        "zh-CN": "免 Root 无法读取游戏内记录，通过上方快速直连或分享游戏链接后会记录在这里",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 536,
+        "zh-CN": "${exp.subtitle}，ID ${exp.placeId}，${exp.lastPlayed}",
+        "en": "",
+        "placeholders": [
+          "${exp.lastPlayed}",
+          "${exp.placeId}",
+          "${exp.subtitle}"
+        ]
+      },
+      {
+        "line": 573,
+        "zh-CN": "取消收藏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 573,
+        "zh-CN": "置顶收藏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 605,
+        "zh-CN": "（未安装）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 617,
+        "zh-CN": "默认帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 618,
+        "zh-CN": "无限制帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 621,
+        "zh-CN": "$fpsSummary，${state.engineDraft.graphicsApi.label}，${state.activeFlags.size} 项 Flags",
+        "en": "",
+        "placeholders": [
+          "$fpsSummary",
+          "${state.activeFlags.size}",
+          "${state.engineDraft.graphicsApi.label}"
+        ]
+      },
+      {
+        "line": 670,
+        "zh-CN": "有未保存更改，启动时自动同步",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 706,
+        "zh-CN": "正在启动…",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 719,
+        "zh-CN": "启动 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 749,
+        "zh-CN": "更多启动选项",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 758,
+        "zh-CN": "切换国际版 / VNG",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 768,
+        "zh-CN": "配置权限助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 778,
+        "zh-CN": "关于 Flowstrap",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 788,
+        "zh-CN": "查看启动日志",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/screens/ModsScreen.kt": [
+      {
+        "line": 115,
+        "zh-CN": "全部",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 150,
+        "zh-CN": "全部",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 155,
+        "zh-CN": "全部",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 228,
+        "zh-CN": "$provider 已就绪",
+        "en": "",
+        "placeholders": [
+          "$provider"
+        ]
+      },
+      {
+        "line": 229,
+        "zh-CN": "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}",
+        "en": "",
+        "placeholders": [
+          "${state.enabledModsCount}",
+          "${state.fontConfig.selectedFont.label}"
+        ]
+      },
+      {
+        "line": 230,
+        "zh-CN": "权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 248,
+        "zh-CN": "立即应用到 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 260,
+        "zh-CN": "还原原始文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 276,
+        "zh-CN": "发现社区",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 276,
+        "zh-CN": "已安装与字体",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 296,
+        "zh-CN": "搜索 Mod 或作者",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 308,
+        "zh-CN": "清除搜索",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 335,
+        "zh-CN": "加载失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 335,
+        "zh-CN": "无匹配 Mod",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 336,
+        "zh-CN": "可清除筛选，或切换标签导入本地压缩包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 337,
+        "zh-CN": "重试",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 337,
+        "zh-CN": "重置筛选",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 341,
+        "zh-CN": "全部",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 442,
+        "zh-CN": "还原官方原版？",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 443,
+        "zh-CN": "选择卸载方式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 444,
+        "zh-CN": "导出前风险确认",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 445,
+        "zh-CN": "重打包风险确认",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 446,
+        "zh-CN": "开启实验性 FPS 解除？",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 447,
+        "zh-CN": "首次切换为本地签名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 450,
+        "zh-CN": "还原原版前需卸载当前自签名版（会清除本地登录状态）。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 451,
+        "zh-CN": "请选择如何卸载当前 ${state.selectedTarget.shortName}：",
+        "en": "",
+        "placeholders": [
+          "${state.selectedTarget.shortName}"
+        ]
+      },
+      {
+        "line": 453,
+        "zh-CN": "当前已开启实验性 FPS 注入（DEX + 清单修改），导出安装包存在极大封号风险，请先确认。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 455,
+        "zh-CN": "即将生成并导出使用本地密钥重签名的 Roblox 安装包，请先确认已知晓风险。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 459,
+        "zh-CN": "即将生成独立共存版（${state.selectedTarget.coexistAppLabel}）并注入实验性 FPS 解锁，无需卸载原版，但存在极大封号风险，请先确认。",
+        "en": "",
+        "placeholders": [
+          "${state.selectedTarget.coexistAppLabel}"
+        ]
+      },
+      {
+        "line": 461,
+        "zh-CN": "即将生成独立共存版（${state.selectedTarget.coexistAppLabel}），可与原版或其他启动器并存、无需卸载原版，请先确认已知晓风险。",
+        "en": "",
+        "placeholders": [
+          "${state.selectedTarget.coexistAppLabel}"
+        ]
+      },
+      {
+        "line": 463,
+        "zh-CN": "当前已开启实验性 FPS 注入（DEX + 清单修改），覆盖安装存在极大封号风险，请先确认。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 465,
+        "zh-CN": "即将使用本地密钥重签名并覆盖安装 Roblox（不丢失登录态），请先确认已知晓风险。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 467,
+        "zh-CN": "此功能仅用于用户自行测试：重打包时会向 Roblox 的 base.apk 注入额外 DEX（classesN.dex）并修改 AndroidManifest.xml，用于启动时改写 GlobalBasicSettings_13.xml 的 FramerateCap。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 468,
+        "zh-CN": "首次应用需卸载官方原版并重装本地签名版（会清除登录态）。后续增删 Mod 或换字体可直接覆盖更新、不丢登录。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 470,
+        "zh-CN": "当前已开启实验性 FPS 注入（DEX + 清单修改），存在极大封号风险；使用期间无法通过 Play 商店直接增量更新。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 472,
+        "zh-CN": "当前仅替换资源（Mod / 字体 / 音效 / 光标），不会解锁游戏内 FPS；使用期间无法通过 Play 商店直接增量更新，部分设备可能无法使用 Google 快捷登录。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 476,
+        "zh-CN": "继续还原",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 477,
+        "zh-CN": "开始卸载",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 478,
+        "zh-CN": "知晓并导出",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 479,
+        "zh-CN": "知晓并安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 480,
+        "zh-CN": "确认开启实验功能",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 481,
+        "zh-CN": "知晓并打包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 517,
+        "zh-CN": "极高封号风险警告",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 517,
+        "zh-CN": "封号与免责说明",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 523,
+        "zh-CN": "注入额外 DEX 并修改 AndroidManifest.xml 属于客户端代码与清单篡改，极易触发 Roblox / Hyperion 反作弊检测，存在极高的账号永久封禁、设备受限或启动闪退风险，且随游戏更新随时可能失效。仅建议用小号自行测试，Flowstrap 不承担任何责任，全部后果由你本人承担。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 525,
+        "zh-CN": "重打包并更改 Roblox 安装包签名属于第三方修改行为，可能违反 Roblox 服务条款并触发反作弊或完整性检测，存在账号受限、临时或永久封禁等风险。Flowstrap 仅在设备本地提供文件处理，不对任何封号、数据丢失或无法更新承担责任，继续使用即代表你知情并自行承担全部后果。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 549,
+        "zh-CN": "我已知晓注入 DEX/修改清单存在极大封号风险，仅自愿自行测试并承担全部后果",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 551,
+        "zh-CN": "我已知晓上述封号及使用风险，愿意自行承担全部后果",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 562,
+        "zh-CN": "卸载方式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 593,
+        "zh-CN": "${mode.label}（需先连接 Shizuku / ADB）",
+        "en": "",
+        "placeholders": [
+          "${mode.label}"
+        ]
+      },
+      {
+        "line": 641,
+        "zh-CN": "取消",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 746,
+        "zh-CN": "本地 Mod 包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 747,
+        "zh-CN": "已启用 ${state.enabledModsCount} / ${state.localMods.size}",
+        "en": "",
+        "placeholders": [
+          "${state.enabledModsCount}",
+          "${state.localMods.size}"
+        ]
+      },
+      {
+        "line": 760,
+        "zh-CN": "导入压缩包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 768,
+        "zh-CN": "暂无本地 Mod",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 769,
+        "zh-CN": "可从社区下载，或导入本地 .zip / .7z 包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 770,
+        "zh-CN": "选择压缩包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 781,
+        "zh-CN": "冲突提示：${mod.conflictHint}",
+        "en": "",
+        "placeholders": [
+          "${mod.conflictHint}"
+        ]
+      },
+      {
+        "line": 805,
+        "zh-CN": "删除 Mod",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 835,
+        "zh-CN": "音效与光标",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 849,
+        "zh-CN": "音效预设",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 890,
+        "zh-CN": "光标样式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 936,
+        "zh-CN": "游戏字体",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1000,
+        "zh-CN": "本地字体文件：$fileName",
+        "en": "",
+        "placeholders": [
+          "$fileName"
+        ]
+      },
+      {
+        "line": 1094,
+        "zh-CN": "下载中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1095,
+        "zh-CN": "校验中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1096,
+        "zh-CN": "安装中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1114,
+        "zh-CN": "更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1130,
+        "zh-CN": "已安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1146,
+        "zh-CN": "下载",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1217,
+        "zh-CN": "有可用更新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1240,
+        "zh-CN": "${mod.downloads} 下载",
+        "en": "",
+        "placeholders": [
+          "${mod.downloads}"
+        ]
+      },
+      {
+        "line": 1269,
+        "zh-CN": "共存版已安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1270,
+        "zh-CN": "共存模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1271,
+        "zh-CN": "本地签名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1272,
+        "zh-CN": "官方原版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1273,
+        "zh-CN": "已有备份",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1274,
+        "zh-CN": "未安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1288,
+        "zh-CN": "未设置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1310,
+        "zh-CN": "免 Root 重打包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1325,
+        "zh-CN": "已打包 ${formatFpsCapLabel(repack.bakedFpsCap)}",
+        "en": "",
+        "placeholders": [
+          "${formatFpsCapLabel(repack.bakedFpsCap)}"
+        ]
+      },
+      {
+        "line": 1340,
+        "zh-CN": "备份 %.0f MB",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1347,
+        "zh-CN": "安装器：$installerName",
+        "en": "",
+        "placeholders": [
+          "$installerName"
+        ]
+      },
+      {
+        "line": 1355,
+        "zh-CN": "配置 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1361,
+        "zh-CN": "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}（已开启 FPS 注入，目标 $fpsLabel）",
+        "en": "",
+        "placeholders": [
+          "$fpsLabel",
+          "${state.enabledModsCount}",
+          "${state.fontConfig.selectedFont.label}"
+        ]
+      },
+      {
+        "line": 1363,
+        "zh-CN": "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}（仅替换资源）",
+        "en": "",
+        "placeholders": [
+          "${state.enabledModsCount}",
+          "${state.fontConfig.selectedFont.label}"
+        ]
+      },
+      {
+        "line": 1386,
+        "zh-CN": "共存版重打包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1391,
+        "zh-CN": "改写包名为 ${state.selectedTarget.coexistTarget.packageName}，可与原版或 Void 并存，无需卸载原版",
+        "en": "",
+        "placeholders": [
+          "${state.selectedTarget.coexistTarget.packageName}"
+        ]
+      },
+      {
+        "line": 1430,
+        "zh-CN": "实验性：免 Root 解除帧率上限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1435,
+        "zh-CN": "极大封号风险",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1443,
+        "zh-CN": "已安装版本固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，点击「打包并安装」更新为 $fpsLabel",
+        "en": "",
+        "placeholders": [
+          "$fpsLabel",
+          "${formatFpsCapLabel(repack.bakedFpsCap!!)}"
+        ]
+      },
+      {
+        "line": 1445,
+        "zh-CN": "打包时注入 DEX 与清单，启动后改写 FramerateCap（当前目标 $fpsLabel）",
+        "en": "",
+        "placeholders": [
+          "$fpsLabel"
+        ]
+      },
+      {
+        "line": 1447,
+        "zh-CN": "打包时注入 DEX 与清单，需先在「引擎」页设置大于 0 的目标帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1470,
+        "zh-CN": "注意：无论是否开启实验功能，免 Root 重打包均会更改 Roblox 签名并可能违反服务条款；开启 FPS 注入会篡改代码与清单，存在极高封号风险，后果需自行承担。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1484,
+        "zh-CN": "正在处理…",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1527,
+        "zh-CN": "旧版已卸载，点击装回原版 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1528,
+        "zh-CN": "重打包版本已就绪，点击覆盖安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1529,
+        "zh-CN": "旧版已卸载，点击安装重打包版本",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1532,
+        "zh-CN": "原版安装包已就绪，请先卸载当前自签名版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1532,
+        "zh-CN": "重打包已完成，请先卸载原版 Roblox 后安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1544,
+        "zh-CN": "卸载旧版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1558,
+        "zh-CN": "立即安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1589,
+        "zh-CN": "打包并安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1602,
+        "zh-CN": "导出安装包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1626,
+        "zh-CN": "还原原版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1633,
+        "zh-CN": "清理备份",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/screens/OnboardingScreen.kt": [
+      {
+        "line": 173,
+        "zh-CN": "跳过",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 216,
+        "zh-CN": "上一步",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 232,
+        "zh-CN": "下一步",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 252,
+        "zh-CN": "进入 Flowstrap",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 264,
+        "zh-CN": "高帧引擎",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 264,
+        "zh-CN": "免 Root 重打包解锁帧率，配合系统高刷",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 265,
+        "zh-CN": "多方案切换与 JSON 导入导出",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 266,
+        "zh-CN": "Mods 与字体",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 266,
+        "zh-CN": "无权限也能重打包，Root 免重装挂载",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 267,
+        "zh-CN": "莫奈配色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 267,
+        "zh-CN": "壁纸取色、时段配色与自定义主色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 293,
+        "zh-CN": "欢迎使用 Flowstrap",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 303,
+        "zh-CN": "Roblox Android 启动器",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 360,
+        "zh-CN": "选择目标客户端",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 365,
+        "zh-CN": "支持国际版与 VNG 越南服",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 380,
+        "zh-CN": "已检测到 $installedCount / ${targets.size} 个客户端",
+        "en": "",
+        "placeholders": [
+          "$installedCount",
+          "${targets.size}"
+        ]
+      },
+      {
+        "line": 396,
+        "zh-CN": "重新检测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 490,
+        "zh-CN": "已安装 v${info.versionName ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 502,
+        "zh-CN": "未安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 520,
+        "zh-CN": "未安装，可前往商店下载",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 530,
+        "zh-CN": "商店链接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 571,
+        "zh-CN": "权限助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 576,
+        "zh-CN": "按需选择权限等级，也可稍后配置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 584,
+        "zh-CN": "当前状态：${state.helperStatus.mode.label}",
+        "en": "",
+        "placeholders": [
+          "${state.helperStatus.mode.label}"
+        ]
+      },
+      {
+        "line": 609,
+        "zh-CN": "权限能力对照",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 618,
+        "zh-CN": "功能项",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 624,
+        "zh-CN": "基础模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 646,
+        "zh-CN": "启动与直连游戏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 647,
+        "zh-CN": "Mods、字体与实验性高帧",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 648,
+        "zh-CN": "FastFlags 与高刷保持",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 649,
+        "zh-CN": "好友请求监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 651,
+        "zh-CN": "无权限时 Mods 与高帧通过重打包生效，Root 可免重装挂载。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 661,
+        "zh-CN": "Shizuku 授权",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 663,
+        "zh-CN": "已连接，可同步 FastFlags 并维持高刷",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 664,
+        "zh-CN": "运行中，点击授权",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 665,
+        "zh-CN": "已安装，请先启动 Shizuku",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 666,
+        "zh-CN": "免 Root 同步 FastFlags 和系统高刷",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 668,
+        "zh-CN": "已连接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 668,
+        "zh-CN": "授权 Shizuku",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 707,
+        "zh-CN": "ADB 助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 712,
+        "zh-CN": "运行下方命令后点击验证",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 744,
+        "zh-CN": "复制 ADB 命令",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 761,
+        "zh-CN": "重新验证 ADB 助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 763,
+        "zh-CN": "验证 ADB 助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 774,
+        "zh-CN": "Root 权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 776,
+        "zh-CN": "已连接 ${state.helperStatus.rootProvider}，全部功能可用",
+        "en": "",
+        "placeholders": [
+          "${state.helperStatus.rootProvider}"
+        ]
+      },
+      {
+        "line": 778,
+        "zh-CN": "支持免重装挂载 Mods、直接改帧率和好友监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 780,
+        "zh-CN": "已授权",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 780,
+        "zh-CN": "检测 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 922,
+        "zh-CN": "初始配色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 927,
+        "zh-CN": "随时可在「外观」页修改",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 944,
+        "zh-CN": "莫奈取色来源",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 961,
+        "zh-CN": "${mode.label}（需 Android 12+）",
+        "en": "",
+        "placeholders": [
+          "${mode.label}"
+        ]
+      },
+      {
+        "line": 974,
+        "zh-CN": "跟随系统壁纸生成莫奈配色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1002,
+        "zh-CN": "${state.currentTimePeriod.name}（${state.currentTimeSeed.name}）",
+        "en": "",
+        "placeholders": [
+          "${state.currentTimePeriod.name}",
+          "${state.currentTimeSeed.name}"
+        ]
+      },
+      {
+        "line": 1007,
+        "zh-CN": "当前时段 ${state.currentTimePeriod.range}",
+        "en": "",
+        "placeholders": [
+          "${state.currentTimePeriod.range}"
+        ]
+      },
+      {
+        "line": 1020,
+        "zh-CN": "换一色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1122,
+        "zh-CN": "明暗外观",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1137,
+        "zh-CN": "切到浅色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1137,
+        "zh-CN": "切到深色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1178,
+        "zh-CN": "一切就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1183,
+        "zh-CN": "目标客户端",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1184,
+        "zh-CN": "权限层级",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1186,
+        "zh-CN": "初始主题",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1187,
+        "zh-CN": "${theme.seedMode.label}取色，${theme.darkMode.label}",
+        "en": "",
+        "placeholders": [
+          "${theme.darkMode.label}",
+          "${theme.seedMode.label}"
+        ]
+      }
+    ]
+  }
+}

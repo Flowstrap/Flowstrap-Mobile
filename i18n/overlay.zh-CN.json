@@ -1,0 +1,940 @@
+{
+  "module": "overlay",
+  "label": "游戏悬浮叠加层 (overlay)",
+  "locale": "zh-CN",
+  "fileCount": 7,
+  "entryCount": 148,
+  "files": {
+    "overlay/AndroidOverlay.kt": [
+      {
+        "line": 62,
+        "zh-CN": "请授予悬浮窗权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 64,
+        "zh-CN": "无法打开权限页：${e.message ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 85,
+        "zh-CN": "请先授予悬浮窗权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 93,
+        "zh-CN": "启动叠加层失败：${e.message}",
+        "en": "",
+        "placeholders": [
+          "${e.message}"
+        ]
+      },
+      {
+        "line": 94,
+        "zh-CN": "启动悬浮叠加层失败：${e.message ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 97,
+        "zh-CN": "已启动游戏悬浮叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 98,
+        "zh-CN": "游戏悬浮叠加层已启动",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 107,
+        "zh-CN": "已关闭游戏悬浮叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 108,
+        "zh-CN": "游戏悬浮叠加层已关闭",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 117,
+        "zh-CN": "已锁定防误触",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 117,
+        "zh-CN": "已恢复触控",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 118,
+        "zh-CN": "可在通知栏或超级岛解锁",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 118,
+        "zh-CN": "轻触胶囊展开面板",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 119,
+        "zh-CN": "穿透",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 119,
+        "zh-CN": "交互",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 122,
+        "zh-CN": "已开启防误触锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 122,
+        "zh-CN": "已解除防误触锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 130,
+        "zh-CN": "已开启，需 Root 同步，或在 Mods 开启重打包解锁后重新打包生效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 132,
+        "zh-CN": "已关闭（若曾在游戏内开启，可在 Roblox 设置中关闭）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 134,
+        "zh-CN": "Roblox 自带性能统计：$hint",
+        "en": "",
+        "placeholders": [
+          "$hint"
+        ]
+      },
+      {
+        "line": 140,
+        "zh-CN": "已开启 Roblox 自带性能统计，重启游戏后生效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 140,
+        "zh-CN": "已关闭 Roblox 自带性能统计，重启游戏后生效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 142,
+        "zh-CN": "已开启 Roblox 自带性能统计，下次进入游戏生效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 142,
+        "zh-CN": "已关闭 Roblox 自带性能统计",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 144,
+        "zh-CN": "已保存，请先打开一次 ${target.shortName} 生成配置后再试",
+        "en": "",
+        "placeholders": [
+          "${target.shortName}"
+        ]
+      },
+      {
+        "line": 146,
+        "zh-CN": "写入失败：${raw.removePrefix(",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "overlay/FlowstrapScreenshotAccessibilityService.kt": [
+      {
+        "line": 66,
+        "zh-CN": "系统低于 Android 11，无障碍截图不可用，请改用 Shizuku 或 ADB",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 69,
+        "zh-CN": "无效的截图文件名",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 72,
+        "zh-CN": "无障碍截图服务未开启，请在叠加层设置中按引导开启",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 88,
+        "zh-CN": "无障碍截屏失败：无法读取画面缓冲",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 93,
+        "zh-CN": "无障碍截屏失败：图像转换失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 100,
+        "zh-CN": "截图保存失败：${e.message?.take(80) ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 111,
+        "zh-CN": "截图过于频繁，请稍后再试",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 112,
+        "zh-CN": "当前画面受系统安全限制，无法截屏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 113,
+        "zh-CN": "无障碍截屏失败（$errorCode）",
+        "en": "",
+        "placeholders": [
+          "$errorCode"
+        ]
+      },
+      {
+        "line": 120,
+        "zh-CN": "无障碍截屏异常：${e.message?.take(80) ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 125,
+        "zh-CN": "无障碍截屏超时，请重试",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 138,
+        "zh-CN": "无法创建相册截图文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 141,
+        "zh-CN": "无法写入相册截图文件",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 143,
+        "zh-CN": "PNG 编码失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 147,
+        "zh-CN": "已保存至 Pictures/Flowstrap/$fileName（免 Root 无障碍）",
+        "en": "",
+        "placeholders": [
+          "$fileName"
+        ]
+      },
+      {
+        "line": 150,
+        "zh-CN": "截图保存失败：${e.message?.take(80) ?:",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "overlay/GameOverlayService.kt": [
+      {
+        "line": 200,
+        "zh-CN": "叠加层已恢复显示",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 201,
+        "zh-CN": "轻触胶囊可展开游戏控制面板",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 640,
+        "zh-CN": "已同意好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 640,
+        "zh-CN": "操作失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 642,
+        "zh-CN": "已同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 642,
+        "zh-CN": "错误",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 651,
+        "zh-CN": "已拒绝好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 651,
+        "zh-CN": "操作失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 653,
+        "zh-CN": "已拒绝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 653,
+        "zh-CN": "错误",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 668,
+        "zh-CN": "截图已保存",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 668,
+        "zh-CN": "无法截图",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 670,
+        "zh-CN": "提示",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 706,
+        "zh-CN": "已暂时隐藏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 707,
+        "zh-CN": "在通知栏或超级岛点「显示叠加层」恢复",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 708,
+        "zh-CN": "隐藏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 883,
+        "zh-CN": "叠加层已就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 884,
+        "zh-CN": "轻触展开面板，拖动调整位置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 937,
+        "zh-CN": "游戏悬浮叠加层（超级岛/实时通知）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 940,
+        "zh-CN": "保持 Flowstrap 悬浮状态胶囊运行，并支持通过通知栏/超级岛一键解除防误触锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 980,
+        "zh-CN": "显示叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 981,
+        "zh-CN": "解除穿透",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 982,
+        "zh-CN": "防误触锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 986,
+        "zh-CN": "叠加层已隐藏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 987,
+        "zh-CN": "叠加层已锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 988,
+        "zh-CN": "悬浮叠加层运行中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 991,
+        "zh-CN": "点「显示叠加层」恢复",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 992,
+        "zh-CN": "点「解除穿透」恢复触控",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 993,
+        "zh-CN": "进入 Roblox 自动显示",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 998,
+        "zh-CN": "关闭叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1010,
+        "zh-CN": "暂时隐藏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1034,
+        "zh-CN": "关闭叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1062,
+        "zh-CN": "叠加层已关闭",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1063,
+        "zh-CN": "点击可重新开启，左滑清除",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1068,
+        "zh-CN": "重新开启叠加层",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "overlay/GameOverlayUi.kt": [
+      {
+        "line": 171,
+        "zh-CN": "测速中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 278,
+        "zh-CN": "防误触已锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 488,
+        "zh-CN": "Flowstrap 叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 493,
+        "zh-CN": "默认帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 494,
+        "zh-CN": "无限制帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 498,
+        "zh-CN": "${target.displayName}，$fpsLabel，$activeFlagsCount 项 Flags",
+        "en": "",
+        "placeholders": [
+          "$activeFlagsCount",
+          "$fpsLabel",
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 506,
+        "zh-CN": "返回游戏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 528,
+        "zh-CN": "已连接服务器 ${runtime.serverEndpoint}",
+        "en": "",
+        "placeholders": [
+          "${runtime.serverEndpoint}"
+        ]
+      },
+      {
+        "line": 529,
+        "zh-CN": "已加入体验服务器",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 530,
+        "zh-CN": "Roblox 大厅（等待加入体验）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 531,
+        "zh-CN": "悬浮监控就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 541,
+        "zh-CN": "时长 ${formatSessionDuration(runtime.sessionSeconds)}",
+        "en": "",
+        "placeholders": [
+          "${formatSessionDuration(runtime.sessionSeconds)}"
+        ]
+      },
+      {
+        "line": 551,
+        "zh-CN": "实时帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 551,
+        "zh-CN": "屏幕刷新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 561,
+        "zh-CN": "游戏延迟",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 561,
+        "zh-CN": "网络延迟",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 564,
+        "zh-CN": "测速中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 565,
+        "zh-CN": "待加入",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 571,
+        "zh-CN": "温度 / 电量",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 606,
+        "zh-CN": "待处理好友请求 (${pendingFriendRequests.size})",
+        "en": "",
+        "placeholders": [
+          "${pendingFriendRequests.size}"
+        ]
+      },
+      {
+        "line": 647,
+        "zh-CN": "同意好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 657,
+        "zh-CN": "拒绝好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 682,
+        "zh-CN": "一键截图",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 696,
+        "zh-CN": "解除穿透",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 696,
+        "zh-CN": "防误触锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 712,
+        "zh-CN": "切回 Roblox",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 722,
+        "zh-CN": "打开启动器",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 741,
+        "zh-CN": "媒体音量",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 743,
+        "zh-CN": "已静音",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 755,
+        "zh-CN": "静音切换",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 776,
+        "zh-CN": "胶囊显示项与透明度",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 796,
+        "zh-CN": "帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 801,
+        "zh-CN": "延迟",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 806,
+        "zh-CN": "温度",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 811,
+        "zh-CN": "时长",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 816,
+        "zh-CN": "时钟",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 821,
+        "zh-CN": "紧凑",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 840,
+        "zh-CN": "暂时隐藏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 851,
+        "zh-CN": "关闭叠加层",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "overlay/HyperOsIsland.kt": [
+      {
+        "line": 34,
+        "zh-CN": "已隐藏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 35,
+        "zh-CN": "已锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 36,
+        "zh-CN": "叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 39,
+        "zh-CN": "已隐藏，点击恢复显示",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 40,
+        "zh-CN": "已锁定防误触，点击解除",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 41,
+        "zh-CN": "轻触胶囊展开控制面板",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 44,
+        "zh-CN": "显示叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 45,
+        "zh-CN": "解除穿透",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 46,
+        "zh-CN": "防误触锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 62,
+        "zh-CN": "Flowstrap 叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 136,
+        "zh-CN": "关闭叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 150,
+        "zh-CN": "已隐藏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 151,
+        "zh-CN": "已锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 170,
+        "zh-CN": "已自动同意好友",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 170,
+        "zh-CN": "新的好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 171,
+        "zh-CN": "已同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 171,
+        "zh-CN": "好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 173,
+        "zh-CN": "$displayName (@$username) 已成为好友",
+        "en": "",
+        "placeholders": [
+          "$displayName",
+          "$username"
+        ]
+      },
+      {
+        "line": 175,
+        "zh-CN": "$displayName (@$username) 请求加为好友",
+        "en": "",
+        "placeholders": [
+          "$displayName",
+          "$username"
+        ]
+      },
+      {
+        "line": 196,
+        "zh-CN": "同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 260,
+        "zh-CN": "同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 264,
+        "zh-CN": "拒绝",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "overlay/OverlayQuickTileService.kt": [
+      {
+        "line": 60,
+        "zh-CN": "点击开启",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 60,
+        "zh-CN": "运行中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 70,
+        "zh-CN": "Flowstrap 叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 74,
+        "zh-CN": "需悬浮权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 79,
+        "zh-CN": "已锁定穿透",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 79,
+        "zh-CN": "运行中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 84,
+        "zh-CN": "已关闭",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "overlay/OverlayTelemetry.kt": [
+      {
+        "line": 696,
+        "zh-CN": "已保存至 Pictures/Flowstrap/$fileName（${mode.shortLabel}）",
+        "en": "",
+        "placeholders": [
+          "$fileName",
+          "${mode.shortLabel}"
+        ]
+      },
+      {
+        "line": 703,
+        "zh-CN": "截图失败：${e?.message?.take(80) ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 711,
+        "zh-CN": "请连接 Shizuku / ADB，或在引擎页叠加层设置中开启免 Root 无障碍截图",
+        "en": "",
+        "placeholders": []
+      }
+    ]
+  }
+}

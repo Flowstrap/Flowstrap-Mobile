@@ -1,0 +1,812 @@
+{
+  "module": "ui_core",
+  "label": "界面主壳与 ViewModel (ui)",
+  "locale": "zh-CN",
+  "fileCount": 4,
+  "entryCount": 129,
+  "files": {
+    "ui/DocumentPickers.kt": [
+      {
+        "line": 117,
+        "zh-CN": "恢复完整备份？",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 118,
+        "zh-CN": "将替换当前方案、主题、目标客户端和最近游玩等本地配置。不会写入游戏或更改权限。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 119,
+        "zh-CN": "恢复",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 120,
+        "zh-CN": "取消",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/FlowstrapApp.kt": [
+      {
+        "line": 507,
+        "zh-CN": "切换浅色模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 507,
+        "zh-CN": "切换深色模式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 513,
+        "zh-CN": "启动日志",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 542,
+        "zh-CN": "目标客户端",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 547,
+        "zh-CN": "切换国际版、VNG 或共存版",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 559,
+        "zh-CN": "刷新",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 613,
+        "zh-CN": "已选中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 629,
+        "zh-CN": "未安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 640,
+        "zh-CN": "已安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 640,
+        "zh-CN": "未安装",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 687,
+        "zh-CN": "权限助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 692,
+        "zh-CN": "同步 FastFlags 与系统高刷（Mods 可免权限重打包）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 732,
+        "zh-CN": "Shizuku（免 Root）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 740,
+        "zh-CN": "已连接（Root），可同步 Flags 和直接改帧率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 742,
+        "zh-CN": "已连接（非 Root），可同步白名单 Flags 并维持系统高刷；改游戏内帧率请用 Root 或 Mods 页重打包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 743,
+        "zh-CN": "已授权，可直接连接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 744,
+        "zh-CN": "运行中，等待授权。若小米系统未弹出窗口，请点「打开 Shizuku」手动授权，或在权限中允许「后台弹出界面」",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 745,
+        "zh-CN": "请先启动 Shizuku",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 746,
+        "zh-CN": "未安装 Shizuku，可改用 ADB 或直接在 Mods 页重打包",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 760,
+        "zh-CN": "连接 Shizuku",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 772,
+        "zh-CN": "打开 Shizuku",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 780,
+        "zh-CN": "连接 Shizuku",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 806,
+        "zh-CN": "ADB 助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 842,
+        "zh-CN": "已复制命令",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 842,
+        "zh-CN": "复制命令",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 848,
+        "zh-CN": "验证助手连接",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 874,
+        "zh-CN": "Root（完整权限）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 880,
+        "zh-CN": "免重装挂载 Mods 和字体、直接改帧率、好友请求监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 894,
+        "zh-CN": "申请 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 910,
+        "zh-CN": "断开助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 952,
+        "zh-CN": "启动与同步日志",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 952,
+        "zh-CN": "帧率诊断日志",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 958,
+        "zh-CN": "共 ${logs.size} 条运行记录",
+        "en": "",
+        "placeholders": [
+          "${logs.size}"
+        ]
+      },
+      {
+        "line": 960,
+        "zh-CN": "注入事件 ${diagnosticState.hookEventCount} 条，刷新变化 ${diagnosticState.displayChangeCount} 条，系统快照 ${diagnosticState.snapshotCount} 次",
+        "en": "",
+        "placeholders": [
+          "${diagnosticState.displayChangeCount}",
+          "${diagnosticState.hookEventCount}",
+          "${diagnosticState.snapshotCount}"
+        ]
+      },
+      {
+        "line": 967,
+        "zh-CN": "关闭",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 971,
+        "zh-CN": "运行日志",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 971,
+        "zh-CN": "帧率诊断",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 999,
+        "zh-CN": "暂无启动日志",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1063,
+        "zh-CN": "采样中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1063,
+        "zh-CN": "立即采样",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1082,
+        "zh-CN": "已复制",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1082,
+        "zh-CN": "复制报告",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1102,
+        "zh-CN": "导出 .txt",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1117,
+        "zh-CN": "清空",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1129,
+        "zh-CN": "暂无诊断数据。请先在引擎页点击「监测并启动」进入游戏游玩约 10 秒后切回，或点上方「立即采样」。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1167,
+        "zh-CN": "编辑 ClientAppSettings.json",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1172,
+        "zh-CN": "应用后将覆盖当前方案",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1198,
+        "zh-CN": "取消",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1204,
+        "zh-CN": "应用 JSON",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/FlowstrapViewModel.kt": [
+      {
+        "line": 142,
+        "zh-CN": "优先 Vulkan",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 143,
+        "zh-CN": "关闭抗锯齿",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 144,
+        "zh-CN": "简化草地",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 145,
+        "zh-CN": "纯净灰天",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 146,
+        "zh-CN": "启用纹理覆盖",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 147,
+        "zh-CN": "禁用体素阴影",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 148,
+        "zh-CN": "优先 OpenGL",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 343,
+        "zh-CN": "操作失败",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 393,
+        "zh-CN": "当前环境不支持诊断监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 414,
+        "zh-CN": "当前环境不支持诊断采样",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 431,
+        "zh-CN": "暂无帧率诊断数据",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 466,
+        "zh-CN": "已刷新客户端列表",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 474,
+        "zh-CN": "已切换至 ${target.displayName}",
+        "en": "",
+        "placeholders": [
+          "${target.displayName}"
+        ]
+      },
+      {
+        "line": 497,
+        "zh-CN": "${result.message}（同步跳过：$syncWarning）",
+        "en": "",
+        "placeholders": [
+          "$syncWarning",
+          "${result.message}"
+        ]
+      },
+      {
+        "line": 511,
+        "zh-CN": "已清空未收藏记录",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 635,
+        "zh-CN": "当前重打包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，请到 Mods 页重新打包生效",
+        "en": "",
+        "placeholders": [
+          "${formatFpsCapLabel(repack.bakedFpsCap!!)}"
+        ]
+      },
+      {
+        "line": 637,
+        "zh-CN": "已开启重打包解锁，改完后请到 Mods 页重新打包生效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 639,
+        "zh-CN": "免 Root 修改游戏内 FPS 需到 Mods 页开启重打包解锁，或改用 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 660,
+        "zh-CN": "Flag 名称与值不能为空",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 665,
+        "zh-CN": "无效的 Flag",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 757,
+        "zh-CN": "已导入 ${flags.size} 项，保存后生效",
+        "en": "",
+        "placeholders": [
+          "${flags.size}"
+        ]
+      },
+      {
+        "line": 793,
+        "zh-CN": "已重置未保存的修改",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 800,
+        "zh-CN": "正在下载 ${_uiState.value.modDownload?.modName ?:",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 800,
+        "zh-CN": "}，请稍候",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 972,
+        "zh-CN": "已将「${_uiState.value.currentTimeSeed.name}」设为固定主色",
+        "en": "",
+        "placeholders": [
+          "${_uiState.value.currentTimeSeed.name}"
+        ]
+      },
+      {
+        "line": 998,
+        "zh-CN": "发现新版本：${state.latestVersion}",
+        "en": "",
+        "placeholders": [
+          "${state.latestVersion}"
+        ]
+      },
+      {
+        "line": 998,
+        "zh-CN": "当前已是最新版本",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1012,
+        "zh-CN": "请先保存或重置修改，再导出完整备份",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1021,
+        "zh-CN": "请先保存或重置当前修改",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1075,
+        "zh-CN": "灵动岛预览",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1076,
+        "zh-CN": "帧率、延迟和游戏通知会在这里显示",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 1121,
+        "zh-CN": "演示模拟：已切换为「${mode.label}」",
+        "en": "",
+        "placeholders": [
+          "${mode.label}"
+        ]
+      }
+    ],
+    "ui/theme/TimePalette.kt": [
+      {
+        "line": 43,
+        "zh-CN": "夜深",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 49,
+        "zh-CN": "深海蓝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 50,
+        "zh-CN": "雾紫",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 51,
+        "zh-CN": "湖底青",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 52,
+        "zh-CN": "石板蓝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 53,
+        "zh-CN": "莓果灰",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 58,
+        "zh-CN": "破晓",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 64,
+        "zh-CN": "晨雾蓝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 65,
+        "zh-CN": "杏花粉",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 66,
+        "zh-CN": "霞光橙",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 67,
+        "zh-CN": "薄暮紫",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 68,
+        "zh-CN": "雾松绿",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 73,
+        "zh-CN": "上午",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 79,
+        "zh-CN": "晴空蓝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 80,
+        "zh-CN": "新叶绿",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 81,
+        "zh-CN": "浅紫藤",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 82,
+        "zh-CN": "麦穗金",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 83,
+        "zh-CN": "石青",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 88,
+        "zh-CN": "日中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 94,
+        "zh-CN": "晴海青",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 95,
+        "zh-CN": "远山蓝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 96,
+        "zh-CN": "叶脉绿",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 97,
+        "zh-CN": "山茶红",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 98,
+        "zh-CN": "夏日紫",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 103,
+        "zh-CN": "暮色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 109,
+        "zh-CN": "夕照橘",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 110,
+        "zh-CN": "石榴红",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 111,
+        "zh-CN": "鸢尾紫",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 112,
+        "zh-CN": "苔原绿",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 113,
+        "zh-CN": "陶土棕",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 118,
+        "zh-CN": "入夜",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 124,
+        "zh-CN": "星夜蓝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 125,
+        "zh-CN": "松针绿",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 126,
+        "zh-CN": "夜幕紫",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 127,
+        "zh-CN": "酒红",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 128,
+        "zh-CN": "雨夜青",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 134,
+        "zh-CN": "晴海青",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 135,
+        "zh-CN": "星夜蓝",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 136,
+        "zh-CN": "夕照橘",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 137,
+        "zh-CN": "鸢尾紫",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 138,
+        "zh-CN": "新叶绿",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 139,
+        "zh-CN": "杏花粉",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 140,
+        "zh-CN": "麦穗金",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 141,
+        "zh-CN": "酒红",
+        "en": "",
+        "placeholders": []
+      }
+    ]
+  }
+}

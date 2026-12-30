@@ -1,0 +1,835 @@
+{
+  "module": "ui_components",
+  "label": "通用组件 (ui/components)",
+  "locale": "zh-CN",
+  "fileCount": 6,
+  "entryCount": 133,
+  "files": {
+    "ui/components/ColorPickerDialog.kt": [
+      {
+        "line": 139,
+        "zh-CN": "自定义主色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 145,
+        "zh-CN": "自定义",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 187,
+        "zh-CN": "自定义莫奈主色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 213,
+        "zh-CN": "实时预览",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 341,
+        "zh-CN": "Hex 色值（例如 #177C89）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 359,
+        "zh-CN": "应用配色",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 364,
+        "zh-CN": "取消",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/components/ExpressivePrimitives.kt": [
+      {
+        "line": 613,
+        "zh-CN": "重置更改",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 630,
+        "zh-CN": "保存",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 660,
+        "zh-CN": "启动中…",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 661,
+        "zh-CN": "保存并启动",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 662,
+        "zh-CN": "启动 Roblox",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/components/FriendMonitorCard.kt": [
+      {
+        "line": 120,
+        "zh-CN": "好友请求监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 128,
+        "zh-CN": "${pending.size} 条待处理",
+        "en": "",
+        "placeholders": [
+          "${pending.size}"
+        ]
+      },
+      {
+        "line": 130,
+        "zh-CN": "未开启",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 148,
+        "zh-CN": "已自动同意 ${state.autoAcceptedCount} 人",
+        "en": "",
+        "placeholders": [
+          "${state.autoAcceptedCount}"
+        ]
+      },
+      {
+        "line": 154,
+        "zh-CN": "新请求自动通过",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 156,
+        "zh-CN": "新请求弹出通知",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 179,
+        "zh-CN": "立即检查好友请求",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 241,
+        "zh-CN": "实时好友监测",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 247,
+        "zh-CN": "仅 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 248,
+        "zh-CN": "检查中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 249,
+        "zh-CN": "监测中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 250,
+        "zh-CN": "已就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 265,
+        "zh-CN": "仅在内存读取当前会话，不保存凭据",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 283,
+        "zh-CN": "仅支持 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 284,
+        "zh-CN": "Shizuku 无权读取 Roblox 会话，授权 Root 后可用",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 285,
+        "zh-CN": "配置 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 316,
+        "zh-CN": "正在识别当前账号",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 317,
+        "zh-CN": "开启或点击检查以识别账号",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 326,
+        "zh-CN": "上次检查 $it",
+        "en": "",
+        "placeholders": [
+          "$it"
+        ]
+      },
+      {
+        "line": 327,
+        "zh-CN": "尚未检查",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 329,
+        "zh-CN": "，已自动同意 ${state.autoAcceptedCount} 人",
+        "en": "",
+        "placeholders": [
+          "${state.autoAcceptedCount}"
+        ]
+      },
+      {
+        "line": 354,
+        "zh-CN": "立即检查",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 378,
+        "zh-CN": "处理方式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 404,
+        "zh-CN": "新请求自动通过并通知，旧请求保留在下方",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 406,
+        "zh-CN": "新请求弹出通知，可在通知栏或叠加层直接处理",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 416,
+        "zh-CN": "监测频率",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 428,
+        "zh-CN": "每 $sec 秒",
+        "en": "",
+        "placeholders": [
+          "$sec"
+        ]
+      },
+      {
+        "line": 456,
+        "zh-CN": "灵动岛同步提醒",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 461,
+        "zh-CN": "叠加层开启时在游戏顶部提示",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 479,
+        "zh-CN": "待处理好友请求 (${state.pendingRequests.size})",
+        "en": "",
+        "placeholders": [
+          "${state.pendingRequests.size}"
+        ]
+      },
+      {
+        "line": 550,
+        "zh-CN": "同意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 560,
+        "zh-CN": "拒绝",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/components/MonetReleaseBanner.kt": [
+      {
+        "line": 174,
+        "zh-CN": "新版本",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 174,
+        "zh-CN": "当前版本",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 358,
+        "zh-CN": "当前 $versionText",
+        "en": "",
+        "placeholders": [
+          "$versionText"
+        ]
+      }
+    ],
+    "ui/components/OverlaySettingsCard.kt": [
+      {
+        "line": 77,
+        "zh-CN": "左上",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 78,
+        "zh-CN": "顶中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 79,
+        "zh-CN": "右上",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 80,
+        "zh-CN": "左中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 81,
+        "zh-CN": "居中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 82,
+        "zh-CN": "右中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 83,
+        "zh-CN": "左下",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 84,
+        "zh-CN": "底中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 85,
+        "zh-CN": "右下",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 145,
+        "zh-CN": "悬浮叠加层",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 153,
+        "zh-CN": "已锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 154,
+        "zh-CN": "待命",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 155,
+        "zh-CN": "运行中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 156,
+        "zh-CN": "需权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 157,
+        "zh-CN": "已关闭",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 165,
+        "zh-CN": "切入 Roblox 自动显示",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 166,
+        "zh-CN": "轻触胶囊展开控制面板",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 167,
+        "zh-CN": "需悬浮窗权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 168,
+        "zh-CN": "游戏内帧率与延迟悬浮窗",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 182,
+        "zh-CN": "去授权",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 195,
+        "zh-CN": "解锁",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 279,
+        "zh-CN": "叠加层服务",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 285,
+        "zh-CN": "待命",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 286,
+        "zh-CN": "运行中",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 287,
+        "zh-CN": "已授权",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 288,
+        "zh-CN": "未授权",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 304,
+        "zh-CN": "进入 Roblox 时自动显示状态胶囊",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 306,
+        "zh-CN": "请先授予悬浮窗权限",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 319,
+        "zh-CN": "去授权",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 358,
+        "zh-CN": "显示内容",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 369,
+        "zh-CN": "实时 FPS",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 374,
+        "zh-CN": "延迟 Ping",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 379,
+        "zh-CN": "设备温度",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 384,
+        "zh-CN": "游玩时长",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 389,
+        "zh-CN": "当前时钟",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 401,
+        "zh-CN": "胶囊密度",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 410,
+        "zh-CN": "标准",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 416,
+        "zh-CN": "紧凑",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 428,
+        "zh-CN": "胶囊不透明度",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 454,
+        "zh-CN": "位置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 518,
+        "zh-CN": "仅在 Roblox 显示",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 519,
+        "zh-CN": "切出游戏自动隐藏（需 Shizuku、ADB 或 Root）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 526,
+        "zh-CN": "Roblox 自带性能统计",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 528,
+        "zh-CN": "开启游戏原生性能统计条，显示引擎实时帧率（重启游戏生效）",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 530,
+        "zh-CN": "需 Root 写入，或在 Mods 开启重打包解锁后重新打包生效",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 538,
+        "zh-CN": "随 Roblox 自动开启",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 539,
+        "zh-CN": "启动游戏时自动弹出胶囊",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 546,
+        "zh-CN": "防误触锁定",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 547,
+        "zh-CN": "开启触摸穿透，可在通知栏或超级岛解锁",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 565,
+        "zh-CN": "灵动岛提示",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 570,
+        "zh-CN": "截图、锁定切换与通知在顶部弹出",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 580,
+        "zh-CN": "测试",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 592,
+        "zh-CN": "Root 已就绪",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 593,
+        "zh-CN": "Shizuku 免 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 594,
+        "zh-CN": "ADB 免 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 595,
+        "zh-CN": "无障碍免 Root",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 595,
+        "zh-CN": "待配置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 626,
+        "zh-CN": "一键截图方式",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 646,
+        "zh-CN": "已就绪，展开叠加层即可一键截屏",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 648,
+        "zh-CN": "支持免 Root：连接 Shizuku / ADB 或开启无障碍截图",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 659,
+        "zh-CN": "配置引导",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 659,
+        "zh-CN": "去配置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 692,
+        "zh-CN": "免 Root 截图引导",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 699,
+        "zh-CN": "叠加层截图会优先使用权限助手，其次回退到系统无障碍截图，无需 Root 权限。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 719,
+        "zh-CN": "方式一：Shizuku 或 ADB 助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 725,
+        "zh-CN": "推荐",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 739,
+        "zh-CN": "无系统录屏弹窗，状态栏无投屏图标，截图直接保存到 Pictures/Flowstrap。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 748,
+        "zh-CN": "查看权限助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 748,
+        "zh-CN": "打开权限助手",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 768,
+        "zh-CN": "方式二：系统无障碍截图",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 775,
+        "zh-CN": "需 Android 11+",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 776,
+        "zh-CN": "已开启",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 777,
+        "zh-CN": "免 Shizuku",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 792,
+        "zh-CN": "仅用于响应叠加层内的一键截屏，不读取屏幕文字或输入内容。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 797,
+        "zh-CN": "若系统提示受限设置，请先点下方「应用信息」右上角允许受限设置，再回到无障碍页开启。",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 819,
+        "zh-CN": "打开无障碍设置",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 835,
+        "zh-CN": "应用信息",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 844,
+        "zh-CN": "关闭",
+        "en": "",
+        "placeholders": []
+      }
+    ],
+    "ui/components/ReleaseNotesMarkdown.kt": [
+      {
+        "line": 425,
+        "zh-CN": "；",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 490,
+        "zh-CN": "暂无更新说明",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 634,
+        "zh-CN": "说明",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 635,
+        "zh-CN": "提示",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 636,
+        "zh-CN": "重要",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 637,
+        "zh-CN": "注意",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 693,
+        "zh-CN": "收起说明",
+        "en": "",
+        "placeholders": []
+      },
+      {
+        "line": 693,
+        "zh-CN": "展开全部更新说明（共 ${blocks.size} 条）",
+        "en": "",
+        "placeholders": [
+          "${blocks.size}"
+        ]
+      }
+    ]
+  }
+}
