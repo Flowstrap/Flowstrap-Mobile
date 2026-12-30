@@ -81,6 +81,8 @@ import com.flowstrap.mobile.ui.components.OverlaySettingsStudio
 import com.flowstrap.mobile.ui.components.PrivilegeBanner
 import com.flowstrap.mobile.ui.components.StatusPill
 import kotlin.math.roundToInt
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -94,13 +96,13 @@ fun EngineScreen(
     val horizontalPadding = if (layoutTier.preferTwoColumns) 24.dp else 16.dp
     val engine = state.engineDraft
     val fpsPresets = listOf(
-        0 to "默认",
+        0 to AppStrings.get(R.string.dom_models_c8d09c, "默认"),
         60 to "60",
         90 to "90",
         120 to "120",
         144 to "144",
         240 to "240",
-        EngineConfig.UNLIMITED_FPS to "无限制"
+        EngineConfig.UNLIMITED_FPS to AppStrings.get(R.string.dom_models_725811, "无限制")
     )
 
     LazyColumn(
@@ -115,7 +117,7 @@ fun EngineScreen(
     ) {
         // 1. One-Click Performance Presets Grid (1x4 on tablets, 2x2 on phones)
         item(key = "preset_header") {
-            ExpressiveSectionHeader(title = "性能预设")
+            ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_engine_84a379, "性能预设"))
         }
 
         item(key = "preset_grid") {
@@ -170,7 +172,7 @@ fun EngineScreen(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        ExpressiveSectionHeader(title = "帧率与高刷")
+                        ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_engine_360de2, "帧率与高刷"))
                         FrameRateSection(
                             state = state,
                             engine = engine,
@@ -186,7 +188,7 @@ fun EngineScreen(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        ExpressiveSectionHeader(title = "图形与渲染")
+                        ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_engine_9cdbc2, "图形与渲染"))
                         GraphicsSection(
                             engine = engine,
                             viewModel = viewModel
@@ -196,7 +198,7 @@ fun EngineScreen(
             }
         } else {
             item(key = "fps_header") {
-                ExpressiveSectionHeader(title = "帧率与高刷")
+                ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_engine_360de2, "帧率与高刷"))
             }
 
             item(key = "fps_card") {
@@ -216,7 +218,7 @@ fun EngineScreen(
             }
 
             item(key = "graphics_header") {
-                ExpressiveSectionHeader(title = "图形与渲染")
+                ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_engine_9cdbc2, "图形与渲染"))
             }
 
             item(key = "graphics_group") {
@@ -239,7 +241,7 @@ fun EngineScreen(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        ExpressiveSectionHeader(title = "悬浮叠加层")
+                        ExpressiveSectionHeader(title = AppStrings.get(R.string.cmp_overlaysettings_c52fd2, "悬浮叠加层"))
                         OverlaySettingsStudio(
                             themeConfig = state.themeConfig,
                             timeSeedHex = state.currentTimeSeed.hex,
@@ -260,7 +262,7 @@ fun EngineScreen(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        ExpressiveSectionHeader(title = "好友通知监测")
+                        ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_engine_3d4910, "好友通知监测"))
                         FriendMonitorStudioCard(
                             privilegeMode = state.helperStatus.mode,
                             config = state.friendMonitorConfig,
@@ -276,7 +278,7 @@ fun EngineScreen(
             }
         } else {
             item(key = "overlay_header") {
-                ExpressiveSectionHeader(title = "悬浮叠加层")
+                ExpressiveSectionHeader(title = AppStrings.get(R.string.cmp_overlaysettings_c52fd2, "悬浮叠加层"))
             }
 
             item(key = "overlay_studio") {
@@ -298,7 +300,7 @@ fun EngineScreen(
             }
 
             item(key = "friend_monitor_header") {
-                ExpressiveSectionHeader(title = "好友通知监测")
+                ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_engine_3d4910, "好友通知监测"))
             }
 
             item(key = "friend_monitor_studio") {
@@ -358,17 +360,17 @@ private fun FrameRateSection(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "帧率上限",
+                        text = AppStrings.get(R.string.scr_engine_dc812f, "帧率上限"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = when {
-                            needsRepack -> "已打包 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，重新打包后更新"
-                            repack.experimentalFpsUnlockEnabled -> "重打包解锁已开启，改完重新打包"
+                            needsRepack -> AppStrings.get(R.string.scr_engine_a77452, "已打包 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，重新打包后更新", formatFpsCapLabel(repack.bakedFpsCap!!))
+                            repack.experimentalFpsUnlockEnabled -> AppStrings.get(R.string.scr_engine_ac2d17, "重打包解锁已开启，改完重新打包")
                             state.helperStatus.canPatchAppData ->
-                                if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) "实际数值 9999 FPS" else "默认跟随系统"
-                            else -> "免 Root 需到 Mods 重打包"
+                                if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) AppStrings.get(R.string.scr_engine_b44332, "实际数值 9999 FPS") else AppStrings.get(R.string.scr_engine_558a74, "默认跟随系统")
+                            else -> AppStrings.get(R.string.scr_engine_d609c9, "免 Root 需到 Mods 重打包")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (needsRepack) {
@@ -379,7 +381,7 @@ private fun FrameRateSection(
                     )
                     if (maxDisplayHz != null) {
                         Text(
-                            text = "屏幕最高 ${maxDisplayHz}Hz",
+                            text = AppStrings.get(R.string.scr_engine_a409ee, "屏幕最高 ${maxDisplayHz}Hz", maxDisplayHz),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -444,18 +446,18 @@ private fun FrameRateSection(
             if (needsRepack) {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "需重新打包",
-                    subtitle = "当前包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}",
-                    actionLabel = "去 Mods 页",
+                    title = AppStrings.get(R.string.scr_engine_40c70c, "需重新打包"),
+                    subtitle = AppStrings.get(R.string.scr_engine_105c86, "当前包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}", formatFpsCapLabel(repack.bakedFpsCap!!)),
+                    actionLabel = AppStrings.get(R.string.scr_engine_02aeb1, "去 Mods 页"),
                     onAction = { viewModel.navigateTo(MainDestination.MODS) },
                     subtitleMaxLines = 3
                 )
             } else if (!state.helperStatus.canPatchAppData && !repack.experimentalFpsUnlockEnabled) {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "解锁游戏内帧率",
-                    subtitle = "需 Root 或 Mods 重打包解锁",
-                    actionLabel = "去 Mods 页",
+                    title = AppStrings.get(R.string.scr_engine_a3a5ff, "解锁游戏内帧率"),
+                    subtitle = AppStrings.get(R.string.scr_engine_3353c9, "需 Root 或 Mods 重打包解锁"),
+                    actionLabel = AppStrings.get(R.string.scr_engine_02aeb1, "去 Mods 页"),
                     onAction = { viewModel.navigateTo(MainDestination.MODS) },
                     subtitleMaxLines = 3
                 )
@@ -473,12 +475,12 @@ private fun FrameRateSection(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "OriginOS 高刷",
+                            text = AppStrings.get(R.string.scr_engine_89b0c4, "OriginOS 高刷"),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "请在系统开启高刷白名单与 Monster 模式。",
+                            text = AppStrings.get(R.string.scr_engine_4c9277, "请在系统开启高刷白名单与 Monster 模式。"),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -507,15 +509,15 @@ private fun FrameRateSection(
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = "解除系统 60Hz 限帧",
+                        text = AppStrings.get(R.string.scr_engine_09255f, "解除系统 60Hz 限帧"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = if (state.helperStatus.canPatchAppData) {
-                            "写入 FramerateCap 并解锁 60Hz"
+                            AppStrings.get(R.string.scr_engine_2ed366, "写入 FramerateCap 并解锁 60Hz")
                         } else {
-                            "解除系统 60Hz 限帧"
+                            AppStrings.get(R.string.scr_engine_09255f, "解除系统 60Hz 限帧")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -543,12 +545,12 @@ private fun FrameRateSection(
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = "将 Roblox 标记为游戏",
+                        text = AppStrings.get(R.string.scr_engine_d9c242, "将 Roblox 标记为游戏"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "非本应用安装的包需 Shizuku 或 Root",
+                        text = AppStrings.get(R.string.scr_engine_3ce43a, "非本应用安装的包需 Shizuku 或 Root"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -558,16 +560,16 @@ private fun FrameRateSection(
                     enabled = state.selectedAppInfo?.installed == true && !state.busy,
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text("标记")
+                    Text(AppStrings.get(R.string.scr_engine_c51524, "标记"))
                 }
             }
 
             if (!state.helperStatus.mode.canUnlockRefreshRate) {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "需要权限助手",
-                    subtitle = "需 Shizuku、ADB 或 Root",
-                    actionLabel = "去配置",
+                    title = AppStrings.get(R.string.scr_engine_db19cd, "需要权限助手"),
+                    subtitle = AppStrings.get(R.string.scr_engine_5f904b, "需 Shizuku、ADB 或 Root"),
+                    actionLabel = AppStrings.get(R.string.cmp_overlaysettings_a44dfc, "去配置"),
                     onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                 )
             }
@@ -583,10 +585,10 @@ private fun FpsDiagnosticMonitorCard(
     val diag = state.fpsDiagnosticState
     val totalRecords = diag.hookEventCount + diag.displayChangeCount + diag.snapshotCount
     val statusText = when {
-        diag.monitoring -> "监测中"
-        diag.capturing -> "采样中"
-        totalRecords > 0 -> "已记录 $totalRecords 条"
-        else -> "待机"
+        diag.monitoring -> AppStrings.get(R.string.cmp_friendmonitor_f84014, "监测中")
+        diag.capturing -> AppStrings.get(R.string.ui_app_a38e9c, "采样中")
+        totalRecords > 0 -> AppStrings.get(R.string.scr_engine_e236b7, "已记录 $totalRecords 条", totalRecords)
+        else -> AppStrings.get(R.string.scr_engine_8dead1, "待机")
     }
     val pillContainer = when {
         diag.monitoring || diag.capturing -> MaterialTheme.colorScheme.primaryContainer
@@ -625,7 +627,7 @@ private fun FpsDiagnosticMonitorCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "帧率诊断监测",
+                        text = AppStrings.get(R.string.scr_engine_ea27c6, "帧率诊断监测"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -640,9 +642,9 @@ private fun FpsDiagnosticMonitorCard(
 
             Text(
                 text = if (state.helperStatus.mode == PrivilegeMode.NONE) {
-                    "记录刷新率变化与注入状态"
+                    AppStrings.get(R.string.scr_engine_e1b6ad, "记录刷新率变化与注入状态")
                 } else {
-                    "采样屏幕模式、限帧与帧率日志"
+                    AppStrings.get(R.string.scr_engine_a9bcde, "采样屏幕模式、限帧与帧率日志")
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -670,13 +672,13 @@ private fun FpsDiagnosticMonitorCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(if (diag.monitoring) "停止监测" else "监测并启动")
+                    Text(if (diag.monitoring) AppStrings.get(R.string.scr_engine_3d92a3, "停止监测") else AppStrings.get(R.string.scr_engine_13c589, "监测并启动"))
                 }
                 FilledTonalButton(
                     onClick = { viewModel.openDiagnosticLogSheet() },
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text("查看与导出")
+                    Text(AppStrings.get(R.string.scr_engine_639f01, "查看与导出"))
                 }
             }
         }
@@ -693,8 +695,8 @@ private fun GraphicsSection(
         items = listOf(
             { shape ->
                 ExpressiveListItem(
-                    title = "Allowlist 兼容",
-                    subtitle = "合并到当前方案",
+                    title = AppStrings.get(R.string.scr_engine_2880aa, "Allowlist 兼容"),
+                    subtitle = AppStrings.get(R.string.scr_engine_b380d0, "合并到当前方案"),
                     shape = shape,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
                     leading = {
@@ -717,7 +719,7 @@ private fun GraphicsSection(
             },
             { shape ->
                 SelectorGroupItem(
-                    title = "图形接口",
+                    title = AppStrings.get(R.string.scr_engine_fe0038, "图形接口"),
                     subtitle = "",
                     shape = shape
                 ) {
@@ -739,7 +741,7 @@ private fun GraphicsSection(
             },
             { shape ->
                 SelectorGroupItem(
-                    title = "光照技术",
+                    title = AppStrings.get(R.string.scr_engine_61f89d, "光照技术"),
                     subtitle = "",
                     shape = shape
                 ) {
@@ -763,7 +765,7 @@ private fun GraphicsSection(
             },
             { shape ->
                 SelectorGroupItem(
-                    title = "纹理质量",
+                    title = AppStrings.get(R.string.scr_engine_978c26, "纹理质量"),
                     subtitle = "",
                     shape = shape
                 ) {
@@ -787,7 +789,7 @@ private fun GraphicsSection(
             },
             { shape ->
                 SelectorGroupItem(
-                    title = "抗锯齿 (MSAA)",
+                    title = AppStrings.get(R.string.scr_engine_58b513, "抗锯齿 (MSAA)"),
                     subtitle = "",
                     shape = shape
                 ) {
@@ -809,7 +811,7 @@ private fun GraphicsSection(
             },
             { shape ->
                 ExpressiveListItem(
-                    title = "简化草地",
+                    title = AppStrings.get(R.string.ui_viewmodel_49be75, "简化草地"),
                     subtitle = null,
                     shape = shape,
                     leading = {
@@ -838,7 +840,7 @@ private fun GraphicsSection(
             },
             { shape ->
                 ExpressiveListItem(
-                    title = "纯灰天空",
+                    title = AppStrings.get(R.string.scr_engine_30f9a9, "纯灰天空"),
                     subtitle = null,
                     shape = shape,
                     leading = {
@@ -863,7 +865,7 @@ private fun GraphicsSection(
             },
             { shape ->
                 ExpressiveListItem(
-                    title = "禁用阴影",
+                    title = AppStrings.get(R.string.scr_engine_cac1ae, "禁用阴影"),
                     subtitle = null,
                     shape = shape,
                     leading = {

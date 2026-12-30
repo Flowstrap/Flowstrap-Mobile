@@ -3,6 +3,8 @@ package com.flowstrap.mobile.data.real
 import android.content.Context
 import com.flowstrap.mobile.domain.model.RobloxTarget
 import java.io.File
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal const val REMOTE_MODS_DIR = "/data/local/tmp/flowstrap_mods"
 
@@ -31,7 +33,7 @@ internal class RootAssets(context: Context, private val target: RobloxTarget) {
         return candidates.firstOrNull { path ->
             val file = File(path)
             file.isFile && ApkAssetPatcher.containsRobloxAssets(file)
-        } ?: app.sourceDir ?: error("未找到 ${target.displayName} 的安装包路径")
+        } ?: app.sourceDir ?: error(AppStrings.get(R.string.data_rootassets_c3e34b, "未找到 ${target.displayName} 的安装包路径", target.displayName))
     }
 
     private fun readableBaseApk(): File {
@@ -57,7 +59,7 @@ internal class RootAssets(context: Context, private val target: RobloxTarget) {
             val patchedCount = ApkAssetPatcher.patch(baseApk, stagedApk, files)
             val script = buildMountScript(pkg, targetApk, stagedApk.absolutePath)
             shell(script, root = true, seconds = 90)
-            return "已通过 Root 挂载应用 $patchedCount 个资源文件（未改写原安装包，下次启动即生效）"
+            return AppStrings.get(R.string.data_rootassets_ad699f, "已通过 Root 挂载应用 $patchedCount 个资源文件（未改写原安装包，下次启动即生效）", patchedCount)
         } finally {
             stagedApk.delete()
         }
@@ -66,16 +68,16 @@ internal class RootAssets(context: Context, private val target: RobloxTarget) {
     fun restore(): String {
         val script = buildRestoreScript(pkg, targetApk)
         shell(script, root = true, seconds = 45)
-        return "已卸载 Root 资源挂载并还原 ${target.shortName} 原始安装包"
+        return AppStrings.get(R.string.data_rootassets_e17ccf, "已卸载 Root 资源挂载并还原 ${target.shortName} 原始安装包", target.shortName)
     }
 
     companion object {
         private fun quote(value: String): String = "'${value.replace("'", "'\\''")}'"
 
         private fun commonHeader(pkg: String, targetApk: String): String {
-            require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
+            require(RobloxTarget.entries.any { it.packageName == pkg }) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
             require(targetApk.startsWith("/data/app/") && targetApk.endsWith(".apk") && !targetApk.contains("..")) {
-                "安装包路径无效"
+                AppStrings.get(R.string.data_rootassets_2d3c9d, "安装包路径无效")
             }
             return """
                 set -e
@@ -108,7 +110,7 @@ internal class RootAssets(context: Context, private val target: RobloxTarget) {
 
         internal fun buildMountScript(pkg: String, targetApk: String, stagedApk: String): String {
             require(stagedApk.startsWith("/") && stagedApk.endsWith(".apk") && !stagedApk.contains("..")) {
-                "临时安装包路径无效"
+                AppStrings.get(R.string.data_rootassets_ebc629, "临时安装包路径无效")
             }
             return """
                 ${commonHeader(pkg, targetApk)}

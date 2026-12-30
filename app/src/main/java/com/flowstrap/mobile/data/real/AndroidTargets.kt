@@ -29,6 +29,8 @@ import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal object RobloxExperienceLookup {
     private val ALLOWED_HOSTS = setOf(
@@ -158,14 +160,14 @@ internal class AndroidTargets(
             path.endsWith(".${abi.replace('-', '_')}.apk") || runCatching {
                 ZipFile(path).use { zip -> zip.entries().asSequence().any { it.name.startsWith("lib/$abi/") } }
             }.getOrDefault(false)
-        } } ?: "未知"
+        } } ?: AppStrings.get(R.string.data_targets_d9c32a, "未知")
     }
 
     override suspend fun refreshInstalledApps() = withContext(Dispatchers.IO) {
         RobloxTarget.entries.map { target ->
             try {
                 val p = pm.getPackageInfo(target.packageName, 0)
-                InstalledAppInfo(target, true, p.versionName, PackageInfoCompat.getLongVersionCode(p), p.applicationInfo?.let(::abi) ?: "未知")
+                InstalledAppInfo(target, true, p.versionName, PackageInfoCompat.getLongVersionCode(p), p.applicationInfo?.let(::abi) ?: AppStrings.get(R.string.data_targets_d9c32a, "未知"))
             } catch (_: PackageManager.NameNotFoundException) {
                 InstalledAppInfo(target, false, null, null)
             }
@@ -195,7 +197,7 @@ internal class AndroidTargets(
                 prefs.update { settings ->
                     settings.copy(recent = settings.recent.map { item ->
                         val nextTitle = resolved[item.placeId]
-                        if (nextTitle != null && item.title == "体验 ${item.placeId}") {
+                        if (nextTitle != null && item.title == AppStrings.get(R.string.data_targets_099c3e, "体验 ${item.placeId}", item.placeId)) {
                             item.copy(title = nextTitle)
                         } else item
                     })
@@ -217,8 +219,8 @@ internal class AndroidTargets(
             for (ev in events) {
                 if (!seen.add(ev.placeId)) continue
                 val existing = byId.remove(ev.placeId)
-                val title = existing?.title?.takeIf { it.isNotBlank() } ?: "体验 ${ev.placeId}"
-                if (title == "体验 ${ev.placeId}") unresolved += ev.placeId
+                val title = existing?.title?.takeIf { it.isNotBlank() } ?: AppStrings.get(R.string.data_targets_099c3e, "体验 ${ev.placeId}", ev.placeId)
+                if (title == AppStrings.get(R.string.data_targets_099c3e, "体验 ${ev.placeId}", ev.placeId)) unresolved += ev.placeId
                 merged += RecentExperience(
                     placeId = ev.placeId,
                     title = title,
@@ -229,7 +231,7 @@ internal class AndroidTargets(
             }
             for (rest in settings.recent) {
                 if (rest.placeId in byId) {
-                    if (rest.title == "体验 ${rest.placeId}") unresolved += rest.placeId
+                    if (rest.title == AppStrings.get(R.string.data_targets_099c3e, "体验 ${rest.placeId}", rest.placeId)) unresolved += rest.placeId
                     merged += rest
                 }
             }
@@ -261,22 +263,22 @@ internal class AndroidTargets(
 
     override suspend fun launchRoblox(placeIdOrUrl: String?): LaunchResult {
         val target = selectedTarget.value
-        journal.log("检查 ${target.packageName}")
+        journal.log(AppStrings.get(R.string.data_targets_861405, "检查 ${target.packageName}", target.packageName))
         val result = operation {
             val rawInput = placeIdOrUrl?.trim()?.takeIf { it.isNotEmpty() }
             val place = rawInput?.let(::parsePlaceId)
             val deepLink = if (rawInput != null && place == null) {
-                requireNotNull(parseRobloxDeepLink(rawInput)) { "请输入有效的 Place ID、体验链接或 roblox:// 深链" }
+                requireNotNull(parseRobloxDeepLink(rawInput)) { AppStrings.get(R.string.data_targets_38916c, "请输入有效的 Place ID、体验链接或 roblox:// 深链") }
             } else null
             val info = refreshInstalledApps().first { it.target == target }
-            check(info.installed) { "未安装${target.displayName}" }
+            check(info.installed) { AppStrings.get(R.string.data_targets_8a7bb4, "未安装${target.displayName}", target.displayName) }
             journal.log("${target.shortName} ${info.versionName} (${info.abi})")
             val intent = resolveLaunchIntent(target, place, deepLink)
-            requireNotNull(intent) { "此客户端没有可用的启动入口" }
+            requireNotNull(intent) { AppStrings.get(R.string.data_targets_23f6ae, "此客户端没有可用的启动入口") }
             journal.log(when {
-                place != null -> "请求体验 $place"
-                deepLink != null -> "请求应用内深链 $deepLink"
-                else -> "请求主界面"
+                place != null -> AppStrings.get(R.string.data_targets_f1efc2, "请求体验 $place", place)
+                deepLink != null -> AppStrings.get(R.string.data_targets_ece3bb, "请求应用内深链 $deepLink", deepLink)
+                else -> AppStrings.get(R.string.data_targets_e8898b, "请求主界面")
             })
             withContext(Dispatchers.Main) { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             scheduleHyperOsRefreshBoost(target)
@@ -290,8 +292,8 @@ internal class AndroidTargets(
                 var needsLookup = false
                 prefs.update { settings ->
                     val old = settings.recent.find { it.placeId == place }
-                    val title = old?.title ?: "体验 $place"
-                    needsLookup = title == "体验 $place"
+                    val title = old?.title ?: AppStrings.get(R.string.data_targets_099c3e, "体验 $place", place)
+                    needsLookup = title == AppStrings.get(R.string.data_targets_099c3e, "体验 $place", place)
                     val item = RecentExperience(place, title, target.shortName,
                         formatPlayedTime(0L), old?.pinned == true)
                     val recent = listOf(item) + settings.recent.filterNot { it.placeId == place }
@@ -301,7 +303,7 @@ internal class AndroidTargets(
                     resolveMissingTitlesAsync(listOf(place))
                 }
             }
-            "已向 ${target.displayName} 发送启动请求"
+            AppStrings.get(R.string.data_targets_46b10d, "已向 ${target.displayName} 发送启动请求", target.displayName)
         }
         journal.log(result.message, if (result.success) "INFO" else "ERROR")
         return LaunchResult(result.success, result.message, launchLogs.value)
@@ -337,13 +339,13 @@ internal class AndroidTargets(
             when {
                 desiredHz == 0 -> Unit
                 res.startsWith("miui:") ->
-                    journal.log("已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）")
+                    journal.log(AppStrings.get(R.string.data_targets_3518b9, "已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）", res.removePrefix("miui:")))
                 res.startsWith("vivo:") ->
-                    journal.log("已启用 OriginOS 高刷守护（${res.removePrefix("vivo:")}Hz）")
+                    journal.log(AppStrings.get(R.string.data_targets_73e132, "已启用 OriginOS 高刷守护（${res.removePrefix("vivo:")}Hz）", res.removePrefix("vivo:")))
                 res.startsWith("ok:") ->
-                    journal.log("已启用系统高刷守护（当前 ${res.removePrefix("ok:")}Hz）")
+                    journal.log(AppStrings.get(R.string.data_targets_d1e261, "已启用系统高刷守护（当前 ${res.removePrefix("ok:")}Hz）", res.removePrefix("ok:")))
                 res == "skip:bg" || res == "skip:dead" ->
-                    journal.log("已启用系统高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）")
+                    journal.log(AppStrings.get(R.string.data_targets_e42c4b, "已启用系统高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）", desiredHz))
             }
         }
     }
@@ -361,13 +363,13 @@ internal class AndroidTargets(
             val res = activeHelper.boostDisplayRefreshRate(target, desiredHz).trim()
             when {
                 res.startsWith("miui:") ->
-                    journal.log("已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）")
+                    journal.log(AppStrings.get(R.string.data_targets_3518b9, "已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）", res.removePrefix("miui:")))
                 res.startsWith("vivo:") ->
-                    journal.log("已启用 OriginOS 高刷守护（${res.removePrefix("vivo:")}Hz）")
+                    journal.log(AppStrings.get(R.string.data_targets_73e132, "已启用 OriginOS 高刷守护（${res.removePrefix("vivo:")}Hz）", res.removePrefix("vivo:")))
                 res.startsWith("ok:") ->
-                    journal.log("已启用系统高刷守护（当前 ${res.removePrefix("ok:")}Hz）")
+                    journal.log(AppStrings.get(R.string.data_targets_d1e261, "已启用系统高刷守护（当前 ${res.removePrefix("ok:")}Hz）", res.removePrefix("ok:")))
                 res == "skip:bg" || res == "skip:dead" ->
-                    journal.log("已启用系统高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）")
+                    journal.log(AppStrings.get(R.string.data_targets_e42c4b, "已启用系统高刷守护（目标 ${desiredHz}Hz，等待 Roblox 前台运行）", desiredHz))
             }
         }
     }

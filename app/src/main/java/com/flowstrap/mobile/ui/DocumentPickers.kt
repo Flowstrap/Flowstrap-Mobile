@@ -13,6 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.*
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal data class JsonPicker(val open: () -> Unit, val save: () -> Unit)
 
@@ -114,10 +116,10 @@ internal fun rememberJsonPicker(vm: FlowstrapViewModel, backup: Boolean): JsonPi
     pending?.let { document ->
         AlertDialog(
             onDismissRequest = { pending = null },
-            title = { Text("恢复完整备份？") },
-            text = { Text("将覆盖当前本地配置。") },
-            confirmButton = { TextButton(onClick = { pending = null; vm.importJson(document, true) }) { Text("恢复") } },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text("取消") } }
+            title = { Text(AppStrings.get(R.string.ui_documentpickers_6cc4d7, "恢复完整备份？")) },
+            text = { Text(AppStrings.get(R.string.ui_documentpickers_cd1225, "将覆盖当前本地配置。")) },
+            confirmButton = { TextButton(onClick = { pending = null; vm.importJson(document, true) }) { Text(AppStrings.get(R.string.ui_documentpickers_79748c, "恢复")) } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(AppStrings.get(R.string.cmp_colorpicker_4d0b46, "取消")) } }
         )
     }
     return JsonPicker(open) { save.launch(createJsonIntent(if (backup) "Flowstrap-backup.json" else "ClientAppSettings.json")) }

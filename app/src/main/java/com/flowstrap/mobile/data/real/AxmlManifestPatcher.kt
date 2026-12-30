@@ -3,6 +3,8 @@ package com.flowstrap.mobile.data.real
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 /**
  * Minimal RFC-compliant Android binary XML (AXML) patcher that injects a non-exported
@@ -209,12 +211,12 @@ internal object AxmlManifestPatcher {
 
     private fun parseChunks(axml: ByteArray): List<RawChunk> {
         val buf = wrapLe(axml)
-        require(axml.size >= 8) { "AndroidManifest.xml 过短" }
+        require(axml.size >= 8) { AppStrings.get(R.string.data_axmlmanifestpatcher_4d353d, "AndroidManifest.xml 过短") }
         val rootType = buf.short.toInt() and 0xFFFF
         val rootHeader = buf.short.toInt() and 0xFFFF
         val rootSize = buf.int
         require(rootType == RES_XML_TYPE && rootHeader >= 8 && rootSize <= axml.size) {
-            "无效的二进制 AndroidManifest.xml"
+            AppStrings.get(R.string.data_axmlmanifestpatcher_05d31b, "无效的二进制 AndroidManifest.xml")
         }
 
         val chunks = mutableListOf<RawChunk>()
@@ -225,7 +227,7 @@ internal object AxmlManifestPatcher {
             val type = cb.short.toInt() and 0xFFFF
             val headerSize = cb.short.toInt() and 0xFFFF
             val size = cb.int
-            require(size >= 8 && pos + size <= rootSize) { "AndroidManifest.xml Chunk 长度异常" }
+            require(size >= 8 && pos + size <= rootSize) { AppStrings.get(R.string.data_axmlmanifestpatcher_2e9062, "AndroidManifest.xml Chunk 长度异常") }
             chunks.add(RawChunk(type, headerSize, axml.copyOfRange(pos, pos + size)))
             pos += size
         }
@@ -393,7 +395,7 @@ internal object AxmlManifestPatcher {
 
         val chunks = parseChunks(axml)
         val poolPos = chunks.indexOfFirst { it.type == RES_STRING_POOL_TYPE }
-        require(poolPos >= 0) { "AndroidManifest.xml 缺少字符串池" }
+        require(poolPos >= 0) { AppStrings.get(R.string.data_axmlmanifestpatcher_5b11dd, "AndroidManifest.xml 缺少字符串池") }
         val pool = parseStringPool(chunks[poolPos])
 
         val resMapPos = chunks.indexOfFirst { it.type == RES_XML_RESOURCE_MAP_TYPE }
@@ -463,7 +465,7 @@ internal object AxmlManifestPatcher {
             }
             found
         }
-        require(oldAppTagIdx >= 0) { "未在 AndroidManifest.xml 中找到 application 标签" }
+        require(oldAppTagIdx >= 0) { AppStrings.get(R.string.data_axmlmanifestpatcher_d657d3, "未在 AndroidManifest.xml 中找到 application 标签") }
 
         val newPoolBytes = encodeStringPool(pool, remap)
         val newResMapBytes = encodeResourceMap(newResIds)
@@ -498,7 +500,7 @@ internal object AxmlManifestPatcher {
             bodyChunks.add(remapped)
         }
 
-        check(injected) { "未在 AndroidManifest.xml 中找到 </application>" }
+        check(injected) { AppStrings.get(R.string.data_axmlmanifestpatcher_97e0d0, "未在 AndroidManifest.xml 中找到 </application>") }
 
         val totalBodySize = newPoolBytes.size + newResMapBytes.size + bodyChunks.sumOf { it.size }
         val totalSize = 8 + totalBodySize
@@ -580,13 +582,13 @@ internal object AxmlManifestPatcher {
         newAppLabel: String? = null
     ): ByteArray {
         require(PACKAGE_NAME_REGEX.matches(oldPackage) && PACKAGE_NAME_REGEX.matches(newPackage)) {
-            "无效的共存包名"
+            AppStrings.get(R.string.data_axmlmanifestpatcher_139af8, "无效的共存包名")
         }
-        require(oldPackage != newPackage) { "共存包名不能与原包名相同" }
+        require(oldPackage != newPackage) { AppStrings.get(R.string.data_axmlmanifestpatcher_5c59fa, "共存包名不能与原包名相同") }
 
         val chunks = parseChunks(axml)
         val poolPos = chunks.indexOfFirst { it.type == RES_STRING_POOL_TYPE }
-        require(poolPos >= 0) { "AndroidManifest.xml 缺少字符串池" }
+        require(poolPos >= 0) { AppStrings.get(R.string.data_axmlmanifestpatcher_5b11dd, "AndroidManifest.xml 缺少字符串池") }
         val pool = parseStringPool(chunks[poolPos])
 
         val resMapPos = chunks.indexOfFirst { it.type == RES_XML_RESOURCE_MAP_TYPE }
@@ -724,7 +726,7 @@ internal object AxmlManifestPatcher {
             bodyChunks.add(copy)
         }
 
-        check(manifestPackageRewritten) { "未能在 AndroidManifest.xml 中改写包名（期望 $oldPackage）" }
+        check(manifestPackageRewritten) { AppStrings.get(R.string.data_axmlmanifestpatcher_1126ca, "未能在 AndroidManifest.xml 中改写包名（期望 $oldPackage）", oldPackage) }
 
         val newPoolBytes = encodeStringPool(pool) { it }
         val resMapBytes = if (resMapPos >= 0) chunks[resMapPos].data else ByteArray(0)

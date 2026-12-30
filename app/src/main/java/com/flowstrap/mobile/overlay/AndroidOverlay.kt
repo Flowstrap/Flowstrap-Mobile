@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.concurrent.atomic.AtomicLong
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal class AndroidOverlay(
     private val context: Context,
@@ -59,9 +61,9 @@ internal class AndroidOverlay(
                 Uri.parse("package:${context.packageName}")
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
-            OpResult(true, "请授予悬浮窗权限")
+            OpResult(true, AppStrings.get(R.string.ovl_android_134c74, "请授予悬浮窗权限"))
         }.getOrElse { e ->
-            OpResult(false, "无法打开权限页：${e.message ?: "请手动前往系统设置"}")
+            OpResult(false, AppStrings.get(R.string.ovl_android_1fcad1, "无法打开权限页：${e.message ?: AppStrings.get(R.string.fallback_open_system_settings, "请手动前往系统设置")}", e.message ?: AppStrings.get(R.string.fallback_open_system_settings, "请手动前往系统设置")))
         }
     }
 
@@ -82,7 +84,7 @@ internal class AndroidOverlay(
         val granted = refreshPermission()
         if (!granted) {
             openOverlayPermissionSettings()
-            return OpResult(false, "请先授予悬浮窗权限")
+            return OpResult(false, AppStrings.get(R.string.ovl_android_d638a2, "请先授予悬浮窗权限"))
         }
         // Always start interactive so restarting the overlay never leaves the user trapped in touch-through lock.
         prefs.update { it.copy(overlay = it.overlay.copy(enabled = true, touchThroughLocked = false)) }
@@ -90,12 +92,12 @@ internal class AndroidOverlay(
         runCatching {
             ContextCompat.startForegroundService(context, intent)
         }.onFailure { e ->
-            journal.log("启动叠加层失败：${e.message}", "ERROR")
-            return OpResult(false, "启动悬浮叠加层失败：${e.message ?: "系统拒绝后台启动"}")
+            journal.log(AppStrings.get(R.string.ovl_android_04d1f8, "启动叠加层失败：${e.message}", e.message), "ERROR")
+            return OpResult(false, AppStrings.get(R.string.ovl_android_c1d9e5, "启动悬浮叠加层失败：${e.message ?: AppStrings.get(R.string.fallback_bg_start_denied, "系统拒绝后台启动")}", e.message ?: AppStrings.get(R.string.fallback_bg_start_denied, "系统拒绝后台启动")))
         }
         runtime.update { it.copy(running = true, hasPermission = true, touchLocked = false) }
-        journal.log("已启动游戏悬浮叠加层")
-        return OpResult(true, "游戏悬浮叠加层已启动")
+        journal.log(AppStrings.get(R.string.ovl_android_e8c1d6, "已启动游戏悬浮叠加层"))
+        return OpResult(true, AppStrings.get(R.string.ovl_android_3d8911, "游戏悬浮叠加层已启动"))
     }
 
     override suspend fun stopOverlay(): OpResult {
@@ -104,8 +106,8 @@ internal class AndroidOverlay(
             context.stopService(Intent(context, GameOverlayService::class.java))
         }
         runtime.update { it.copy(running = false, touchLocked = false, activeNotice = null) }
-        journal.log("已关闭游戏悬浮叠加层")
-        return OpResult(true, "游戏悬浮叠加层已关闭")
+        journal.log(AppStrings.get(R.string.ovl_android_5e730b, "已关闭游戏悬浮叠加层"))
+        return OpResult(true, AppStrings.get(R.string.ovl_android_61baa3, "游戏悬浮叠加层已关闭"))
     }
 
     override suspend fun setTouchLocked(locked: Boolean): OpResult {
@@ -114,12 +116,12 @@ internal class AndroidOverlay(
         if (runtime.value.running) {
             GameOverlayService.syncConfig(context)
             postNotice(
-                title = if (locked) "已锁定防误触" else "已恢复触控",
-                subtitle = if (locked) "可在通知栏或超级岛解锁" else "轻触胶囊展开面板",
-                badge = if (locked) "穿透" else "交互"
+                title = if (locked) AppStrings.get(R.string.ovl_android_3d0cea, "已锁定防误触") else AppStrings.get(R.string.ovl_android_305f3a, "已恢复触控"),
+                subtitle = if (locked) AppStrings.get(R.string.ovl_android_35d5ad, "可在通知栏或超级岛解锁") else AppStrings.get(R.string.ovl_android_fef694, "轻触胶囊展开面板"),
+                badge = if (locked) AppStrings.get(R.string.ovl_android_965eba, "穿透") else AppStrings.get(R.string.ovl_android_1b2c73, "交互")
             )
         }
-        return OpResult(true, if (locked) "已开启防误触锁定" else "已解除防误触锁定")
+        return OpResult(true, if (locked) AppStrings.get(R.string.ovl_android_4b7b88, "已开启防误触锁定") else AppStrings.get(R.string.ovl_android_77cf72, "已解除防误触锁定"))
     }
 
     override suspend fun setRobloxBuiltInPerfStats(enabled: Boolean): OpResult {
@@ -127,23 +129,23 @@ internal class AndroidOverlay(
         val target = prefs.current.target
         if (!helper.status.value.canPatchAppData) {
             val hint = if (enabled) {
-                "已开启，需 Root 或重打包生效"
+                AppStrings.get(R.string.ovl_android_06754a, "已开启，需 Root 或重打包生效")
             } else {
-                "已关闭"
+                AppStrings.get(R.string.ovl_android_f62876, "已关闭")
             }
-            journal.log("Roblox 自带性能统计：$hint")
+            journal.log(AppStrings.get(R.string.ovl_android_8afb6f, "Roblox 自带性能统计：$hint", hint))
             return OpResult(true, hint)
         }
         val raw = helper.setRobloxPerfStats(target, enabled)
         val message = when {
             raw.startsWith("ok:") && raw.contains("running=1") ->
-                if (enabled) "已开启，重启游戏生效" else "已关闭，重启游戏生效"
+                if (enabled) AppStrings.get(R.string.ovl_android_40e3b5, "已开启，重启游戏生效") else AppStrings.get(R.string.ovl_android_01ceff, "已关闭，重启游戏生效")
             raw.startsWith("ok:") ->
-                if (enabled) "已开启，下次进入生效" else "已关闭"
+                if (enabled) AppStrings.get(R.string.ovl_android_9397f8, "已开启，下次进入生效") else AppStrings.get(R.string.ovl_android_f62876, "已关闭")
             raw == "missing:xml" ->
-                "已保存，先开一次 ${target.shortName} 后再试"
+                AppStrings.get(R.string.ovl_android_2f056f, "已保存，先开一次 ${target.shortName} 后再试", target.shortName)
             else ->
-                "写入失败：${raw.removePrefix("error:").ifBlank { "无法修改 Roblox 配置" }}"
+                AppStrings.get(R.string.ovl_android_e37f57, "写入失败：${raw.removePrefix("error:").ifBlank { AppStrings.get(R.string.fallback_cannot_edit_roblox, "无法修改 Roblox 配置") }}", raw.removePrefix("error:").ifBlank { AppStrings.get(R.string.fallback_cannot_edit_roblox, "无法修改 Roblox 配置") })
         }
         val ok = raw.startsWith("ok:") || raw == "missing:xml"
         journal.log(message, if (ok) "INFO" else "ERROR")

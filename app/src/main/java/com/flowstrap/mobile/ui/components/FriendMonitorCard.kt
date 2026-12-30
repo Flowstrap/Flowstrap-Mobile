@@ -50,6 +50,8 @@ import com.flowstrap.mobile.domain.model.FriendMonitorState
 import com.flowstrap.mobile.domain.model.FriendRequestMode
 import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.RobloxFriendRequest
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 private val POLL_INTERVAL_OPTIONS = listOf(10, 15, 30, 60)
 
@@ -117,7 +119,7 @@ fun FriendMonitorHomeCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "好友请求监测",
+                            text = AppStrings.get(R.string.cmp_friendmonitor_cfda5b, "好友请求监测"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -125,9 +127,9 @@ fun FriendMonitorHomeCard(
                         )
                         StatusPill(
                             text = when {
-                                pending.isNotEmpty() -> "${pending.size} 条待处理"
+                                pending.isNotEmpty() -> AppStrings.get(R.string.cmp_friendmonitor_7f52fe, "${pending.size} 条待处理", pending.size)
                                 state.active -> config.mode.label
-                                else -> "未开启"
+                                else -> AppStrings.get(R.string.cmp_friendmonitor_b9004e, "未开启")
                             },
                             containerColor = if (highlight) {
                                 MaterialTheme.colorScheme.secondary
@@ -145,15 +147,15 @@ fun FriendMonitorHomeCard(
                         text = buildString {
                             state.accountName?.let { append("@$it ") }
                             if (state.autoAcceptedCount > 0) {
-                                append("已自动同意 ${state.autoAcceptedCount} 人")
+                                append(AppStrings.get(R.string.cmp_friendmonitor_8ce488, "已自动同意 ${state.autoAcceptedCount} 人", state.autoAcceptedCount))
                             } else if (state.lastError != null) {
                                 append(state.lastError)
                             } else {
                                 append(
                                     if (config.mode == FriendRequestMode.AUTO_ACCEPT) {
-                                        "新请求自动通过"
+                                        AppStrings.get(R.string.cmp_friendmonitor_59f095, "新请求自动通过")
                                     } else {
-                                        "新请求弹出通知"
+                                        AppStrings.get(R.string.cmp_friendmonitor_8eaaf1, "新请求弹出通知")
                                     }
                                 )
                             }
@@ -176,7 +178,7 @@ fun FriendMonitorHomeCard(
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = "立即检查好友请求"
+                            contentDescription = AppStrings.get(R.string.cmp_friendmonitor_481491, "立即检查好友请求")
                         )
                     }
                 }
@@ -238,16 +240,16 @@ fun FriendMonitorStudioCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "实时好友监测",
+                            text = AppStrings.get(R.string.cmp_friendmonitor_d6fac7, "实时好友监测"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         StatusPill(
                             text = when {
-                                !isRoot -> "仅 Root"
-                                state.checking -> "检查中"
-                                state.active -> "监测中"
-                                else -> "已就绪"
+                                !isRoot -> AppStrings.get(R.string.cmp_friendmonitor_76ea22, "仅 Root")
+                                state.checking -> AppStrings.get(R.string.cmp_friendmonitor_9908c9, "检查中")
+                                state.active -> AppStrings.get(R.string.cmp_friendmonitor_f84014, "监测中")
+                                else -> AppStrings.get(R.string.cmp_friendmonitor_f2afde, "已就绪")
                             },
                             containerColor = when {
                                 !isRoot -> MaterialTheme.colorScheme.surfaceContainerHighest
@@ -262,7 +264,7 @@ fun FriendMonitorStudioCard(
                         )
                     }
                     Text(
-                        text = "仅内存读取，不存凭据",
+                        text = AppStrings.get(R.string.cmp_friendmonitor_3b2b30, "仅内存读取，不存凭据"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -280,9 +282,9 @@ fun FriendMonitorStudioCard(
             if (!isRoot) {
                 PrivilegeBanner(
                     mode = privilegeMode,
-                    title = "仅 Root",
-                    subtitle = "需 Root",
-                    actionLabel = "配置 Root",
+                    title = AppStrings.get(R.string.cmp_friendmonitor_76ea22, "仅 Root"),
+                    subtitle = AppStrings.get(R.string.cmp_friendmonitor_f50a6e, "需 Root"),
+                    actionLabel = AppStrings.get(R.string.cmp_friendmonitor_038c50, "配置 Root"),
                     onAction = onOpenHelperSetup
                 )
             } else {
@@ -313,8 +315,8 @@ fun FriendMonitorStudioCard(
                                 text = when {
                                     state.accountDisplayName != null && state.accountName != null ->
                                         "${state.accountDisplayName} (@${state.accountName})"
-                                    config.enabled -> "正在识别当前账号"
-                                    else -> "开启或点击检查以识别账号"
+                                    config.enabled -> AppStrings.get(R.string.cmp_friendmonitor_cb878d, "正在识别当前账号")
+                                    else -> AppStrings.get(R.string.cmp_friendmonitor_d95705, "开启或点击检查以识别账号")
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
@@ -323,10 +325,10 @@ fun FriendMonitorStudioCard(
                             )
                             Text(
                                 text = buildString {
-                                    state.lastCheckedLabel?.let { append("上次检查 $it") }
-                                        ?: append("尚未检查")
+                                    state.lastCheckedLabel?.let { append(AppStrings.get(R.string.cmp_friendmonitor_9009e7, "上次检查 $it", it)) }
+                                        ?: append(AppStrings.get(R.string.data_robloxupdates_039989, "尚未检查"))
                                     if (state.autoAcceptedCount > 0) {
-                                        append("，已自动同意 ${state.autoAcceptedCount} 人")
+                                        append(AppStrings.get(R.string.cmp_friendmonitor_8f905e, "，已自动同意 ${state.autoAcceptedCount} 人", state.autoAcceptedCount))
                                     }
                                 },
                                 style = MaterialTheme.typography.labelSmall,
@@ -351,7 +353,7 @@ fun FriendMonitorStudioCard(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text("立即检查")
+                                Text(AppStrings.get(R.string.cmp_friendmonitor_72523c, "立即检查"))
                             }
                         }
                     }
@@ -375,7 +377,7 @@ fun FriendMonitorStudioCard(
                 // Handling mode selector: Manual vs Auto-accept
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "处理方式",
+                        text = AppStrings.get(R.string.cmp_friendmonitor_8085eb, "处理方式"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -401,9 +403,9 @@ fun FriendMonitorStudioCard(
                     }
                     Text(
                         text = if (config.mode == FriendRequestMode.AUTO_ACCEPT) {
-                            "自动通过新请求"
+                            AppStrings.get(R.string.cmp_friendmonitor_4c5068, "自动通过新请求")
                         } else {
-                            "新请求弹通知"
+                            AppStrings.get(R.string.cmp_friendmonitor_3904be, "新请求弹通知")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -413,7 +415,7 @@ fun FriendMonitorStudioCard(
                 // Poll interval chips
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "监测频率",
+                        text = AppStrings.get(R.string.cmp_friendmonitor_68f162, "监测频率"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -425,7 +427,7 @@ fun FriendMonitorStudioCard(
                             FilterChip(
                                 selected = config.pollIntervalSeconds == sec,
                                 onClick = { onUpdateConfig { it.copy(pollIntervalSeconds = sec) } },
-                                label = { Text("每 $sec 秒") }
+                                label = { Text(AppStrings.get(R.string.cmp_friendmonitor_1d2382, "每 $sec 秒", sec)) }
                             )
                         }
                     }
@@ -453,12 +455,12 @@ fun FriendMonitorStudioCard(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "灵动岛同步提醒",
+                            text = AppStrings.get(R.string.cmp_friendmonitor_c00b4a, "灵动岛同步提醒"),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "顶部弹出提醒",
+                            text = AppStrings.get(R.string.cmp_friendmonitor_05bb32, "顶部弹出提醒"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -476,7 +478,7 @@ fun FriendMonitorStudioCard(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "待处理好友请求 (${state.pendingRequests.size})",
+                            text = AppStrings.get(R.string.ovl_gameui_ac3abc, "待处理好友请求 (${state.pendingRequests.size})", state.pendingRequests.size),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -547,7 +549,7 @@ private fun FriendRequestRow(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(4.dp))
-                Text("同意")
+                Text(AppStrings.get(R.string.data_robloxfriendmonitor_d5f084, "同意"))
             }
             OutlinedButton(
                 onClick = onDecline,
@@ -557,7 +559,7 @@ private fun FriendRequestRow(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "拒绝",
+                    contentDescription = AppStrings.get(R.string.data_robloxfriendmonitor_03e210, "拒绝"),
                     modifier = Modifier.size(16.dp)
                 )
             }

@@ -62,12 +62,18 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.flowstrap.mobile.i18n.AppLocales
+import com.flowstrap.mobile.i18n.AppStrings
 
 /**
  * Foreground Service hosting the floating M3E Game HUD Pill, pure top-down Dynamic Island notices,
  * and expandable Game Control Panel over Roblox.
  */
 class GameOverlayService : Service() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrapContext(newBase))
+    }
 
     companion object {
         const val ACTION_START = "com.flowstrap.mobile.overlay.START"
@@ -197,8 +203,8 @@ class GameOverlayService : Service() {
                 updateNotification(locked)
                 if (!hudPausedHidden) {
                     overlayBridge()?.postNotice(
-                        title = "叠加层已恢复显示",
-                        subtitle = "轻触胶囊可展开游戏控制面板",
+                        title = AppStrings.get(R.string.ovl_gameservice_070c9a, "叠加层已恢复显示"),
+                        subtitle = AppStrings.get(R.string.ovl_gameservice_0f375f, "轻触胶囊可展开游戏控制面板"),
                         badge = "HUD"
                     )
                 }
@@ -637,9 +643,9 @@ class GameOverlayService : Service() {
                             scope.launch {
                                 val res = bridge.friendMonitor.acceptRequest(uid)
                                 bridge.overlay.postNotice(
-                                    title = if (res.success) "已同意好友请求" else "操作失败",
+                                    title = if (res.success) AppStrings.get(R.string.data_friendrequestactionreceiver_430c3d, "已同意好友请求") else AppStrings.get(R.string.ovl_gameservice_09e424, "操作失败"),
                                     subtitle = res.message,
-                                    badge = if (res.success) "已同意" else "错误",
+                                    badge = if (res.success) AppStrings.get(R.string.data_friendrequestactionreceiver_fc55f8, "已同意") else AppStrings.get(R.string.data_friendrequestactionreceiver_b859c7, "错误"),
                                     isAlert = !res.success
                                 )
                             }
@@ -648,9 +654,9 @@ class GameOverlayService : Service() {
                             scope.launch {
                                 val res = bridge.friendMonitor.declineRequest(uid)
                                 bridge.overlay.postNotice(
-                                    title = if (res.success) "已拒绝好友请求" else "操作失败",
+                                    title = if (res.success) AppStrings.get(R.string.data_friendrequestactionreceiver_8c123c, "已拒绝好友请求") else AppStrings.get(R.string.ovl_gameservice_09e424, "操作失败"),
                                     subtitle = res.message,
-                                    badge = if (res.success) "已拒绝" else "错误",
+                                    badge = if (res.success) AppStrings.get(R.string.data_friendrequestactionreceiver_4c7c52, "已拒绝") else AppStrings.get(R.string.data_friendrequestactionreceiver_b859c7, "错误"),
                                     isAlert = !res.success
                                 )
                             }
@@ -665,9 +671,9 @@ class GameOverlayService : Service() {
                                 val helper = bridge.helper as? com.flowstrap.mobile.data.real.AndroidHelper
                                 val res = OverlayTelemetry.captureScreenshot(this@GameOverlayService, helper)
                                 bridge.overlay.postNotice(
-                                    title = if (res.success) "截图已保存" else "无法截图",
+                                    title = if (res.success) AppStrings.get(R.string.ovl_gameservice_592b05, "截图已保存") else AppStrings.get(R.string.ovl_gameservice_448536, "无法截图"),
                                     subtitle = res.message,
-                                    badge = if (res.success) "PNG" else "提示",
+                                    badge = if (res.success) "PNG" else AppStrings.get(R.string.ovl_gameservice_ab3656, "提示"),
                                     isAlert = !res.success
                                 )
                             }
@@ -703,9 +709,9 @@ class GameOverlayService : Service() {
                             updateHudVisibility()
                             updateNotification(overlayConfig.touchThroughLocked)
                             bridge.overlay.postNotice(
-                                title = "已暂时隐藏",
-                                subtitle = "在通知栏或超级岛点「显示叠加层」恢复",
-                                badge = "隐藏"
+                                title = AppStrings.get(R.string.ovl_gameservice_f59b74, "已暂时隐藏"),
+                                subtitle = AppStrings.get(R.string.ovl_gameservice_2f0c10, "在通知栏或超级岛点「显示叠加层」恢复"),
+                                badge = AppStrings.get(R.string.ovl_gameservice_bb0e7e, "隐藏")
                             )
                         },
                         onStopOverlay = {
@@ -880,8 +886,8 @@ class GameOverlayService : Service() {
 
                 if (enteredRoblox && cfg.showIslandNotices) {
                     overlay.postNotice(
-                        title = "叠加层已就绪",
-                        subtitle = "轻触展开面板，拖动调整位置",
+                        title = AppStrings.get(R.string.ovl_gameservice_8f4966, "叠加层已就绪"),
+                        subtitle = AppStrings.get(R.string.ovl_gameservice_6cad36, "轻触展开面板，拖动调整位置"),
                         badge = target.shortName
                     )
                 }
@@ -934,10 +940,10 @@ class GameOverlayService : Service() {
             // Android 16+ Promoted Live Updates & HyperOS Super Island require DEFAULT importance (kept silent).
             val ch = NotificationChannel(
                 CHANNEL_ID,
-                "游戏悬浮叠加层（超级岛/实时通知）",
+                AppStrings.get(R.string.ovl_gameservice_b44630, "游戏悬浮叠加层（超级岛/实时通知）"),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "悬浮状态胶囊与快捷解锁"
+                description = AppStrings.get(R.string.ovl_gameservice_57e53f, "悬浮状态胶囊与快捷解锁")
                 setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)
@@ -977,25 +983,25 @@ class GameOverlayService : Service() {
         val highlight = theme.fixedSeedHex.takeIf { it.matches(Regex("#[0-9A-Fa-f]{6}")) } ?: "#00AEC9"
 
         val primaryLabel = when {
-            hudPausedHidden -> "显示叠加层"
-            touchLocked -> "解除穿透"
-            else -> "防误触锁定"
+            hudPausedHidden -> AppStrings.get(R.string.ovl_gameservice_1152b5, "显示叠加层")
+            touchLocked -> AppStrings.get(R.string.ovl_gameservice_60caa7, "解除穿透")
+            else -> AppStrings.get(R.string.ovl_gameservice_cb8b6b, "防误触锁定")
         }
         val primaryIntent = if (hudPausedHidden) hidePending else lockPending
         val titleText = when {
-            hudPausedHidden -> "叠加层已隐藏"
-            touchLocked -> "叠加层已锁定"
-            else -> "悬浮叠加层运行中"
+            hudPausedHidden -> AppStrings.get(R.string.ovl_gameservice_84867a, "叠加层已隐藏")
+            touchLocked -> AppStrings.get(R.string.ovl_gameservice_09d284, "叠加层已锁定")
+            else -> AppStrings.get(R.string.ovl_gameservice_0143b9, "悬浮叠加层运行中")
         }
         val bodyText = when {
-            hudPausedHidden -> "点「显示叠加层」恢复"
-            touchLocked -> "点「解除穿透」恢复触控"
-            else -> "进入 Roblox 自动显示"
+            hudPausedHidden -> AppStrings.get(R.string.ovl_gameservice_f5c490, "点「显示叠加层」恢复")
+            touchLocked -> AppStrings.get(R.string.ovl_gameservice_6d8962, "点「解除穿透」恢复触控")
+            else -> AppStrings.get(R.string.ovl_gameservice_5c22a8, "进入 Roblox 自动显示")
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val primaryAction = Notification.Action.Builder(null, primaryLabel, primaryIntent).build()
-            val stopAction = Notification.Action.Builder(null, "关闭叠加层", stopPending).build()
+            val stopAction = Notification.Action.Builder(null, AppStrings.get(R.string.ovl_gameservice_7155f1, "关闭叠加层"), stopPending).build()
             val builder = Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(titleText)
@@ -1007,7 +1013,7 @@ class GameOverlayService : Service() {
                 .addAction(primaryAction)
                 .addAction(stopAction)
             if (!hudPausedHidden && !touchLocked) {
-                builder.addAction(Notification.Action.Builder(null, "暂时隐藏", hidePending).build())
+                builder.addAction(Notification.Action.Builder(null, AppStrings.get(R.string.ovl_gameservice_350e19, "暂时隐藏"), hidePending).build())
             }
             HyperOsIsland.applyToNotification(
                 context = this,
@@ -1031,7 +1037,7 @@ class GameOverlayService : Service() {
             .setSilent(true)
             .setContentIntent(openPending)
             .addAction(0, primaryLabel, primaryIntent)
-            .addAction(0, "关闭叠加层", stopPending)
+            .addAction(0, AppStrings.get(R.string.ovl_gameservice_7155f1, "关闭叠加层"), stopPending)
             .build()
     }
 
@@ -1059,13 +1065,13 @@ class GameOverlayService : Service() {
         }
         val notif = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("叠加层已关闭")
-            .setContentText("点击可重新开启，左滑清除")
+            .setContentTitle(AppStrings.get(R.string.ovl_gameservice_fbac2e, "叠加层已关闭"))
+            .setContentText(AppStrings.get(R.string.ovl_gameservice_315f51, "点击可重新开启，左滑清除"))
             .setOngoing(false)
             .setAutoCancel(true)
             .setSilent(true)
             .setContentIntent(reopenPending)
-            .addAction(0, "重新开启叠加层", reopenPending)
+            .addAction(0, AppStrings.get(R.string.ovl_gameservice_74fcda, "重新开启叠加层"), reopenPending)
             .build()
         runCatching { nm.notify(REOPEN_NOTIFICATION_ID, notif) }
     }

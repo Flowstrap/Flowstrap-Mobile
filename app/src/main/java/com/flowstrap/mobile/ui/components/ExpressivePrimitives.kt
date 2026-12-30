@@ -59,6 +59,8 @@ import com.flowstrap.mobile.domain.model.PrivilegeMode
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 enum class AdaptiveLayoutTier {
     COMPACT,
@@ -610,7 +612,7 @@ fun FloatingActionDock(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.RestartAlt,
-                            contentDescription = "重置更改",
+                            contentDescription = AppStrings.get(R.string.cmp_expressiveprimitives_469e02, "重置更改"),
                             tint = colorScheme.onSurfaceVariant
                         )
                     }
@@ -627,7 +629,7 @@ fun FloatingActionDock(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "保存",
+                            text = AppStrings.get(R.string.cmp_expressiveprimitives_fadf24, "保存"),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -657,9 +659,9 @@ fun FloatingActionDock(
             text = {
                 Text(
                     text = when {
-                        isLaunching -> "启动中…"
-                        hasUnsavedChanges -> "保存并启动"
-                        else -> "启动 Roblox"
+                        isLaunching -> AppStrings.get(R.string.cmp_expressiveprimitives_937425, "启动中…")
+                        hasUnsavedChanges -> AppStrings.get(R.string.cmp_expressiveprimitives_bffb63, "保存并启动")
+                        else -> AppStrings.get(R.string.cmp_expressiveprimitives_616a2f, "启动 Roblox")
                     },
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                 )

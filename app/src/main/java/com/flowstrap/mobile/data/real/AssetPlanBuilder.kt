@@ -3,6 +3,8 @@ package com.flowstrap.mobile.data.real
 import com.flowstrap.mobile.domain.model.FontScope
 import com.flowstrap.mobile.domain.model.SoundPreset
 import java.io.File
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 /**
  * Shared asset replacement planner used by both Root bind-mount (`RootAssets`)
@@ -21,13 +23,13 @@ internal object AssetPlanBuilder {
         val chosen = linkedMapOf<String, File>()
 
         fun addAsset(relative: String, file: File) {
-            require(ModArchive.asset(relative) == relative && file.isFile) { "无效资源：$relative" }
+            require(ModArchive.asset(relative) == relative && file.isFile) { AppStrings.get(R.string.data_assetplanbuilder_f4a93d, "无效资源：$relative", relative) }
             val apkKey = "assets/$relative"
-            require(chosen.put(apkKey, file) == null) { "资源冲突：$relative，请关闭其中一个 Mod 或预设" }
+            require(chosen.put(apkKey, file) == null) { AppStrings.get(R.string.data_assetplanbuilder_c13555, "资源冲突：$relative，请关闭其中一个 Mod 或预设", relative) }
         }
 
         packs.forEach { pack ->
-            require(pack.isDirectory) { "缺少已启用的 Mod 目录，请重新导入" }
+            require(pack.isDirectory) { AppStrings.get(R.string.data_assetplanbuilder_4d0cec, "缺少已启用的 Mod 目录，请重新导入") }
             pack.walkTopDown().filter { it.isFile }.forEach { file ->
                 addAsset(file.relativeTo(pack).invariantSeparatorsPath, file)
             }
@@ -63,7 +65,7 @@ internal object AssetPlanBuilder {
                         entry.substringAfterLast('/').startsWith("BuilderSans", ignoreCase = true) ||
                         entry.substringAfterLast('/').startsWith("SourceSansPro", ignoreCase = true))
             }
-            check(fontEntries.isNotEmpty()) { "未在该客户端安装包内发现可替换的游戏字体" }
+            check(fontEntries.isNotEmpty()) { AppStrings.get(R.string.data_assetplanbuilder_b78641, "未在该客户端安装包内发现可替换的游戏字体") }
             fontEntries.forEach { entry ->
                 addAsset(entry.removePrefix("assets/"), font)
             }
@@ -73,7 +75,7 @@ internal object AssetPlanBuilder {
             return chosen
         }
         require(chosen.size in 1..2048 && chosen.values.sumOf { it.length() } <= 512L shl 20) {
-            "请至少启用一个 Mod、音效、光标或字体预设"
+            AppStrings.get(R.string.data_assetplanbuilder_96ef97, "请至少启用一个 Mod、音效、光标或字体预设")
         }
         return chosen
     }

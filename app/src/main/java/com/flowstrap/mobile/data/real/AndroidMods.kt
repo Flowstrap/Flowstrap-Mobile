@@ -9,6 +9,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.UUID
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal class AndroidMods(
     private val context: Context, private val prefs: Preferences, private val docs: Documents,
@@ -82,16 +84,16 @@ internal class AndroidMods(
     override suspend fun setExperimentalRepackFpsUnlock(enabled: Boolean): OpResult = operation {
         prefs.update { it.copy(experimentalRepackFpsUnlock = enabled) }
         repackEngine.inspect(prefs.current.target, enabled, prefs.current.coexistRepack)
-        if (enabled) "已开启实验性 FPS 解除（高封号风险，重打包后生效）" else "已关闭实验性 FPS 解除"
+        if (enabled) AppStrings.get(R.string.data_mods_d7d5ff, "已开启实验性 FPS 解除（高封号风险，重打包后生效）") else AppStrings.get(R.string.data_mods_9a6bc0, "已关闭实验性 FPS 解除")
     }
 
     override suspend fun setCoexistRepack(enabled: Boolean): OpResult = operation {
         prefs.update { it.copy(coexistRepack = enabled) }
         repackEngine.inspect(prefs.current.target, prefs.current.experimentalRepackFpsUnlock, enabled)
-        if (enabled) "已开启共存版重打包" else "已关闭共存版重打包"
+        if (enabled) AppStrings.get(R.string.data_mods_ee6cb5, "已开启共存版重打包") else AppStrings.get(R.string.data_mods_b400b9, "已关闭共存版重打包")
     }
     private fun folder(id: String): File {
-        require(id.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "无效的 Mod 标识" }
+        require(id.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { AppStrings.get(R.string.data_mods_41754a, "无效的 Mod 标识") }
         return File(root, id)
     }
     private fun scan() {
@@ -108,7 +110,7 @@ internal class AndroidMods(
     override suspend fun refreshCatalog() = operation {
         catalogLock.withLock {
             community.value = Marketplace.load(context.cacheDir)
-            "已加载 ${community.value.size} 个社区资源包"
+            AppStrings.get(R.string.data_mods_d12f42, "已加载 ${community.value.size} 个社区资源包", community.value.size)
         }
     }
     private fun install(pack: ModPack, src: File, ext: String): String {
@@ -119,17 +121,17 @@ internal class AndroidMods(
             File(stage, "pack.json").writeText(prettyJson.encodeToString(pack))
             val dest = folder(pack.id)
             val old = File(root, "${pack.id}.previous")
-            if (dest.exists()) check(dest.renameTo(old)) { "无法保留旧资源包" }
+            if (dest.exists()) check(dest.renameTo(old)) { AppStrings.get(R.string.data_mods_5cd3b7, "无法保留旧资源包") }
             if (!stage.renameTo(dest)) {
                 old.renameTo(dest)
-                error("无法保存资源包")
+                error(AppStrings.get(R.string.data_mods_ac822d, "无法保存资源包"))
             }
             scan()
-            return "已导入 ${pack.name}，共 $count 个资源文件"
+            return AppStrings.get(R.string.data_mods_bf5ff2, "已导入 ${pack.name}，共 $count 个资源文件", pack.name, count)
         } finally { stage.deleteRecursively() }
     }
     override suspend fun downloadCatalogMod(modId: String) = modify {
-        val pack = community.value.singleOrNull { it.item.id == modId } ?: error("请刷新社区清单")
+        val pack = community.value.singleOrNull { it.item.id == modId } ?: error(AppStrings.get(R.string.data_mods_50c05b, "请刷新社区清单"))
         val item = pack.item
         val temp = File.createTempFile("community", ".part", context.cacheDir)
         activeDownload.value = ModDownloadState(
@@ -186,30 +188,30 @@ internal class AndroidMods(
     override suspend fun importLocalArchive(displayName: String) = modify {
         docs.withFile(displayName, ModArchive.MAX_INPUT) { name, src ->
             val digest = src.sha256()
-            install(ModPack("local_${digest.take(32)}", name.substringBeforeLast('.'), "本地", digest.take(8), "本地",
+            install(ModPack("local_${digest.take(32)}", name.substringBeforeLast('.'), AppStrings.get(R.string.data_mods_e8666c, "本地"), digest.take(8), AppStrings.get(R.string.data_mods_e8666c, "本地"),
                 src.length() / 1048576.0, false, name), src, name.substringAfterLast('.'))
         }
     }
     override suspend fun toggleLocalMod(modId: String, enabled: Boolean) = modify {
-        check(installed.value.any { it.id == modId }) { "找不到资源包" }
+        check(installed.value.any { it.id == modId }) { AppStrings.get(R.string.data_mods_e7402e, "找不到资源包") }
         prefs.update { s ->
             val ids = if (enabled) s.enabledMods + modId else s.enabledMods - modId
-            require(ids.size <= 256) { "最多启用 256 个 Mod" }
+            require(ids.size <= 256) { AppStrings.get(R.string.data_mods_a0aac0, "最多启用 256 个 Mod") }
             s.copy(enabledMods = ids)
         }
-        if (enabled) "已启用" else "已停用"
+        if (enabled) AppStrings.get(R.string.data_mods_25d284, "已启用") else AppStrings.get(R.string.data_mods_6c7dcb, "已停用")
     }
     override suspend fun removeLocalMod(modId: String) = modify {
-        check(installed.value.any { it.id == modId }) { "找不到资源包" }
+        check(installed.value.any { it.id == modId }) { AppStrings.get(R.string.data_mods_e7402e, "找不到资源包") }
         prefs.update { it.copy(enabledMods = it.enabledMods - modId) }
-        check(folder(modId).deleteRecursively()) { "移除失败" }
+        check(folder(modId).deleteRecursively()) { AppStrings.get(R.string.data_mods_f1e2ee, "移除失败") }
         scan()
-        "已移除本地资源包；已写入游戏的文件需单独还原"
+        AppStrings.get(R.string.data_mods_3a4aa5, "已移除本地资源包；已写入游戏的文件需单独还原")
     }
     override suspend fun importFont(document: String) = modify {
         val name = docs.withFile(document, 32L shl 20) { name, src -> presets.importFont(name, src); name }
         prefs.update { it.copy(font = it.font.copy(selectedFont = FontOption.LOCAL_CUSTOM, customFontName = name)) }
-        "已导入 $name"
+        AppStrings.get(R.string.data_mods_6775a6, "已导入 $name", name)
     }
     override suspend fun updateFontConfig(config: GameFontConfig) = modify {
         try {
@@ -218,7 +220,7 @@ internal class AndroidMods(
                 onBytes = { downloaded, total ->
                     activeDownload.value = ModDownloadState(
                         modId = "preset_font_${config.selectedFont.id}",
-                        modName = "字体 ${config.selectedFont.label}",
+                        modName = AppStrings.get(R.string.data_mods_46736f, "字体 ${config.selectedFont.label}", config.selectedFont.label),
                         stage = ModDownloadStage.DOWNLOADING,
                         progress = if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else null,
                         downloadedBytes = downloaded,
@@ -228,7 +230,7 @@ internal class AndroidMods(
                 onVerifying = {
                     activeDownload.value = ModDownloadState(
                         modId = "preset_font_${config.selectedFont.id}",
-                        modName = "字体 ${config.selectedFont.label}",
+                        modName = AppStrings.get(R.string.data_mods_46736f, "字体 ${config.selectedFont.label}", config.selectedFont.label),
                         stage = ModDownloadStage.VERIFYING,
                         progress = null
                     )
@@ -238,7 +240,7 @@ internal class AndroidMods(
             activeDownload.value = null
         }
         prefs.update { it.copy(font = config) }
-        "已保存字体：${config.selectedFont.label}"
+        AppStrings.get(R.string.data_mods_957bb8, "已保存字体：${config.selectedFont.label}", config.selectedFont.label)
     }
     override suspend fun updateSoundPreset(preset: SoundPreset) = modify {
         try {
@@ -247,7 +249,7 @@ internal class AndroidMods(
                 onBytes = { downloaded, total ->
                     activeDownload.value = ModDownloadState(
                         modId = "preset_sound_${preset.name}",
-                        modName = "音效 ${preset.label}",
+                        modName = AppStrings.get(R.string.data_mods_dd86c0, "音效 ${preset.label}", preset.label),
                         stage = ModDownloadStage.DOWNLOADING,
                         progress = if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else null,
                         downloadedBytes = downloaded,
@@ -257,7 +259,7 @@ internal class AndroidMods(
                 onVerifying = {
                     activeDownload.value = ModDownloadState(
                         modId = "preset_sound_${preset.name}",
-                        modName = "音效 ${preset.label}",
+                        modName = AppStrings.get(R.string.data_mods_dd86c0, "音效 ${preset.label}", preset.label),
                         stage = ModDownloadStage.VERIFYING,
                         progress = null
                     )
@@ -267,11 +269,11 @@ internal class AndroidMods(
             activeDownload.value = null
         }
         prefs.update { it.copy(sound = preset) }
-        "已选择${preset.label}"
+        AppStrings.get(R.string.data_mods_c6e876, "已选择${preset.label}", preset.label)
     }
     override suspend fun updateCursorStyle(style: CursorStyle) = modify {
         prefs.update { it.copy(cursor = style) }
-        "已选择${style.label}"
+        AppStrings.get(R.string.data_mods_c6e876, "已选择${style.label}", style.label)
     }
     private suspend fun applyOrRestore(restore: Boolean, uninstallMode: RepackUninstallMode): OpResult {
         val result = modify {
@@ -281,7 +283,7 @@ internal class AndroidMods(
                 if (restore) assets.restore() else {
                     val packs = snapshot.enabledMods.map { File(folder(it), "resources") }
                     val files = assets.plan(packs, snapshot, presets)
-                    check(helper.status.value.mode == PrivilegeMode.ROOT && prefs.current.target == snapshot.target) { "权限或客户端已更改" }
+                    check(helper.status.value.mode == PrivilegeMode.ROOT && prefs.current.target == snapshot.target) { AppStrings.get(R.string.data_mods_d20126, "权限或客户端已更改") }
                     assets.apply(files)
                 }
             } else {

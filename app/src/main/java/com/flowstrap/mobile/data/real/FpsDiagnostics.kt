@@ -34,6 +34,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal const val ACTION_FPS_DIAG = "com.flowstrap.mobile.ACTION_FPS_DIAG"
 private const val HOOK_LOG_FILE = "fps-diag-hook.log"
@@ -372,7 +374,7 @@ internal class AndroidFpsDiagnostics(
                     runCatching { privilegedSnapshots.removeAt(0) }
                 }
                 privilegedSnapshots.add("${nowStamp()} ($label)" to raw)
-                journal.log("已采集帧率诊断快照（$label）")
+                journal.log(AppStrings.get(R.string.data_fpsdiagnostics_4c28d2, "已采集帧率诊断快照（$label）", label))
             }
         } finally {
             _state.update { it.copy(capturing = false) }
@@ -404,18 +406,18 @@ internal class AndroidFpsDiagnostics(
         val started = nowStamp()
         _state.update { it.copy(monitoring = true, startedAt = started) }
         recordDisplaySample("start")
-        journal.log("已开启帧率诊断监测（90 秒后自动停止）")
+        journal.log(AppStrings.get(R.string.data_fpsdiagnostics_843825, "已开启帧率诊断监测（90 秒后自动停止）"))
 
         monitorJob = scope.launch(Dispatchers.IO) {
             try {
                 // Sample twice while Roblox is expected to be in foreground
                 delay(8_000L)
                 recordDisplaySample("t+8s")
-                takePrivilegedSnapshot("前台 T+8s")
+                takePrivilegedSnapshot(AppStrings.get(R.string.data_fpsdiagnostics_531c47, "前台 T+8s"))
 
                 delay(14_000L)
                 recordDisplaySample("t+22s")
-                takePrivilegedSnapshot("前台 T+22s")
+                takePrivilegedSnapshot(AppStrings.get(R.string.data_fpsdiagnostics_6f1e34, "前台 T+22s"))
 
                 delay(68_000L)
                 recordDisplaySample("auto_stop")
@@ -426,7 +428,7 @@ internal class AndroidFpsDiagnostics(
             }
         }
         rebuildReport()
-        "已开启诊断监测，进游戏玩 10 秒后切回导出报告"
+        AppStrings.get(R.string.data_fpsdiagnostics_350c09, "已开启诊断监测，进游戏玩 10 秒后切回导出报告")
     }
 
     override suspend fun stopMonitoring(): OpResult = operation {
@@ -436,18 +438,18 @@ internal class AndroidFpsDiagnostics(
         recordDisplaySample("stop")
         _state.update { it.copy(monitoring = false) }
         rebuildReport()
-        journal.log("已停止帧率诊断监测")
-        "已停止监测，可复制或导出诊断报告"
+        journal.log(AppStrings.get(R.string.data_fpsdiagnostics_735c72, "已停止帧率诊断监测"))
+        AppStrings.get(R.string.data_fpsdiagnostics_bcc281, "已停止监测，可复制或导出诊断报告")
     }
 
     override suspend fun captureNow(): OpResult = operation {
         recordDisplaySample("manual")
         if (helper.status.value.mode != PrivilegeMode.NONE) {
-            takePrivilegedSnapshot("手动采样")
-            "已采集完整系统与刷新率快照"
+            takePrivilegedSnapshot(AppStrings.get(R.string.data_fpsdiagnostics_b23e23, "手动采样"))
+            AppStrings.get(R.string.data_fpsdiagnostics_429073, "已采集完整系统与刷新率快照")
         } else {
             rebuildReport()
-            "已刷新基础与重打包诊断报告（连接 Shizuku 可采集系统层信息）"
+            AppStrings.get(R.string.data_fpsdiagnostics_3510e2, "已刷新基础与重打包诊断报告（连接 Shizuku 可采集系统层信息）")
         }
     }
 
@@ -456,7 +458,7 @@ internal class AndroidFpsDiagnostics(
         privilegedSnapshots.clear()
         FpsDiagStore.clear(app)
         rebuildReport()
-        "已清空帧率诊断记录"
+        AppStrings.get(R.string.data_fpsdiagnostics_cefcae, "已清空帧率诊断记录")
     }
 
     override fun refreshReport() {

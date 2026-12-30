@@ -44,6 +44,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
+import com.flowstrap.mobile.i18n.AppStrings
 
 private const val MOBILE_WEBSITE_URL = "https://flowstrap.app/mobile/"
 private const val MOBILE_GITHUB_URL = "https://github.com/Flowstrap/Flowstrap-Mobile"
@@ -127,7 +128,7 @@ private fun AboutHeroCard(onOpenUrl: (String) -> Unit) {
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        "开源 Android Roblox 启动器",
+                        AppStrings.get(R.string.scr_about_1a8940, "开源 Android Roblox 启动器"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.88f)
                     )
@@ -137,7 +138,7 @@ private fun AboutHeroCard(onOpenUrl: (String) -> Unit) {
                 Button(onClick = { onOpenUrl(MOBILE_WEBSITE_URL) }) {
                     Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("访问官网")
+                    Text(AppStrings.get(R.string.scr_about_3b042c, "访问官网"))
                 }
                 FilledTonalButton(onClick = { onOpenUrl(QQ_GROUP_URL) }) {
                     Icon(
@@ -146,7 +147,7 @@ private fun AboutHeroCard(onOpenUrl: (String) -> Unit) {
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("加入 QQ 群")
+                    Text(AppStrings.get(R.string.scr_about_902b84, "加入 QQ 群"))
                 }
             }
         }
@@ -163,12 +164,12 @@ private fun SupportCard(onCredits: () -> Unit, onOpenUrl: (String) -> Unit) {
     ) {
         Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                "支持与鸣谢",
+                AppStrings.get(R.string.scr_about_d7cc5b, "支持与鸣谢"),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "开源项目，随缘更新。",
+                AppStrings.get(R.string.scr_about_16d809, "开源项目，随缘更新。"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.88f)
             )
@@ -176,7 +177,7 @@ private fun SupportCard(onCredits: () -> Unit, onOpenUrl: (String) -> Unit) {
                 Button(onClick = onCredits) {
                     Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("查看鸣谢名单")
+                    Text(AppStrings.get(R.string.scr_about_22b34d, "查看鸣谢名单"))
                 }
                 FilledTonalButton(onClick = { onOpenUrl(AFDIAN_URL) }) {
                     Icon(
@@ -185,7 +186,7 @@ private fun SupportCard(onCredits: () -> Unit, onOpenUrl: (String) -> Unit) {
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("去爱发电")
+                    Text(AppStrings.get(R.string.scr_about_c984ec, "去爱发电"))
                 }
             }
         }
@@ -205,15 +206,15 @@ private data class OfficialLinkItem(
 private fun OfficialLinksSection(onOpenUrl: (String) -> Unit) {
     val links = remember {
         listOf(
-            OfficialLinkItem("官方网站", "flowstrap.app/mobile", MOBILE_WEBSITE_URL, vectorIcon = Icons.Rounded.Language, tone = 0),
-            OfficialLinkItem("GitHub 仓库", "Flowstrap-Mobile", MOBILE_GITHUB_URL, brandDrawable = R.drawable.ic_brand_github, tone = 1),
-            OfficialLinkItem("爱发电主页", "afdian.com/a/Yatmt", AFDIAN_URL, brandDrawable = R.drawable.ic_brand_afdian, tone = 2),
-            OfficialLinkItem("官方 QQ 群", "Flowstrap启动器交流群", QQ_GROUP_URL, brandDrawable = R.drawable.ic_brand_qq, tone = 0)
+            OfficialLinkItem(AppStrings.get(R.string.scr_about_1dd7f0, "官方网站"), "flowstrap.app/mobile", MOBILE_WEBSITE_URL, vectorIcon = Icons.Rounded.Language, tone = 0),
+            OfficialLinkItem(AppStrings.get(R.string.scr_about_591a84, "GitHub 仓库"), "Flowstrap-Mobile", MOBILE_GITHUB_URL, brandDrawable = R.drawable.ic_brand_github, tone = 1),
+            OfficialLinkItem(AppStrings.get(R.string.scr_about_b5b067, "爱发电主页"), "afdian.com/a/Yatmt", AFDIAN_URL, brandDrawable = R.drawable.ic_brand_afdian, tone = 2),
+            OfficialLinkItem(AppStrings.get(R.string.scr_about_46aaa6, "官方 QQ 群"), AppStrings.get(R.string.scr_about_70bc70, "Flowstrap启动器交流群"), QQ_GROUP_URL, brandDrawable = R.drawable.ic_brand_qq, tone = 0)
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            "官方与社区链接",
+            AppStrings.get(R.string.scr_about_c691dc, "官方与社区链接"),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 4.dp)
@@ -321,14 +322,14 @@ private fun LicenseCard(onOpenUrl: (String) -> Unit) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "独立第三方启动器，与 Roblox 无关。",
+                AppStrings.get(R.string.scr_about_d4e61b, "独立第三方启动器，与 Roblox 无关。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             FilledTonalButton(onClick = { onOpenUrl(MOBILE_LICENSE_URL) }) {
                 Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("查看许可")
+                Text(AppStrings.get(R.string.scr_about_619f3f, "查看许可"))
             }
         }
     }
@@ -414,14 +415,14 @@ private fun CreditsScreen(padding: PaddingValues, onOpenAfdian: () -> Unit, onBa
             val result = fetchCredits()
             supporters = result.orEmpty()
             message = when {
-                result == null -> "暂未开放"
-                result.isEmpty() -> "暂无署名"
-                else -> "共 ${result.size} 位支持者"
+                result == null -> AppStrings.get(R.string.scr_about_de8308, "暂未开放")
+                result.isEmpty() -> AppStrings.get(R.string.scr_about_06ac58, "暂无署名")
+                else -> AppStrings.get(R.string.scr_about_1e934d, "共 ${result.size} 位支持者", result.size)
             }
         } catch (e: IOException) {
-            message = "加载失败，请重试"
+            message = AppStrings.get(R.string.scr_about_611b75, "加载失败，请重试")
         } catch (e: org.json.JSONException) {
-            message = "加载失败，请重试"
+            message = AppStrings.get(R.string.scr_about_611b75, "加载失败，请重试")
         } finally {
             loading = false
         }
@@ -436,15 +437,15 @@ private fun CreditsScreen(padding: PaddingValues, onOpenAfdian: () -> Unit, onBa
                 TextButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("返回关于")
+                    Text(AppStrings.get(R.string.scr_about_f54598, "返回关于"))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(onClick = { attempt++ }, enabled = !loading) {
                         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("刷新名单")
+                        Text(AppStrings.get(R.string.scr_about_3586fa, "刷新名单"))
                     }
-                    Button(onClick = onOpenAfdian) { Text("爱发电") }
+                    Button(onClick = onOpenAfdian) { Text(AppStrings.get(R.string.scr_about_e409b1, "爱发电")) }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -456,7 +457,7 @@ private fun CreditsScreen(padding: PaddingValues, onOpenAfdian: () -> Unit, onBa
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "感谢每一位在爱发电支持的朋友",
+                        AppStrings.get(R.string.scr_about_7d22ec, "感谢每一位在爱发电支持的朋友"),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )

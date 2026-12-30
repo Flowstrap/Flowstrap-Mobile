@@ -14,6 +14,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.HttpsURLConnection
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal fun JsonObject.string(name: String) = (this[name] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content.orEmpty()
 internal fun JsonObject.rows(name: String) = (this[name] as? JsonArray).orEmpty().map { it.jsonObject }
@@ -98,7 +100,7 @@ internal object GitHub {
         val host = url.host.lowercase()
         val hostOk = isOriginHost(host) || (allowMirrors && isMirrorHost(host))
         require(url.protocol == "https" && url.userInfo == null && url.port in listOf(-1, 443) && hostOk) {
-            "非受信任的 GitHub 下载地址"
+            AppStrings.get(R.string.data_github_2df9f8, "非受信任的 GitHub 下载地址")
         }
     }
 
@@ -106,10 +108,10 @@ internal object GitHub {
         "dl.flowstrap.app" -> "Flowstrap CDN"
         "cdn.gh-proxy.org" -> "GH Proxy CDN"
         "gh-proxy.org" -> "GH Proxy"
-        "hk.gh-proxy.org" -> "GH Proxy 香港"
+        "hk.gh-proxy.org" -> AppStrings.get(R.string.data_github_d0626a, "GH Proxy 香港")
         "fastly.jsdelivr.net", "cdn.jsdelivr.net" -> "jsDelivr"
         "nightly.link" -> "nightly.link"
-        else -> "GitHub 直连"
+        else -> AppStrings.get(R.string.data_github_dfcab0, "GitHub 直连")
     }
 
     /**
@@ -212,12 +214,12 @@ internal object GitHub {
                 }
                 when (val status = connection.responseCode) {
                     301, 302, 303, 307, 308 -> {
-                        current = URL(current, connection.getHeaderField("Location") ?: error("无效的重定向"))
+                        current = URL(current, connection.getHeaderField("Location") ?: error(AppStrings.get(R.string.data_github_21c0c7, "无效的重定向")))
                         return@repeat
                     }
                     200 -> {
                         val size = connection.contentLengthLong
-                        require(size <= limit) { "下载文件过大" }
+                        require(size <= limit) { AppStrings.get(R.string.data_github_09bf37, "下载文件过大") }
                         handoff = true
                         return OpenedStream(
                             connection = connection,
@@ -231,17 +233,17 @@ internal object GitHub {
                     }
                     206 -> {
                         val crHeader = connection.getHeaderField("Content-Range").orEmpty().trim()
-                        val m = CONTENT_RANGE_PATTERN.matchEntire(crHeader) ?: error("服务端返回了无效的 Content-Range")
+                        val m = CONTENT_RANGE_PATTERN.matchEntire(crHeader) ?: error(AppStrings.get(R.string.data_github_1b1568, "服务端返回了无效的 Content-Range"))
                         val start = m.groupValues[1].toLong()
                         val end = m.groupValues[2].toLong()
                         val total = m.groupValues[3].toLong()
-                        require(total in 1..limit && start <= end && end < total) { "下载分段范围异常" }
+                        require(total in 1..limit && start <= end && end < total) { AppStrings.get(R.string.data_github_97ec16, "下载分段范围异常") }
                         if (rangeStart != null && rangeEndInclusive != null) {
-                            require(start == rangeStart && end == rangeEndInclusive) { "服务端返回的分段位置不符" }
+                            require(start == rangeStart && end == rangeEndInclusive) { AppStrings.get(R.string.data_github_9f5ce9, "服务端返回的分段位置不符") }
                         }
                         val len = connection.contentLengthLong
                         val expectedLen = end - start + 1
-                        require(len < 0 || len == expectedLen) { "分段大小不符" }
+                        require(len < 0 || len == expectedLen) { AppStrings.get(R.string.data_github_6dc517, "分段大小不符") }
                         handoff = true
                         return OpenedStream(
                             connection = connection,
@@ -253,14 +255,14 @@ internal object GitHub {
                             totalSize = total
                         )
                     }
-                    401, 403 -> error(if ("/artifacts/" in url) "GitHub 限制匿名下载此 Actions 构建，请使用已发布的 APK" else "GitHub 暂时拒绝访问，请检查网络或稍后重试（$status）")
-                    else -> error("GitHub 请求失败（HTTP $status）")
+                    401, 403 -> error(if ("/artifacts/" in url) AppStrings.get(R.string.data_github_b33581, "GitHub 限制匿名下载此 Actions 构建，请使用已发布的 APK") else AppStrings.get(R.string.data_github_4f7152, "GitHub 暂时拒绝访问，请检查网络或稍后重试（$status）", status))
+                    else -> error(AppStrings.get(R.string.data_github_4da144, "GitHub 请求失败（HTTP $status）", status))
                 }
             } finally {
                 if (!handoff) connection.disconnect()
             }
         }
-        error("GitHub 重定向次数过多")
+        error(AppStrings.get(R.string.data_github_26b479, "GitHub 重定向次数过多"))
     }
 
     private fun <T> fetchSingle(url: String, limit: Long, isMirror: Boolean, read: (InputStream, Long) -> T): T {
@@ -284,7 +286,7 @@ internal object GitHub {
                 lastError = e
             }
         }
-        throw lastError ?: IllegalStateException("GitHub 请求失败")
+        throw lastError ?: IllegalStateException(AppStrings.get(R.string.data_github_03f54b, "GitHub 请求失败"))
     }
 
     fun text(url: String, limit: Long = 8L shl 20): String = withFallback(url) { candidate, isMirror ->
@@ -358,11 +360,11 @@ internal object GitHub {
                             val n = input.read(buffer)
                             if (n < 0) break
                             total += n
-                            require(total <= max) { "下载超过大小限制" }
+                            require(total <= max) { AppStrings.get(R.string.data_github_18326a, "下载超过大小限制") }
                             out.write(buffer, 0, n)
                             emitProgress(total, effectiveTotal, 1)
                         }
-                        check(total > 0 && (opened.contentLength < 0 || total == opened.contentLength)) { "文件下载不完整" }
+                        check(total > 0 && (opened.contentLength < 0 || total == opened.contentLength)) { AppStrings.get(R.string.data_github_64a8e3, "文件下载不完整") }
                         emitProgress(total, if (effectiveTotal > 0) effectiveTotal else total, 1, force = true)
                     }
                 }
@@ -416,7 +418,7 @@ internal object GitHub {
                                 ?: openConnection(partUrl, max, isMirror, rangeStart = offset, rangeEndInclusive = endExclusive - 1L)
                             try {
                                 require(stream.status == 206 && stream.rangeStart == offset && stream.rangeEndInclusive == endExclusive - 1L) {
-                                    "分段下载响应异常"
+                                    AppStrings.get(R.string.data_github_3bd180, "分段下载响应异常")
                                 }
                                 stream.connection.inputStream.use { input ->
                                     while (offset < endExclusive && !aborted.get()) {
@@ -441,7 +443,7 @@ internal object GitHub {
                                 stream.connection.disconnect()
                             }
                             if (offset < endExclusive && !aborted.get()) {
-                                if (attempts >= 2) error("分段下载不完整")
+                                if (attempts >= 2) error(AppStrings.get(R.string.data_github_0c449b, "分段下载不完整"))
                                 attempts++
                             }
                         }
@@ -471,7 +473,7 @@ internal object GitHub {
                 pool.shutdownNow()
             }
         }
-        check(downloaded.get() == totalSize) { "并行下载大小不完整" }
+        check(downloaded.get() == totalSize) { AppStrings.get(R.string.data_github_59ea82, "并行下载大小不完整") }
         report(totalSize, totalSize, activeThreads, true)
     }
 }

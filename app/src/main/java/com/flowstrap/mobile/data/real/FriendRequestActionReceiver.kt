@@ -8,6 +8,8 @@ import com.flowstrap.mobile.di.AppContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 /**
  * Handles one-tap Accept / Decline actions directly from system notifications and HyperOS Super Island
@@ -32,7 +34,7 @@ class FriendRequestActionReceiver : BroadcastReceiver() {
         }
         val userId = intent.getLongExtra(EXTRA_USER_ID, -1L)
         if (userId <= 0L) return
-        val displayName = intent.getStringExtra(EXTRA_DISPLAY_NAME).orEmpty().ifBlank { "用户 #$userId" }
+        val displayName = intent.getStringExtra(EXTRA_DISPLAY_NAME).orEmpty().ifBlank { AppStrings.get(R.string.data_friendrequestactionreceiver_92b6d3, "用户 #$userId", userId) }
         val username = intent.getStringExtra(EXTRA_USERNAME).orEmpty()
         val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, FriendRequestNotifier.notificationIdForUser(userId))
 
@@ -54,12 +56,12 @@ class FriendRequestActionReceiver : BroadcastReceiver() {
                     val subtitle = if (username.isNotBlank()) "$displayName (@$username)" else displayName
                     bridge.overlay.postNotice(
                         title = if (res.success) {
-                            if (accept) "已同意好友请求" else "已拒绝好友请求"
+                            if (accept) AppStrings.get(R.string.data_friendrequestactionreceiver_430c3d, "已同意好友请求") else AppStrings.get(R.string.data_friendrequestactionreceiver_8c123c, "已拒绝好友请求")
                         } else {
-                            "好友操作失败"
+                            AppStrings.get(R.string.data_friendrequestactionreceiver_8b87ca, "好友操作失败")
                         },
                         subtitle = if (res.success) subtitle else res.message,
-                        badge = if (res.success) (if (accept) "已同意" else "已拒绝") else "错误",
+                        badge = if (res.success) (if (accept) AppStrings.get(R.string.data_friendrequestactionreceiver_fc55f8, "已同意") else AppStrings.get(R.string.data_friendrequestactionreceiver_4c7c52, "已拒绝")) else AppStrings.get(R.string.data_friendrequestactionreceiver_b859c7, "错误"),
                         isAlert = !res.success
                     )
                 }

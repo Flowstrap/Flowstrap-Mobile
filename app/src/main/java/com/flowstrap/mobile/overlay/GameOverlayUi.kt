@@ -90,6 +90,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal fun formatSessionDuration(seconds: Long): String {
     val safe = seconds.coerceAtLeast(0L)
@@ -168,7 +170,7 @@ fun OverlayHudPill(
             }
         }
         if (config.showPing && (runtime.inGameServer || runtime.pingMs != null)) {
-            val pingLabel = runtime.pingMs?.let { "$it ms" } ?: "测速中"
+            val pingLabel = runtime.pingMs?.let { "$it ms" } ?: AppStrings.get(R.string.ovl_gameui_2d5618, "测速中")
             val pingTint = when {
                 (runtime.pingMs ?: 0) >= 180 -> MaterialTheme.colorScheme.error
                 (runtime.pingMs ?: 0) in 1..75 -> MaterialTheme.colorScheme.primary
@@ -275,7 +277,7 @@ fun OverlayHudPill(
                 if (runtime.touchLocked) {
                     Icon(
                         imageVector = Icons.Rounded.Lock,
-                        contentDescription = "防误触已锁定",
+                        contentDescription = AppStrings.get(R.string.ovl_gameui_4037a0, "防误触已锁定"),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(iconSize)
                     )
@@ -485,17 +487,17 @@ internal fun OverlayControlPanel(
                     FlowstrapMark(size = 26.dp)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Flowstrap 叠加层",
+                            text = AppStrings.get(R.string.ovl_gameui_d57909, "Flowstrap 叠加层"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         val fpsLabel = when (engine.fpsCap) {
-                            0 -> "默认帧率"
-                            com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "无限制帧率"
+                            0 -> AppStrings.get(R.string.ovl_gameui_3665dd, "默认帧率")
+                            com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> AppStrings.get(R.string.ovl_gameui_f07a35, "无限制帧率")
                             else -> "${engine.fpsCap} FPS"
                         }
                         Text(
-                            text = "${target.displayName}，$fpsLabel，$activeFlagsCount 项 Flags",
+                            text = AppStrings.get(R.string.ovl_gameui_443b8f, "${target.displayName}，$fpsLabel，$activeFlagsCount 项 Flags", target.displayName, fpsLabel, activeFlagsCount),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -503,7 +505,7 @@ internal fun OverlayControlPanel(
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "返回游戏")
+                        Icon(Icons.Rounded.Close, contentDescription = AppStrings.get(R.string.ovl_gameui_23aa71, "返回游戏"))
                     }
                 }
 
@@ -525,10 +527,10 @@ internal fun OverlayControlPanel(
                             Text(
                                 text = when {
                                     runtime.inGameServer && !runtime.serverEndpoint.isNullOrBlank() ->
-                                        "已连接服务器 ${runtime.serverEndpoint}"
-                                    runtime.inGameServer -> "已加入体验服务器"
-                                    runtime.robloxRunning -> "Roblox 大厅"
-                                    else -> "待命"
+                                        AppStrings.get(R.string.ovl_gameui_79d5d6, "已连接服务器 ${runtime.serverEndpoint}", runtime.serverEndpoint)
+                                    runtime.inGameServer -> AppStrings.get(R.string.ovl_gameui_23b54f, "已加入体验服务器")
+                                    runtime.robloxRunning -> AppStrings.get(R.string.ovl_gameui_5c2c86, "Roblox 大厅")
+                                    else -> AppStrings.get(R.string.ovl_gameui_1a0db8, "待命")
                                 },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -538,7 +540,7 @@ internal fun OverlayControlPanel(
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = if (runtime.sessionSeconds > 0) "时长 ${formatSessionDuration(runtime.sessionSeconds)}" else currentClockLabel(),
+                                text = if (runtime.sessionSeconds > 0) AppStrings.get(R.string.ovl_gameui_a5d0d5, "时长 ${formatSessionDuration(runtime.sessionSeconds)}", formatSessionDuration(runtime.sessionSeconds)) else currentClockLabel(),
                                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -548,7 +550,7 @@ internal fun OverlayControlPanel(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             TelemetryTile(
-                                label = if (runtime.fpsIsRealFrameRate || runtime.fps == null) "实时帧率" else "屏幕刷新",
+                                label = if (runtime.fpsIsRealFrameRate || runtime.fps == null) AppStrings.get(R.string.ovl_gameui_18765a, "实时帧率") else AppStrings.get(R.string.ovl_gameui_bbe315, "屏幕刷新"),
                                 value = when {
                                     runtime.fps != null && runtime.fpsIsRealFrameRate -> "${runtime.fps} FPS"
                                     runtime.fps != null -> "${runtime.fps} Hz"
@@ -558,17 +560,17 @@ internal fun OverlayControlPanel(
                                 modifier = Modifier.weight(1f)
                             )
                             TelemetryTile(
-                                label = if (runtime.inGameServer) "游戏延迟" else "网络延迟",
+                                label = if (runtime.inGameServer) AppStrings.get(R.string.ovl_gameui_d134ec, "游戏延迟") else AppStrings.get(R.string.ovl_gameui_c8041b, "网络延迟"),
                                 value = when {
                                     runtime.pingMs != null -> "${runtime.pingMs} ms"
-                                    runtime.inGameServer -> "测速中"
-                                    else -> "待加入"
+                                    runtime.inGameServer -> AppStrings.get(R.string.ovl_gameui_2d5618, "测速中")
+                                    else -> AppStrings.get(R.string.ovl_gameui_71eefe, "待加入")
                                 },
                                 icon = Icons.Rounded.NetworkPing,
                                 modifier = Modifier.weight(1f)
                             )
                             TelemetryTile(
-                                label = "温度 / 电量",
+                                label = AppStrings.get(R.string.ovl_gameui_f1169b, "温度 / 电量"),
                                 value = buildString {
                                     append(runtime.batteryTempC?.let { String.format(Locale.ROOT, "%.1f°", it) } ?: "--")
                                     runtime.batteryPercent?.let { append(" $it%") }
@@ -603,7 +605,7 @@ internal fun OverlayControlPanel(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "待处理好友请求 (${pendingFriendRequests.size})",
+                                    text = AppStrings.get(R.string.ovl_gameui_ac3abc, "待处理好友请求 (${pendingFriendRequests.size})", pendingFriendRequests.size),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -644,7 +646,7 @@ internal fun OverlayControlPanel(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Check,
-                                                contentDescription = "同意好友请求",
+                                                contentDescription = AppStrings.get(R.string.ovl_gameui_ea955a, "同意好友请求"),
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -654,7 +656,7 @@ internal fun OverlayControlPanel(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Close,
-                                                contentDescription = "拒绝好友请求",
+                                                contentDescription = AppStrings.get(R.string.ovl_gameui_efe10e, "拒绝好友请求"),
                                                 tint = MaterialTheme.colorScheme.error,
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -679,7 +681,7 @@ internal fun OverlayControlPanel(
                     ) {
                         Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("一键截图", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(AppStrings.get(R.string.ovl_gameui_f277ce, "一键截图"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     FilledTonalButton(
                         onClick = onToggleTouchLock,
@@ -693,7 +695,7 @@ internal fun OverlayControlPanel(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(if (runtime.touchLocked) "解除穿透" else "防误触锁定", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (runtime.touchLocked) AppStrings.get(R.string.ovl_gameservice_60caa7, "解除穿透") else AppStrings.get(R.string.ovl_gameservice_cb8b6b, "防误触锁定"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -709,7 +711,7 @@ internal fun OverlayControlPanel(
                     ) {
                         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("切回 Roblox", maxLines = 1)
+                        Text(AppStrings.get(R.string.ovl_gameui_be9f66, "切回 Roblox"), maxLines = 1)
                     }
                     FilledTonalButton(
                         onClick = onOpenFlowstrap,
@@ -719,7 +721,7 @@ internal fun OverlayControlPanel(
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("打开启动器", maxLines = 1)
+                        Text(AppStrings.get(R.string.ovl_gameui_2c2f23, "打开启动器"), maxLines = 1)
                     }
                 }
 
@@ -738,9 +740,9 @@ internal fun OverlayControlPanel(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("媒体音量", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text(AppStrings.get(R.string.ovl_gameui_398d93, "媒体音量"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                             Text(
-                                text = if (muted) "已静音" else "$volumePercent%",
+                                text = if (muted) AppStrings.get(R.string.ovl_gameui_a074ec, "已静音") else "$volumePercent%",
                                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -752,7 +754,7 @@ internal fun OverlayControlPanel(
                             FilledTonalIconButton(onClick = onToggleMute, modifier = Modifier.size(36.dp)) {
                                 Icon(
                                     if (muted || volumePercent == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = "静音切换",
+                                    contentDescription = AppStrings.get(R.string.ovl_gameui_9df34c, "静音切换"),
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -773,7 +775,7 @@ internal fun OverlayControlPanel(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("胶囊显示项与透明度", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(AppStrings.get(R.string.ovl_gameui_8bfdda, "胶囊显示项与透明度"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                         Text(
                             text = "${config.opacityPercent.coerceIn(55, 100)}%",
                             style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
@@ -793,32 +795,32 @@ internal fun OverlayControlPanel(
                         FilterChip(
                             selected = config.showFps,
                             onClick = { onUpdateConfig(config.copy(showFps = !config.showFps)) },
-                            label = { Text("帧率") }
+                            label = { Text(AppStrings.get(R.string.ovl_gameui_7757a0, "帧率")) }
                         )
                         FilterChip(
                             selected = config.showPing,
                             onClick = { onUpdateConfig(config.copy(showPing = !config.showPing)) },
-                            label = { Text("延迟") }
+                            label = { Text(AppStrings.get(R.string.ovl_gameui_e9f092, "延迟")) }
                         )
                         FilterChip(
                             selected = config.showBatteryTemp,
                             onClick = { onUpdateConfig(config.copy(showBatteryTemp = !config.showBatteryTemp)) },
-                            label = { Text("温度") }
+                            label = { Text(AppStrings.get(R.string.ovl_gameui_d3bea9, "温度")) }
                         )
                         FilterChip(
                             selected = config.showPlayTime,
                             onClick = { onUpdateConfig(config.copy(showPlayTime = !config.showPlayTime)) },
-                            label = { Text("时长") }
+                            label = { Text(AppStrings.get(R.string.ovl_gameui_29d055, "时长")) }
                         )
                         FilterChip(
                             selected = config.showClock,
                             onClick = { onUpdateConfig(config.copy(showClock = !config.showClock)) },
-                            label = { Text("时钟") }
+                            label = { Text(AppStrings.get(R.string.ovl_gameui_cb6d97, "时钟")) }
                         )
                         FilterChip(
                             selected = config.compact,
                             onClick = { onUpdateConfig(config.copy(compact = !config.compact)) },
-                            label = { Text("紧凑") }
+                            label = { Text(AppStrings.get(R.string.ovl_gameui_c837ed, "紧凑")) }
                         )
                     }
                 }
@@ -837,7 +839,7 @@ internal fun OverlayControlPanel(
                     ) {
                         Icon(Icons.Rounded.VisibilityOff, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("暂时隐藏", maxLines = 1)
+                        Text(AppStrings.get(R.string.ovl_gameservice_350e19, "暂时隐藏"), maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = onStopOverlay,
@@ -848,7 +850,7 @@ internal fun OverlayControlPanel(
                     ) {
                         Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("关闭叠加层", maxLines = 1)
+                        Text(AppStrings.get(R.string.ovl_gameservice_7155f1, "关闭叠加层"), maxLines = 1)
                     }
                 }
             }

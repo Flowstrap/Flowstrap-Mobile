@@ -1,6 +1,8 @@
 package com.flowstrap.mobile.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 import java.util.Calendar
 import java.util.Locale
 import kotlin.random.Random
@@ -37,108 +39,110 @@ data class TimePeriod(
 )
 
 object TimePalette {
-    val periods: List<TimePeriod> = listOf(
+    val periods: List<TimePeriod>
+        get() = listOf(
         TimePeriod(
             id = "deep-night",
-            name = "夜深",
+            name = AppStrings.get(R.string.theme_c3c67e, "夜深"),
             range = "00:00–04:59",
             startHour = 0,
             endHour = 5,
             shape = TimePeriodShape.GEM,
             colors = listOf(
-                TimeSeedColor("deep-night", "深海蓝", "#365E80"),
-                TimeSeedColor("deep-night", "雾紫", "#705B8F"),
-                TimeSeedColor("deep-night", "湖底青", "#386E70"),
-                TimeSeedColor("deep-night", "石板蓝", "#536A8C"),
-                TimeSeedColor("deep-night", "莓果灰", "#80586B")
+                TimeSeedColor("deep-night", AppStrings.get(R.string.theme_694859, "深海蓝"), "#365E80"),
+                TimeSeedColor("deep-night", AppStrings.get(R.string.theme_3f2eb3, "雾紫"), "#705B8F"),
+                TimeSeedColor("deep-night", AppStrings.get(R.string.theme_fdfb58, "湖底青"), "#386E70"),
+                TimeSeedColor("deep-night", AppStrings.get(R.string.theme_d966b9, "石板蓝"), "#536A8C"),
+                TimeSeedColor("deep-night", AppStrings.get(R.string.theme_ec3ee5, "莓果灰"), "#80586B")
             )
         ),
         TimePeriod(
             id = "first-light",
-            name = "破晓",
+            name = AppStrings.get(R.string.theme_a26dcf, "破晓"),
             range = "05:00–08:59",
             startHour = 5,
             endHour = 9,
             shape = TimePeriodShape.ARCH,
             colors = listOf(
-                TimeSeedColor("first-light", "晨雾蓝", "#587A98"),
-                TimeSeedColor("first-light", "杏花粉", "#B56B78"),
-                TimeSeedColor("first-light", "霞光橙", "#A96743"),
-                TimeSeedColor("first-light", "薄暮紫", "#79699A"),
-                TimeSeedColor("first-light", "雾松绿", "#587C78")
+                TimeSeedColor("first-light", AppStrings.get(R.string.theme_310ae6, "晨雾蓝"), "#587A98"),
+                TimeSeedColor("first-light", AppStrings.get(R.string.theme_d477f4, "杏花粉"), "#B56B78"),
+                TimeSeedColor("first-light", AppStrings.get(R.string.theme_e17b5d, "霞光橙"), "#A96743"),
+                TimeSeedColor("first-light", AppStrings.get(R.string.theme_e3f201, "薄暮紫"), "#79699A"),
+                TimeSeedColor("first-light", AppStrings.get(R.string.theme_ecae3e, "雾松绿"), "#587C78")
             )
         ),
         TimePeriod(
             id = "morning",
-            name = "上午",
+            name = AppStrings.get(R.string.theme_e214ee, "上午"),
             range = "09:00–11:59",
             startHour = 9,
             endHour = 12,
             shape = TimePeriodShape.FLOWER,
             colors = listOf(
-                TimeSeedColor("morning", "晴空蓝", "#397999"),
-                TimeSeedColor("morning", "新叶绿", "#548053"),
-                TimeSeedColor("morning", "浅紫藤", "#78699C"),
-                TimeSeedColor("morning", "麦穗金", "#957344"),
-                TimeSeedColor("morning", "石青", "#477A7A")
+                TimeSeedColor("morning", AppStrings.get(R.string.theme_5e56ce, "晴空蓝"), "#397999"),
+                TimeSeedColor("morning", AppStrings.get(R.string.theme_fe77f5, "新叶绿"), "#548053"),
+                TimeSeedColor("morning", AppStrings.get(R.string.theme_79ffa3, "浅紫藤"), "#78699C"),
+                TimeSeedColor("morning", AppStrings.get(R.string.theme_cbef59, "麦穗金"), "#957344"),
+                TimeSeedColor("morning", AppStrings.get(R.string.theme_d73fc6, "石青"), "#477A7A")
             )
         ),
         TimePeriod(
             id = "daylight",
-            name = "日中",
+            name = AppStrings.get(R.string.theme_f04c2c, "日中"),
             range = "12:00–15:59",
             startHour = 12,
             endHour = 16,
             shape = TimePeriodShape.CIRCLE,
             colors = listOf(
-                TimeSeedColor("daylight", "晴海青", "#177C89"),
-                TimeSeedColor("daylight", "远山蓝", "#506FA5"),
-                TimeSeedColor("daylight", "叶脉绿", "#5F7D48"),
-                TimeSeedColor("daylight", "山茶红", "#B65F59"),
-                TimeSeedColor("daylight", "夏日紫", "#725FAC")
+                TimeSeedColor("daylight", AppStrings.get(R.string.theme_17340a, "晴海青"), "#177C89"),
+                TimeSeedColor("daylight", AppStrings.get(R.string.theme_2ce031, "远山蓝"), "#506FA5"),
+                TimeSeedColor("daylight", AppStrings.get(R.string.theme_2c85d7, "叶脉绿"), "#5F7D48"),
+                TimeSeedColor("daylight", AppStrings.get(R.string.theme_151152, "山茶红"), "#B65F59"),
+                TimeSeedColor("daylight", AppStrings.get(R.string.theme_0b6e4d, "夏日紫"), "#725FAC")
             )
         ),
         TimePeriod(
             id = "late-day",
-            name = "暮色",
+            name = AppStrings.get(R.string.theme_7a5b30, "暮色"),
             range = "16:00–19:59",
             startHour = 16,
             endHour = 20,
             shape = TimePeriodShape.SUNNY,
             colors = listOf(
-                TimeSeedColor("late-day", "夕照橘", "#B66D46"),
-                TimeSeedColor("late-day", "石榴红", "#A65C68"),
-                TimeSeedColor("late-day", "鸢尾紫", "#80659F"),
-                TimeSeedColor("late-day", "苔原绿", "#68784E"),
-                TimeSeedColor("late-day", "陶土棕", "#9B6B51")
+                TimeSeedColor("late-day", AppStrings.get(R.string.theme_6270ca, "夕照橘"), "#B66D46"),
+                TimeSeedColor("late-day", AppStrings.get(R.string.theme_f0b33e, "石榴红"), "#A65C68"),
+                TimeSeedColor("late-day", AppStrings.get(R.string.theme_e70417, "鸢尾紫"), "#80659F"),
+                TimeSeedColor("late-day", AppStrings.get(R.string.theme_42a24f, "苔原绿"), "#68784E"),
+                TimeSeedColor("late-day", AppStrings.get(R.string.theme_954b52, "陶土棕"), "#9B6B51")
             )
         ),
         TimePeriod(
             id = "evening",
-            name = "入夜",
+            name = AppStrings.get(R.string.theme_136d2a, "入夜"),
             range = "20:00–23:59",
             startHour = 20,
             endHour = 24,
             shape = TimePeriodShape.PUFFY_DIAMOND,
             colors = listOf(
-                TimeSeedColor("evening", "星夜蓝", "#485D8A"),
-                TimeSeedColor("evening", "松针绿", "#4D7165"),
-                TimeSeedColor("evening", "夜幕紫", "#745F91"),
-                TimeSeedColor("evening", "酒红", "#9E5867"),
-                TimeSeedColor("evening", "雨夜青", "#477783")
+                TimeSeedColor("evening", AppStrings.get(R.string.theme_361531, "星夜蓝"), "#485D8A"),
+                TimeSeedColor("evening", AppStrings.get(R.string.theme_c402af, "松针绿"), "#4D7165"),
+                TimeSeedColor("evening", AppStrings.get(R.string.theme_a864f9, "夜幕紫"), "#745F91"),
+                TimeSeedColor("evening", AppStrings.get(R.string.theme_9d4c41, "酒红"), "#9E5867"),
+                TimeSeedColor("evening", AppStrings.get(R.string.theme_0b7969, "雨夜青"), "#477783")
             )
         )
     )
 
-    val fixedPresets: List<Pair<String, String>> = listOf(
-        "晴海青" to "#177C89",
-        "星夜蓝" to "#485D8A",
-        "夕照橘" to "#B66D46",
-        "鸢尾紫" to "#80659F",
-        "新叶绿" to "#548053",
-        "杏花粉" to "#B56B78",
-        "麦穗金" to "#957344",
-        "酒红" to "#9E5867"
+    val fixedPresets: List<Pair<String, String>>
+        get() = listOf(
+        AppStrings.get(R.string.theme_17340a, "晴海青") to "#177C89",
+        AppStrings.get(R.string.theme_361531, "星夜蓝") to "#485D8A",
+        AppStrings.get(R.string.theme_6270ca, "夕照橘") to "#B66D46",
+        AppStrings.get(R.string.theme_e70417, "鸢尾紫") to "#80659F",
+        AppStrings.get(R.string.theme_fe77f5, "新叶绿") to "#548053",
+        AppStrings.get(R.string.theme_d477f4, "杏花粉") to "#B56B78",
+        AppStrings.get(R.string.theme_cbef59, "麦穗金") to "#957344",
+        AppStrings.get(R.string.theme_9d4c41, "酒红") to "#9E5867"
     )
 
     fun periodForHour(hourOfDay: Int): TimePeriod {

@@ -29,6 +29,8 @@ import java.time.Instant
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal data class GameLogSnapshot(
     val inGame: Boolean = false,
@@ -693,14 +695,14 @@ internal object OverlayTelemetry {
                     "Flowstrap/$fileName"
                 )
                 MediaScannerConnection.scanFile(context, arrayOf(outFile.absolutePath), arrayOf("image/png"), null)
-                OpResult(true, "已保存至 Pictures/Flowstrap/$fileName（${mode.shortLabel}）")
+                OpResult(true, AppStrings.get(R.string.ovl_telemetry_f91d01, "已保存至 Pictures/Flowstrap/$fileName（${mode.shortLabel}）", fileName, mode.shortLabel))
             }
             if (shellAttempt.isSuccess) {
                 return@withContext shellAttempt.getOrThrow()
             }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !FlowstrapScreenshotAccessibilityService.isEnabled(context)) {
                 val e = shellAttempt.exceptionOrNull()
-                return@withContext OpResult(false, "截图失败：${e?.message?.take(80) ?: "未知错误"}")
+                return@withContext OpResult(false, AppStrings.get(R.string.ovl_telemetry_71b17d, "截图失败：${e?.message?.take(80) ?: AppStrings.get(R.string.fallback_unknown_error, "未知错误")}", e?.message?.take(80) ?: AppStrings.get(R.string.fallback_unknown_error, "未知错误")))
             }
         }
 
@@ -708,6 +710,6 @@ internal object OverlayTelemetry {
             return@withContext FlowstrapScreenshotAccessibilityService.captureToGallery(context, fileName)
         }
 
-        OpResult(false, "请连接 Shizuku / ADB，或在引擎页叠加层设置中开启免 Root 无障碍截图")
+        OpResult(false, AppStrings.get(R.string.ovl_telemetry_ffa467, "请连接 Shizuku / ADB，或在引擎页叠加层设置中开启免 Root 无障碍截图"))
     }
 }

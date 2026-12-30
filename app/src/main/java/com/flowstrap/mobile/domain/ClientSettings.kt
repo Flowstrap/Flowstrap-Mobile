@@ -3,6 +3,8 @@ package com.flowstrap.mobile.domain
 import com.flowstrap.mobile.domain.model.*
 import kotlinx.serialization.json.*
 import java.net.URI
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 private val SHARE_LINK_REGEX = Regex("""(https?://[^\s]*roblox\.com[^\s]*|roblox://[^\s]+)""", RegexOption.IGNORE_CASE)
 
@@ -117,18 +119,18 @@ object ClientSettings {
 
     fun validate(entry: FastFlagEntry): FastFlagEntry {
         val (key, value) = entry
-        require(keyPattern.matches(key) && value.length in 1..4096 && '\u0000' !in value) { "无效的 Flag：${key.take(64)}" }
+        require(keyPattern.matches(key) && value.length in 1..4096 && '\u0000' !in value) { AppStrings.get(R.string.dom_clientsettings_32844c, "无效的 Flag：${key.take(64)}", key.take(64)) }
         if (key.startsWith("FFlag") || key.startsWith("DFFlag") || key.startsWith("SFFlag")) {
-            require(value.lowercase() in setOf("true", "false")) { "$key 需要 True 或 False" }
+            require(value.lowercase() in setOf("true", "false")) { AppStrings.get(R.string.dom_clientsettings_f74b8b, "$key 需要 True 或 False", key) }
         }
         if (key.startsWith("FInt") || key.startsWith("DFInt") || key.startsWith("SFInt")) {
-            require(value.toLongOrNull() != null) { "$key 需要整数" }
+            require(value.toLongOrNull() != null) { AppStrings.get(R.string.dom_clientsettings_e79486, "$key 需要整数", key) }
         }
         val isAllowed = allowed(key)
         val note = when {
-            isAllowed -> "Allowlist 允许项"
-            key.lowercase() in removedFpsAllowlistKeys -> "已移出 Roblox 允许列表，需 Root 或重打包"
-            else -> "非白名单"
+            isAllowed -> AppStrings.get(R.string.dom_clientsettings_c2b84b, "Allowlist 允许项")
+            key.lowercase() in removedFpsAllowlistKeys -> AppStrings.get(R.string.dom_clientsettings_f8eef5, "已移出 Roblox 允许列表，需 Root 或重打包")
+            else -> AppStrings.get(R.string.dom_clientsettings_9ef30e, "非白名单")
         }
         return entry.copy(allowlisted = isAllowed, note = note)
     }
@@ -151,12 +153,12 @@ object ClientSettings {
     }
 
     fun parse(text: String): List<FastFlagEntry> {
-        require(text.toByteArray().size <= MAX_BYTES) { "Flags 超过 256 KiB" }
+        require(text.toByteArray().size <= MAX_BYTES) { AppStrings.get(R.string.dom_clientsettings_0943fd, "Flags 超过 256 KiB") }
         val obj = runCatching { Json.parseToJsonElement(text.removePrefix("\uFEFF")).jsonObject }
-            .getOrElse { throw IllegalArgumentException("需要合法的 JSON 对象") }
-        require(obj.size <= 2048) { "最多允许 2048 项" }
+            .getOrElse { throw IllegalArgumentException(AppStrings.get(R.string.dom_clientsettings_452ed5, "需要合法的 JSON 对象")) }
+        require(obj.size <= 2048) { AppStrings.get(R.string.dom_clientsettings_e6dc32, "最多允许 2048 项") }
         return obj.map { (key, v) ->
-            require(v is JsonPrimitive && v !is JsonNull && (v.isString || v.booleanOrNull != null || v.doubleOrNull?.isFinite() == true)) { "$key 必须是字符串、数字或布尔值" }
+            require(v is JsonPrimitive && v !is JsonNull && (v.isString || v.booleanOrNull != null || v.doubleOrNull?.isFinite() == true)) { AppStrings.get(R.string.dom_clientsettings_27367d, "$key 必须是字符串、数字或布尔值", key) }
             validate(FastFlagEntry(key, v.content, FlagCategory.CUSTOM, false))
         }
     }
@@ -290,7 +292,7 @@ object ClientSettings {
     }
 
     fun merge(engine: EngineConfig, flags: List<FastFlagEntry>): JsonObject = buildJsonObject {
-        require(EngineConfig.isValidFpsCap(engine.fpsCap)) { "帧率必须在 0–360 之间，或设为 9999（无限制）" }
+        require(EngineConfig.isValidFpsCap(engine.fpsCap)) { AppStrings.get(R.string.dom_clientsettings_30cda9, "帧率必须在 0–360 之间，或设为 9999（无限制）") }
         if (engine.fpsCap > 0) {
             put("DFIntTaskSchedulerTargetFps", engine.fpsCap)
             if (engine.fpsCap > 60) put("FFlagEnableAndroidVsync", false)
@@ -330,5 +332,5 @@ object ClientSettings {
             validate(it)
             putTypedFlag(it.key, it.value)
         }
-    }.also { require(it.toString().toByteArray().size <= MAX_BYTES) { "合并后的设置超过 256 KiB" } }
+    }.also { require(it.toString().toByteArray().size <= MAX_BYTES) { AppStrings.get(R.string.dom_clientsettings_6c4117, "合并后的设置超过 256 KiB") } }
 }

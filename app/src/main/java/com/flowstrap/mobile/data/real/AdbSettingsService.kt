@@ -14,6 +14,8 @@ import java.io.DataOutputStream
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 /**
  * Android production SELinux policy denies an app connecting to a shell-owned Unix socket.
@@ -23,7 +25,7 @@ import kotlin.concurrent.thread
 class AdbPipeProvider : ContentProvider() {
     override fun onCreate() = true
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-        check(Binder.getCallingUid() == 2000) { "仅允许 ADB Shell 打开管道" }
+        check(Binder.getCallingUid() == 2000) { AppStrings.get(R.string.data_adbsettingsservice_8276ad, "仅允许 ADB Shell 打开管道") }
         return AdbSettingsService.attach(uri.path, mode)
     }
     override fun getType(uri: Uri): String? = null
@@ -127,8 +129,8 @@ object AdbSettingsService {
     }
 
     @Synchronized private fun call(code: Int, send: (DataOutputStream) -> Unit = {}): String {
-        val out = checkNotNull(request) { "ADB 请求管道未连接" }
-        val input = checkNotNull(response) { "ADB 响应管道未连接" }
+        val out = checkNotNull(request) { AppStrings.get(R.string.data_adbsettingsservice_8af31a, "ADB 请求管道未连接") }
+        val input = checkNotNull(response) { AppStrings.get(R.string.data_adbsettingsservice_e507b5, "ADB 响应管道未连接") }
         val task = FutureTask {
             out.writeByte(code)
             send(out)
@@ -137,7 +139,7 @@ object AdbSettingsService {
         }
         thread(isDaemon = true, name = "Flowstrap-ADB") { task.run() }
         val result = try { task.get(if (code == SYNC || code == UNINSTALL || code == MARK_GAME || code == BOOST_HZ || code == CAPTURE_SCREENSHOT || code == COLLECT_FPS_DIAG) 25L else if (code == SAMPLE_OVERLAY) 5L else 3L, TimeUnit.SECONDS) }
-        catch (e: Exception) { disconnect(); error("ADB 助手失去连接，请重新执行启动命令") }
+        catch (e: Exception) { disconnect(); error(AppStrings.get(R.string.data_adbsettingsservice_43b2fb, "ADB 助手失去连接，请重新执行启动命令")) }
         if (code == STOP) disconnect()
         check(!result.startsWith("error:")) { result.substringAfter(": ") }
         return result

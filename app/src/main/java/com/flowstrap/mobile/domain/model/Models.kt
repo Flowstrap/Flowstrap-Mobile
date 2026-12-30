@@ -1,5 +1,7 @@
 package com.flowstrap.mobile.domain.model
 
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 import kotlinx.serialization.Serializable
 
 /**
@@ -7,34 +9,34 @@ import kotlinx.serialization.Serializable
  */
 enum class RobloxTarget(
     val packageName: String,
-    val displayName: String,
-    val shortName: String,
+    private val displayNameRaw: String,
+    private val shortNameRaw: String,
     val storeUrl: String,
     val isCoexist: Boolean = false
 ) {
     GLOBAL(
         packageName = "com.roblox.client",
-        displayName = "Roblox（国际版）",
-        shortName = "国际版",
+        displayNameRaw = "Roblox（国际版）",
+        shortNameRaw = "国际版",
         storeUrl = "https://play.google.com/store/apps/details?id=com.roblox.client"
     ),
     GLOBAL_COEXIST(
         packageName = "com.roblox.client.flowstrap",
-        displayName = "Roblox（国际共存版）",
-        shortName = "国际共存版",
+        displayNameRaw = "Roblox（国际共存版）",
+        shortNameRaw = "国际共存版",
         storeUrl = "https://play.google.com/store/apps/details?id=com.roblox.client",
         isCoexist = true
     ),
     VNG(
         packageName = "com.roblox.client.vnggames",
-        displayName = "Roblox VNG（越南服）",
-        shortName = "VNG",
+        displayNameRaw = "Roblox VNG（越南服）",
+        shortNameRaw = "VNG",
         storeUrl = "https://play.google.com/store/apps/details?id=com.roblox.client.vnggames"
     ),
     VNG_COEXIST(
         packageName = "com.roblox.client.vnggames.flowstrap",
-        displayName = "Roblox VNG（共存版）",
-        shortName = "VNG 共存版",
+        displayNameRaw = "Roblox VNG（共存版）",
+        shortNameRaw = "VNG 共存版",
         storeUrl = "https://play.google.com/store/apps/details?id=com.roblox.client.vnggames",
         isCoexist = true
     );
@@ -56,6 +58,22 @@ enum class RobloxTarget(
             VNG -> "Roblox VNG (Flowstrap)"
             else -> "Roblox (Flowstrap)"
         }
+
+    val displayName: String
+        get() = when (this) {
+            GLOBAL -> AppStrings.get(R.string.dom_models_58c3aa, "Roblox（国际版）")
+            GLOBAL_COEXIST -> AppStrings.get(R.string.dom_models_a96654, "Roblox（国际共存版）")
+            VNG -> AppStrings.get(R.string.dom_models_be0d36, "Roblox VNG（越南服）")
+            VNG_COEXIST -> AppStrings.get(R.string.dom_models_416743, "Roblox VNG（共存版）")
+        }
+
+    val shortName: String
+        get() = when (this) {
+            GLOBAL -> AppStrings.get(R.string.dom_models_9121a6, "国际版")
+            GLOBAL_COEXIST -> AppStrings.get(R.string.dom_models_ec7748, "国际共存版")
+            VNG -> "VNG"
+            VNG_COEXIST -> AppStrings.get(R.string.dom_models_1bd571, "VNG 共存版")
+        }
 }
 
 data class InstalledAppInfo(
@@ -63,7 +81,7 @@ data class InstalledAppInfo(
     val installed: Boolean,
     val versionName: String?,
     val versionCode: Long?,
-    val abi: String = "未知"
+    val abi: String = AppStrings.get(R.string.data_targets_d9c32a, "未知")
 )
 
 /**
@@ -74,40 +92,56 @@ data class InstalledAppInfo(
  * - ROOT: Magisk / KernelSU / APatch root access (full FastFlags + Mods + Game Fonts + APK/data patching).
  */
 enum class PrivilegeMode(
-    val label: String,
-    val shortLabel: String,
+    private val labelRaw: String,
+    private val shortLabelRaw: String,
     val canSyncFlags: Boolean,
     val canUnlockRefreshRate: Boolean,
     val canApplyMods: Boolean
 ) {
     NONE(
-        label = "基础模式",
-        shortLabel = "基础模式",
+        labelRaw = "基础模式",
+        shortLabelRaw = "基础模式",
         canSyncFlags = false,
         canUnlockRefreshRate = false,
         canApplyMods = false
     ),
     SHIZUKU(
-        label = "Shizuku 已连接",
-        shortLabel = "Shizuku",
+        labelRaw = "Shizuku 已连接",
+        shortLabelRaw = "Shizuku",
         canSyncFlags = true,
         canUnlockRefreshRate = true,
         canApplyMods = false
     ),
     ADB_HELPER(
-        label = "ADB 助手已连接",
-        shortLabel = "ADB 助手",
+        labelRaw = "ADB 助手已连接",
+        shortLabelRaw = "ADB 助手",
         canSyncFlags = true,
         canUnlockRefreshRate = true,
         canApplyMods = false
     ),
     ROOT(
-        label = "Root 已授权",
-        shortLabel = "Root",
+        labelRaw = "Root 已授权",
+        shortLabelRaw = "Root",
         canSyncFlags = true,
         canUnlockRefreshRate = true,
         canApplyMods = true
-    )
+    );
+
+    val label: String
+        get() = when (this) {
+            NONE -> AppStrings.get(R.string.dom_models_2e0cce, "基础模式")
+            SHIZUKU -> AppStrings.get(R.string.dom_models_172cee, "Shizuku 已连接")
+            ADB_HELPER -> AppStrings.get(R.string.dom_models_a18dbd, "ADB 助手已连接")
+            ROOT -> AppStrings.get(R.string.dom_models_5ce6a2, "Root 已授权")
+        }
+
+    val shortLabel: String
+        get() = when (this) {
+            NONE -> AppStrings.get(R.string.dom_models_2e0cce, "基础模式")
+            SHIZUKU -> "Shizuku"
+            ADB_HELPER -> AppStrings.get(R.string.dom_models_2a0dc6, "ADB 助手")
+            ROOT -> "Root"
+        }
 }
 
 data class HelperStatus(
@@ -127,10 +161,24 @@ data class HelperStatus(
         get() = mode == PrivilegeMode.SHIZUKU && !canPatchAppData
 }
 
-enum class RepackUninstallMode(val label: String, val description: String) {
+enum class RepackUninstallMode(private val labelRaw: String, private val descriptionRaw: String) {
     AUTO_SILENT("自动卸载", "助手直接卸载原版"),
     SYSTEM_PROMPT("系统确认卸载", "弹出系统卸载框"),
-    MANUAL("手动卸载", "手动卸载或先导出")
+    MANUAL("手动卸载", "手动卸载或先导出");
+
+    val label: String
+        get() = when (this) {
+            AUTO_SILENT -> AppStrings.get(R.string.dom_models_2e9ad2, "自动卸载")
+            SYSTEM_PROMPT -> AppStrings.get(R.string.dom_models_674676, "系统确认卸载")
+            MANUAL -> AppStrings.get(R.string.dom_models_9e18d6, "手动卸载")
+        }
+
+    val description: String
+        get() = when (this) {
+            AUTO_SILENT -> AppStrings.get(R.string.dom_models_119c11, "助手直接卸载原版")
+            SYSTEM_PROMPT -> AppStrings.get(R.string.dom_models_1e859f, "弹出系统卸载框")
+            MANUAL -> AppStrings.get(R.string.dom_models_fa5451, "手动卸载或先导出")
+        }
 }
 
 enum class ModRepackStage {
@@ -182,48 +230,103 @@ data class ModRepackState(
 }
 
 fun formatFpsCapLabel(fps: Int): String = when (fps) {
-    0 -> "默认"
-    EngineConfig.UNLIMITED_FPS -> "无限制"
+    0 -> AppStrings.get(R.string.dom_models_c8d09c, "默认")
+    EngineConfig.UNLIMITED_FPS -> AppStrings.get(R.string.dom_models_725811, "无限制")
     else -> "$fps FPS"
 }
 
 enum class EnginePreset(
     val id: String,
-    val title: String,
-    val subtitle: String,
-    val summaryChip: String
+    private val titleRaw: String,
+    private val subtitleRaw: String,
+    private val summaryChipRaw: String
 ) {
     BALANCED("balanced", "默认均衡", "跟随系统", "均衡"),
     BATTERY("battery", "省电流畅", "60 帧，低画质", "60 FPS"),
     COMPETITIVE("competitive", "高帧竞技", "120 帧，关抗锯齿和草地", "120 FPS"),
-    HIGH_VISUAL("high_visual", "高清画质", "Future 光照，4x 抗锯齿", "高画质")
+    HIGH_VISUAL("high_visual", "高清画质", "Future 光照，4x 抗锯齿", "高画质");
+
+    val title: String
+        get() = when (this) {
+            BALANCED -> AppStrings.get(R.string.dom_models_5b5059, "默认均衡")
+            BATTERY -> AppStrings.get(R.string.dom_models_f64e9a, "省电流畅")
+            COMPETITIVE -> AppStrings.get(R.string.dom_models_b418d5, "高帧竞技")
+            HIGH_VISUAL -> AppStrings.get(R.string.dom_models_38a2a7, "高清画质")
+        }
+
+    val subtitle: String
+        get() = when (this) {
+            BALANCED -> AppStrings.get(R.string.dom_models_f4bbd9, "跟随系统")
+            BATTERY -> AppStrings.get(R.string.dom_models_d5f010, "60 帧，低画质")
+            COMPETITIVE -> AppStrings.get(R.string.dom_models_873cd1, "120 帧，关抗锯齿和草地")
+            HIGH_VISUAL -> AppStrings.get(R.string.dom_models_9f8add, "Future 光照，4x 抗锯齿")
+        }
+
+    val summaryChip: String
+        get() = when (this) {
+            BALANCED -> AppStrings.get(R.string.dom_models_48bf60, "均衡")
+            BATTERY -> "60 FPS"
+            COMPETITIVE -> "120 FPS"
+            HIGH_VISUAL -> AppStrings.get(R.string.dom_models_7cac22, "高画质")
+        }
 }
 
-enum class GraphicsApi(val label: String, val flagValue: String) {
+enum class GraphicsApi(private val labelRaw: String, val flagValue: String) {
     AUTO("自动选择", "Auto"),
     VULKAN("Vulkan（推荐）", "Vulkan"),
-    OPENGL_ES("OpenGL ES 3", "OpenGLES")
+    OPENGL_ES("OpenGL ES 3", "OpenGLES");
+
+    val label: String
+        get() = when (this) {
+            AUTO -> AppStrings.get(R.string.dom_models_9741bc, "自动选择")
+            VULKAN -> AppStrings.get(R.string.dom_models_ad3368, "Vulkan（推荐）")
+            OPENGL_ES -> "OpenGL ES 3"
+        }
 }
 
-enum class LightingTechnology(val label: String) {
+enum class LightingTechnology(private val labelRaw: String) {
     DEFAULT("默认"),
     VOXEL("Voxel（体素）"),
     SHADOW_MAP("ShadowMap（阴影贴图）"),
-    FUTURE("Future（未来光照）")
+    FUTURE("Future（未来光照）");
+
+    val label: String
+        get() = when (this) {
+            DEFAULT -> AppStrings.get(R.string.dom_models_c8d09c, "默认")
+            VOXEL -> AppStrings.get(R.string.dom_models_c7560b, "Voxel（体素）")
+            SHADOW_MAP -> AppStrings.get(R.string.dom_models_05ebe5, "ShadowMap（阴影贴图）")
+            FUTURE -> AppStrings.get(R.string.dom_models_2ebd28, "Future（未来光照）")
+        }
 }
 
-enum class TextureQuality(val label: String) {
+enum class TextureQuality(private val labelRaw: String) {
     DEFAULT("默认"),
     LOW("低（省显存）"),
     MEDIUM("中"),
-    HIGH("高")
+    HIGH("高");
+
+    val label: String
+        get() = when (this) {
+            DEFAULT -> AppStrings.get(R.string.dom_models_c8d09c, "默认")
+            LOW -> AppStrings.get(R.string.dom_models_034161, "低（省显存）")
+            MEDIUM -> AppStrings.get(R.string.dom_models_086907, "中")
+            HIGH -> AppStrings.get(R.string.dom_models_b096b3, "高")
+        }
 }
 
-enum class MsaaLevel(val label: String, val value: Int) {
+enum class MsaaLevel(private val labelRaw: String, val value: Int) {
     AUTO("自动", 0),
     OFF("关闭", 1),
     X2("2x", 2),
-    X4("4x", 4)
+    X4("4x", 4);
+
+    val label: String
+        get() = when (this) {
+            AUTO -> AppStrings.get(R.string.dom_models_4afad8, "自动")
+            OFF -> AppStrings.get(R.string.dom_models_6c14bd, "关闭")
+            X2 -> "2x"
+            X4 -> "4x"
+        }
 }
 
 @Serializable
@@ -245,12 +348,21 @@ data class EngineConfig(
     }
 }
 
-enum class FlagCategory(val label: String) {
+enum class FlagCategory(private val labelRaw: String) {
     ALL("全部"),
     RENDER("渲染"),
     UI("界面"),
     NETWORK("网络"),
-    CUSTOM("自定义")
+    CUSTOM("自定义");
+
+    val label: String
+        get() = when (this) {
+            ALL -> AppStrings.get(R.string.dom_models_778fc8, "全部")
+            RENDER -> AppStrings.get(R.string.dom_models_0d2759, "渲染")
+            UI -> AppStrings.get(R.string.dom_models_3c4065, "界面")
+            NETWORK -> AppStrings.get(R.string.dom_models_0cbda6, "网络")
+            CUSTOM -> AppStrings.get(R.string.data_preferences_c49333, "自定义")
+        }
 }
 
 @Serializable
@@ -305,10 +417,17 @@ data class CatalogMod(
     val hasUpdate: Boolean = false
 )
 
-enum class ModDownloadStage(val label: String) {
+enum class ModDownloadStage(private val labelRaw: String) {
     DOWNLOADING("正在下载"),
     VERIFYING("正在校验"),
-    EXTRACTING("正在解压安装")
+    EXTRACTING("正在解压安装");
+
+    val label: String
+        get() = when (this) {
+            DOWNLOADING -> AppStrings.get(R.string.dom_models_837ce6, "正在下载")
+            VERIFYING -> AppStrings.get(R.string.dom_models_a29b31, "正在校验")
+            EXTRACTING -> AppStrings.get(R.string.dom_models_48e2c2, "正在解压安装")
+        }
 }
 
 data class ModDownloadState(
@@ -320,29 +439,67 @@ data class ModDownloadState(
     val totalBytes: Long = 0L
 )
 
-enum class SoundPreset(val label: String) {
+enum class SoundPreset(private val labelRaw: String) {
     DEFAULT("游戏默认"),
     CLASSIC_OOF("经典 Oof 音效"),
-    CLEAN_UI("清脆界面提示音")
+    CLEAN_UI("清脆界面提示音");
+
+    val label: String
+        get() = when (this) {
+            DEFAULT -> AppStrings.get(R.string.dom_models_933128, "游戏默认")
+            CLASSIC_OOF -> AppStrings.get(R.string.dom_models_ddfd84, "经典 Oof 音效")
+            CLEAN_UI -> AppStrings.get(R.string.dom_models_cae9f2, "清脆界面提示音")
+        }
 }
 
-enum class CursorStyle(val label: String) {
+enum class CursorStyle(private val labelRaw: String) {
     DEFAULT("默认指针"),
     CLASSIC_2013("经典 2013 光标"),
-    MINIMAL_DOT("极简圆点准星")
+    MINIMAL_DOT("极简圆点准星");
+
+    val label: String
+        get() = when (this) {
+            DEFAULT -> AppStrings.get(R.string.dom_models_7f9512, "默认指针")
+            CLASSIC_2013 -> AppStrings.get(R.string.dom_models_71768f, "经典 2013 光标")
+            MINIMAL_DOT -> AppStrings.get(R.string.dom_models_07e7e4, "极简圆点准星")
+        }
 }
 
-enum class FontOption(val id: String, val label: String, val previewSample: String) {
+enum class FontOption(val id: String, private val labelRaw: String, private val previewSampleRaw: String) {
     DEFAULT("default", "游戏默认字体", "默认字体 123456"),
     INTER("inter", "Inter", "无衬线 123456"),
     NOTO_SANS_SC("noto_sc", "思源黑体（Noto Sans SC）", "中文预览 123456"),
     JETBRAINS_MONO("jb_mono", "JetBrains Mono", "FPS: 120 | PING: 38ms | FFLAG_OK"),
-    LOCAL_CUSTOM("local", "本地导入字体 (.ttf / .otf)", "自定义字体预览")
+    LOCAL_CUSTOM("local", "本地导入字体 (.ttf / .otf)", "自定义字体预览");
+
+    val label: String
+        get() = when (this) {
+            DEFAULT -> AppStrings.get(R.string.dom_models_90cf8f, "游戏默认字体")
+            INTER -> "Inter"
+            NOTO_SANS_SC -> AppStrings.get(R.string.dom_models_2833d7, "思源黑体（Noto Sans SC）")
+            JETBRAINS_MONO -> "JetBrains Mono"
+            LOCAL_CUSTOM -> AppStrings.get(R.string.dom_models_d42fd1, "本地导入字体 (.ttf / .otf)")
+        }
+
+    val previewSample: String
+        get() = when (this) {
+            DEFAULT -> AppStrings.get(R.string.dom_models_5273c2, "默认字体 123456")
+            INTER -> AppStrings.get(R.string.dom_models_a5cda0, "无衬线 123456")
+            NOTO_SANS_SC -> AppStrings.get(R.string.dom_models_33b439, "中文预览 123456")
+            JETBRAINS_MONO -> "FPS: 120 | PING: 38ms | FFLAG_OK"
+            LOCAL_CUSTOM -> AppStrings.get(R.string.dom_models_bdcc84, "自定义字体预览")
+        }
 }
 
-enum class FontScope(val label: String) {
+enum class FontScope(private val labelRaw: String) {
     UI_ONLY("仅界面与聊天文字"),
-    ALL_GAME_TEXT("全部游戏内字体")
+    ALL_GAME_TEXT("全部游戏内字体");
+
+    val label: String
+        get() = when (this) {
+            UI_ONLY -> AppStrings.get(R.string.dom_models_4fdaeb, "仅界面与聊天文字")
+            ALL_GAME_TEXT -> AppStrings.get(R.string.dom_models_b10bb9, "全部游戏内字体")
+        }
 }
 
 @Serializable
@@ -352,16 +509,30 @@ data class GameFontConfig(
     val scope: FontScope = FontScope.UI_ONLY
 )
 
-enum class ThemeSeedMode(val label: String) {
+enum class ThemeSeedMode(private val labelRaw: String) {
     WALLPAPER("系统莫奈"),
     TIME("时段"),
-    FIXED("固定")
+    FIXED("固定");
+
+    val label: String
+        get() = when (this) {
+            WALLPAPER -> AppStrings.get(R.string.dom_models_7ac8e0, "系统莫奈")
+            TIME -> AppStrings.get(R.string.dom_models_f453a4, "时段")
+            FIXED -> AppStrings.get(R.string.dom_models_f34fcf, "固定")
+        }
 }
 
-enum class DarkModePreference(val label: String) {
+enum class DarkModePreference(private val labelRaw: String) {
     SYSTEM("跟随系统"),
     DARK("深色"),
-    LIGHT("浅色")
+    LIGHT("浅色");
+
+    val label: String
+        get() = when (this) {
+            SYSTEM -> AppStrings.get(R.string.dom_models_f4bbd9, "跟随系统")
+            DARK -> AppStrings.get(R.string.dom_models_30b2c9, "深色")
+            LIGHT -> AppStrings.get(R.string.dom_models_80ec9e, "浅色")
+        }
 }
 
 enum class MonetPaletteStyle(val label: String) {
@@ -371,10 +542,17 @@ enum class MonetPaletteStyle(val label: String) {
     MONOCHROME("Monochrome")
 }
 
-enum class ContrastPreference(val label: String, val contrastLevel: Double) {
+enum class ContrastPreference(private val labelRaw: String, val contrastLevel: Double) {
     STANDARD("标准", 0.0),
     MEDIUM("中等", 0.5),
-    HIGH("高", 1.0)
+    HIGH("高", 1.0);
+
+    val label: String
+        get() = when (this) {
+            STANDARD -> AppStrings.get(R.string.dom_models_8beedd, "标准")
+            MEDIUM -> AppStrings.get(R.string.dom_models_839de2, "中等")
+            HIGH -> AppStrings.get(R.string.dom_models_b096b3, "高")
+        }
 }
 
 @Serializable
@@ -390,35 +568,49 @@ data class ThemeConfig(
 enum class AppUpdateChannel(
     val id: String,
     val label: String,
-    val badgeZh: String,
+    private val badgeZhRaw: String,
     val ribbonEn: String,
-    val description: String,
+    private val descriptionRaw: String,
     val sealLobes: Int
 ) {
     DAILY(
         id = "daily",
         label = "Daily",
-        badgeZh = "每日构建版",
+        badgeZhRaw = "每日构建版",
         ribbonEn = "DAILY BUILD",
-        description = "主分支自动构建",
+        descriptionRaw = "主分支自动构建",
         sealLobes = 12
     ),
     ALPHA(
         id = "alpha",
         label = "Alpha",
-        badgeZh = "预览测试版",
+        badgeZhRaw = "预览测试版",
         ribbonEn = "ALPHA PREVIEW",
-        description = "阶段性测试版",
+        descriptionRaw = "阶段性测试版",
         sealLobes = 4
     ),
     STABLE(
         id = "stable",
         label = "Stable",
-        badgeZh = "正式稳定版",
+        badgeZhRaw = "正式稳定版",
         ribbonEn = "STABLE RELEASE",
-        description = "正式发布版",
+        descriptionRaw = "正式发布版",
         sealLobes = 8
-    )
+    );
+
+    val badgeZh: String
+        get() = when (this) {
+            DAILY -> AppStrings.get(R.string.dom_models_98e140, "每日构建版")
+            ALPHA -> AppStrings.get(R.string.dom_models_0e9bc3, "预览测试版")
+            STABLE -> AppStrings.get(R.string.dom_models_2b1995, "正式稳定版")
+        }
+
+    val description: String
+        get() = when (this) {
+            DAILY -> AppStrings.get(R.string.dom_models_7e42a6, "主分支自动构建")
+            ALPHA -> AppStrings.get(R.string.dom_models_3bf636, "阶段性测试版")
+            STABLE -> AppStrings.get(R.string.dom_models_8c8714, "正式发布版")
+        }
 }
 
 data class RobloxUpdateState(
@@ -430,7 +622,7 @@ data class RobloxUpdateState(
     val downloading: Boolean = false,
     val downloadProgress: Float = 0f,
     val downloadStatus: String? = null,
-    val status: String = "尚未检查 Roblox 版本",
+    val status: String = AppStrings.get(R.string.dom_models_4ed01c, "尚未检查 Roblox 版本"),
     val failure: String? = null
 )
 
@@ -445,7 +637,7 @@ data class AppUpdateState(
     val downloadProgress: Float = 0f,
     val downloadStatus: String? = null,
     val failure: String? = null,
-    val releaseNotes: String = "暂无说明"
+    val releaseNotes: String = AppStrings.get(R.string.dom_models_6dd28f, "暂无说明")
 )
 
 @Serializable
@@ -519,9 +711,15 @@ data class OverlayRuntimeState(
     val activeNotice: OverlayNotice? = null
 )
 
-enum class FriendRequestMode(val label: String) {
+enum class FriendRequestMode(private val labelRaw: String) {
     MANUAL("手动同意"),
-    AUTO_ACCEPT("自动同意")
+    AUTO_ACCEPT("自动同意");
+
+    val label: String
+        get() = when (this) {
+            MANUAL -> AppStrings.get(R.string.dom_models_32fa86, "手动同意")
+            AUTO_ACCEPT -> AppStrings.get(R.string.dom_models_d3cafb, "自动同意")
+        }
 }
 
 @Serializable
@@ -563,11 +761,21 @@ data class FpsDiagnosticState(
     val reportText: String = ""
 )
 
-enum class MainDestination(val label: String) {
+enum class MainDestination(private val labelRaw: String) {
     HOME("概览"),
     ENGINE("引擎"),
     FLAGS("Flags"),
     MODS("Mods"),
     APPEARANCE("外观"),
-    ABOUT("关于")
+    ABOUT("关于");
+
+    val label: String
+        get() = when (this) {
+            HOME -> AppStrings.get(R.string.dom_models_506042, "概览")
+            ENGINE -> AppStrings.get(R.string.dom_models_9413bd, "引擎")
+            FLAGS -> "Flags"
+            MODS -> "Mods"
+            APPEARANCE -> AppStrings.get(R.string.dom_models_09b58a, "外观")
+            ABOUT -> AppStrings.get(R.string.dom_models_bed172, "关于")
+        }
 }

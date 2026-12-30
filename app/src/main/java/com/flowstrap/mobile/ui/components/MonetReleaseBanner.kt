@@ -40,6 +40,8 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 private fun buildScallopedSealPath(
     cx: Float,
@@ -171,7 +173,7 @@ fun MonetReleaseBanner(
     val accentColor = colorScheme.primary
 
     val showingUpgrade = isUpgradeBanner && !latestVersionText.isNullOrBlank()
-    val versionPrefix = if (showingUpgrade) "新版本" else "当前版本"
+    val versionPrefix = if (showingUpgrade) AppStrings.get(R.string.cmp_monetreleasebanner_b0b927, "新版本") else AppStrings.get(R.string.cmp_monetreleasebanner_46e66f, "当前版本")
     val displayedVersion = if (showingUpgrade) latestVersionText.orEmpty() else versionText
     val ribbonUnit = if (showingUpgrade) {
         "${channel.ribbonEn} / ${channel.badgeZh} / NEW UPDATE"
@@ -355,7 +357,7 @@ fun MonetReleaseBanner(
 
                 if (showingUpgrade) {
                     Text(
-                        text = "当前 $versionText",
+                        text = AppStrings.get(R.string.cmp_monetreleasebanner_9b1666, "当前 $versionText", versionText),
                         color = titleColor.copy(alpha = 0.68f),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFeatureSettings = "tnum"

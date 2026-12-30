@@ -15,6 +15,8 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.system.exitProcess
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal const val TMP_FLAGS = "/data/local/tmp/ClientAppSettings.json"
 private const val CAP_DISABLED = "debug.graphics.game_default_frame_rate.disabled"
@@ -70,12 +72,12 @@ internal fun shell(script: String, root: Boolean, input: ByteArray = byteArrayOf
     val work = FutureTask {
         proc.outputStream.use { it.write(input) }
         val text = proc.inputStream.bufferedReader().use { it.readText() }.trim()
-        check(proc.waitFor() == 0) { text.takeLast(220).ifBlank { "权限不足或命令执行失败" } }
+        check(proc.waitFor() == 0) { text.takeLast(220).ifBlank { AppStrings.get(R.string.data_settingsservice_189f96, "权限不足或命令执行失败") } }
         text
     }
     thread(isDaemon = true, name = "Flowstrap-IO") { work.run() }
     return try { work.get(seconds, TimeUnit.SECONDS) }
-    catch (_: TimeoutException) { error("授权或命令执行超时") }
+    catch (_: TimeoutException) { error(AppStrings.get(R.string.data_settingsservice_f1621e, "授权或命令执行超时")) }
     catch (e: java.util.concurrent.ExecutionException) { throw IllegalStateException(e.cause?.message, e.cause) }
     finally { proc.destroy() }
 }
@@ -497,7 +499,7 @@ internal fun uninstallRobloxPackage(
 }
 
 internal fun buildMarkAsGameScript(pkg: String, apkPath: String, asShellViaSu: Boolean): String {
-    require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
+    require(RobloxTarget.entries.any { it.packageName == pkg }) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
     require(
         apkPath.startsWith("/data/app/") &&
             apkPath.endsWith(".apk") &&
@@ -505,7 +507,7 @@ internal fun buildMarkAsGameScript(pkg: String, apkPath: String, asShellViaSu: B
             apkPath.contains("com.flowstrap.mobile") &&
             '\'' !in apkPath &&
             '"' !in apkPath
-    ) { "应用路径无效" }
+    ) { AppStrings.get(R.string.data_settingsservice_9b4496, "应用路径无效") }
     val inner = "pm set-installer '$pkg' com.android.shell && CLASSPATH='$apkPath' app_process /system/bin ${GameCategoryHint::class.java.name} 0 '$pkg'"
     return if (asShellViaSu) "su 2000 -c \"$inner\"" else inner
 }
@@ -522,8 +524,8 @@ internal fun markRobloxAsGame(
 }
 
 internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): String {
-    require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
-    require(targetHz in 60..240) { "无效的刷新率：$targetHz" }
+    require(RobloxTarget.entries.any { it.packageName == pkg }) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
+    require(targetHz in 60..240) { AppStrings.get(R.string.data_settingsservice_1b074a, "无效的刷新率：$targetHz", targetHz) }
     val minActiveHz = targetHz - 2
     return """
         miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
@@ -758,12 +760,12 @@ internal object HyperOsRefreshGuard {
         runner: ShellRunner? = null,
         persistent: Boolean = false
     ): String {
-        require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
+        require(RobloxTarget.entries.any { it.packageName == pkg }) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
         if (targetHz == 0) {
             stop()
             return "stopped"
         }
-        require(targetHz in 60..240) { "无效的刷新率：$targetHz" }
+        require(targetHz in 60..240) { AppStrings.get(R.string.data_settingsservice_1b074a, "无效的刷新率：$targetHz", targetHz) }
         val gen = currentGen.incrementAndGet()
         val initial = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu, runner).trim() }
             .getOrElse { "skip:error" }
@@ -817,7 +819,7 @@ private val JOINING_PLACE_REGEX = Regex("""\[FLog::Output\]\s*!\s*Joining game '
 private val LOADTIME_PLACE_REGEX = Regex("""placeid:\s*([1-9][0-9]{0,18})\b""", RegexOption.IGNORE_CASE)
 
 internal fun buildReadRecentPlacesScript(pkg: String, user: Int): String {
-    require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999) { "不支持的目标包名" }
+    require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
     val primaryLogs = "/data/user/$user/$pkg/files/appData/logs"
     val fallbackLogs = if (user == 0) "/data/data/$pkg/files/appData/logs" else ""
     return """
@@ -875,7 +877,7 @@ internal fun readRobloxRecentPlaces(
 internal val SCREENSHOT_FILENAME_REGEX = Regex("""Flowstrap_\d{8}_\d{6}\.png""")
 
 internal fun buildCaptureScreenshotScript(fileName: String): String {
-    require(SCREENSHOT_FILENAME_REGEX.matches(fileName)) { "无效的截图文件名" }
+    require(SCREENSHOT_FILENAME_REGEX.matches(fileName)) { AppStrings.get(R.string.data_helper_e75ad5, "无效的截图文件名") }
     return """
         dir='/sdcard/Pictures/Flowstrap'
         [ ! -L "${'$'}dir" ] || { echo '截图目录异常'; exit 1; }
@@ -907,7 +909,7 @@ internal const val FPS_DIAG_MAX_CHARS = 24_000
  * without touching any account, cookie, serial, or personal data.
  */
 internal fun buildCollectFpsDiagnosticsScript(pkg: String): String {
-    require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
+    require(RobloxTarget.entries.any { it.packageName == pkg }) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
     return """
         echo '[props]'
         for k in ro.product.manufacturer ro.product.brand ro.product.model ro.build.version.release ro.build.version.sdk ro.build.display.id ro.vivo.os.version ro.vivo.os.build.display.id ro.miui.ui.version.name ro.oplus.version.my_product debug.graphics.game_default_frame_rate.disabled persist.graphics.game_default_frame_rate.enabled persist.sys.private_fps; do
@@ -967,7 +969,7 @@ internal fun buildSampleOverlayTelemetryScript(
     user: Int,
     readAppData: Boolean
 ): String {
-    require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999) { "不支持的目标包名" }
+    require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
     val logBlock = if (readAppData) {
         """
         logs_dir=''
@@ -1064,7 +1066,7 @@ internal fun sampleOverlayTelemetryViaShell(
 }
 
 internal fun buildSetRobloxPerfStatsScript(pkg: String, user: Int, enabled: Boolean): String {
-    require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999) { "不支持的目标包名" }
+    require(RobloxTarget.entries.any { it.packageName == pkg } && user in 0..999) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
     val primaryBase = "/data/user/$user/$pkg"
     val fallbackBase = if (user == 0) "/data/data/$pkg" else ""
     val valueStr = if (enabled) "true" else "false"

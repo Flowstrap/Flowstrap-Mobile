@@ -17,6 +17,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 /**
  * Minimal AccessibilityService used exclusively to execute `takeScreenshot()` when the user taps
@@ -63,13 +65,13 @@ class FlowstrapScreenshotAccessibilityService : AccessibilityService() {
 
         suspend fun captureToGallery(context: Context, fileName: String): OpResult {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                return OpResult(false, "系统低于 Android 11，无障碍截图不可用，请改用 Shizuku 或 ADB")
+                return OpResult(false, AppStrings.get(R.string.ovl_screenshotaccessibilityservice_3f62d9, "系统低于 Android 11，无障碍截图不可用，请改用 Shizuku 或 ADB"))
             }
             if (!SCREENSHOT_FILENAME_REGEX.matches(fileName)) {
-                return OpResult(false, "无效的截图文件名")
+                return OpResult(false, AppStrings.get(R.string.data_helper_e75ad5, "无效的截图文件名"))
             }
             val svc = activeInstance
-                ?: return OpResult(false, "无障碍截图服务未开启，请在叠加层设置中按引导开启")
+                ?: return OpResult(false, AppStrings.get(R.string.ovl_screenshotaccessibilityservice_a31d4c, "无障碍截图服务未开启，请在叠加层设置中按引导开启"))
 
             val resultDeferred = CompletableDeferred<OpResult>()
             runCatching {
@@ -85,19 +87,19 @@ class FlowstrapScreenshotAccessibilityService : AccessibilityService() {
                             try {
                                 hwBitmap = Bitmap.wrapHardwareBuffer(hwBuffer, colorSpace)
                                 if (hwBitmap == null) {
-                                    resultDeferred.complete(OpResult(false, "无障碍截屏失败：无法读取画面缓冲"))
+                                    resultDeferred.complete(OpResult(false, AppStrings.get(R.string.ovl_screenshotaccessibilityservice_e6604c, "无障碍截屏失败：无法读取画面缓冲")))
                                     return
                                 }
                                 softBitmap = hwBitmap.copy(Bitmap.Config.ARGB_8888, false)
                                 if (softBitmap == null) {
-                                    resultDeferred.complete(OpResult(false, "无障碍截屏失败：图像转换失败"))
+                                    resultDeferred.complete(OpResult(false, AppStrings.get(R.string.ovl_screenshotaccessibilityservice_7a6482, "无障碍截屏失败：图像转换失败")))
                                     return
                                 }
                                 val saved = savePngToMediaStore(context, fileName, softBitmap)
                                 resultDeferred.complete(saved)
                             } catch (e: Exception) {
                                 resultDeferred.complete(
-                                    OpResult(false, "截图保存失败：${e.message?.take(80) ?: "未知错误"}")
+                                    OpResult(false, AppStrings.get(R.string.ovl_screenshotaccessibilityservice_d54e64, "截图保存失败：${e.message?.take(80) ?: AppStrings.get(R.string.fallback_unknown_error, "未知错误")}", e.message?.take(80) ?: AppStrings.get(R.string.fallback_unknown_error, "未知错误")))
                                 )
                             } finally {
                                 runCatching { softBitmap?.recycle() }
@@ -108,21 +110,21 @@ class FlowstrapScreenshotAccessibilityService : AccessibilityService() {
 
                         override fun onFailure(errorCode: Int) {
                             val msg = when (errorCode) {
-                                ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT -> "截图过于频繁，请稍后再试"
-                                ERROR_TAKE_SCREENSHOT_SECURE_WINDOW -> "当前画面受系统安全限制，无法截屏"
-                                else -> "无障碍截屏失败（$errorCode）"
+                                ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT -> AppStrings.get(R.string.ovl_screenshotaccessibilityservice_c46e03, "截图过于频繁，请稍后再试")
+                                ERROR_TAKE_SCREENSHOT_SECURE_WINDOW -> AppStrings.get(R.string.ovl_screenshotaccessibilityservice_b9289c, "当前画面受系统安全限制，无法截屏")
+                                else -> AppStrings.get(R.string.ovl_screenshotaccessibilityservice_61b041, "无障碍截屏失败（$errorCode）", errorCode)
                             }
                             resultDeferred.complete(OpResult(false, msg))
                         }
                     }
                 )
             }.onFailure { e ->
-                return OpResult(false, "无障碍截屏异常：${e.message?.take(80) ?: "未知错误"}")
+                return OpResult(false, AppStrings.get(R.string.ovl_screenshotaccessibilityservice_43f4b2, "无障碍截屏异常：${e.message?.take(80) ?: AppStrings.get(R.string.fallback_unknown_error, "未知错误")}", e.message?.take(80) ?: AppStrings.get(R.string.fallback_unknown_error, "未知错误")))
             }
 
             return withContext(Dispatchers.IO) {
                 withTimeoutOrNull(6000L) { resultDeferred.await() }
-                    ?: OpResult(false, "无障碍截屏超时，请重试")
+                    ?: OpResult(false, AppStrings.get(R.string.ovl_screenshotaccessibilityservice_767db8, "无障碍截屏超时，请重试"))
             }
         }
 
@@ -135,19 +137,19 @@ class FlowstrapScreenshotAccessibilityService : AccessibilityService() {
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                ?: return OpResult(false, "无法创建相册截图文件")
+                ?: return OpResult(false, AppStrings.get(R.string.ovl_screenshotaccessibilityservice_23195f, "无法创建相册截图文件"))
             return try {
                 val out = resolver.openOutputStream(uri)
-                    ?: error("无法写入相册截图文件")
+                    ?: error(AppStrings.get(R.string.ovl_screenshotaccessibilityservice_850abd, "无法写入相册截图文件"))
                 out.use { stream ->
-                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) { "PNG 编码失败" }
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) { AppStrings.get(R.string.ovl_screenshotaccessibilityservice_155ec4, "PNG 编码失败") }
                 }
                 val finish = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
                 resolver.update(uri, finish, null, null)
-                OpResult(true, "已保存至 Pictures/Flowstrap/$fileName（免 Root 无障碍）")
+                OpResult(true, AppStrings.get(R.string.ovl_screenshotaccessibilityservice_8a5922, "已保存至 Pictures/Flowstrap/$fileName（免 Root 无障碍）", fileName))
             } catch (e: Exception) {
                 runCatching { resolver.delete(uri, null, null) }
-                OpResult(false, "截图保存失败：${e.message?.take(80) ?: "未知错误"}")
+                OpResult(false, AppStrings.get(R.string.ovl_screenshotaccessibilityservice_d54e64, "截图保存失败：${e.message?.take(80) ?: AppStrings.get(R.string.fallback_unknown_error, "未知错误")}", e.message?.take(80) ?: AppStrings.get(R.string.fallback_unknown_error, "未知错误")))
             }
         }
     }

@@ -70,19 +70,22 @@ import com.flowstrap.mobile.overlay.FlowstrapHudDarkTheme
 import com.flowstrap.mobile.overlay.OverlayHudPill
 import com.flowstrap.mobile.overlay.currentClockLabel
 import kotlin.math.roundToInt
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 private data class GridAnchor(val label: String, val x: Int, val y: Int)
 
-private val OVERLAY_GRID_ANCHORS = listOf(
-    GridAnchor("左上", 0, 0),
-    GridAnchor("顶中", 50, 0),
-    GridAnchor("右上", 100, 0),
-    GridAnchor("左中", 0, 50),
-    GridAnchor("居中", 50, 50),
-    GridAnchor("右中", 100, 50),
-    GridAnchor("左下", 0, 100),
-    GridAnchor("底中", 50, 100),
-    GridAnchor("右下", 100, 100)
+private val OVERLAY_GRID_ANCHORS
+    get() = listOf(
+    GridAnchor(AppStrings.get(R.string.cmp_overlaysettings_734cc2, "左上"), 0, 0),
+    GridAnchor(AppStrings.get(R.string.cmp_overlaysettings_910b29, "顶中"), 50, 0),
+    GridAnchor(AppStrings.get(R.string.cmp_overlaysettings_34f14b, "右上"), 100, 0),
+    GridAnchor(AppStrings.get(R.string.cmp_overlaysettings_e5c7e0, "左中"), 0, 50),
+    GridAnchor(AppStrings.get(R.string.cmp_overlaysettings_500932, "居中"), 50, 50),
+    GridAnchor(AppStrings.get(R.string.cmp_overlaysettings_50827c, "右中"), 100, 50),
+    GridAnchor(AppStrings.get(R.string.cmp_overlaysettings_3f4046, "左下"), 0, 100),
+    GridAnchor(AppStrings.get(R.string.cmp_overlaysettings_015a02, "底中"), 50, 100),
+    GridAnchor(AppStrings.get(R.string.cmp_overlaysettings_a3b8fc, "右下"), 100, 100)
 )
 
 /**
@@ -142,7 +145,7 @@ fun OverlayQuickHomeCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "悬浮叠加层",
+                        text = AppStrings.get(R.string.cmp_overlaysettings_c52fd2, "悬浮叠加层"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -150,11 +153,11 @@ fun OverlayQuickHomeCard(
                     )
                     StatusPill(
                         text = when {
-                            runtime.running && runtime.touchLocked -> "已锁定"
-                            runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "待命"
-                            runtime.running -> "运行中"
-                            !runtime.hasPermission -> "需权限"
-                            else -> "已关闭"
+                            runtime.running && runtime.touchLocked -> AppStrings.get(R.string.ovl_hyperosisland_3cc7a5, "已锁定")
+                            runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> AppStrings.get(R.string.ovl_gameui_1a0db8, "待命")
+                            runtime.running -> AppStrings.get(R.string.ovl_quicktileservice_594249, "运行中")
+                            !runtime.hasPermission -> AppStrings.get(R.string.cmp_overlaysettings_f48fe0, "需权限")
+                            else -> AppStrings.get(R.string.ovl_android_f62876, "已关闭")
                         },
                         containerColor = if (runtime.running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
                         contentColor = if (runtime.running) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -162,10 +165,10 @@ fun OverlayQuickHomeCard(
                 }
                 Text(
                     text = when {
-                        runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "切入 Roblox 自动显示"
-                        runtime.running -> "轻触展开面板"
-                        !runtime.hasPermission -> "需悬浮窗权限"
-                        else -> "帧率与延迟悬浮窗"
+                        runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> AppStrings.get(R.string.cmp_overlaysettings_4f23a2, "切入 Roblox 自动显示")
+                        runtime.running -> AppStrings.get(R.string.ovl_hyperosisland_7a0101, "轻触展开面板")
+                        !runtime.hasPermission -> AppStrings.get(R.string.cmp_overlaysettings_402afe, "需悬浮窗权限")
+                        else -> AppStrings.get(R.string.cmp_overlaysettings_f76a63, "帧率与延迟悬浮窗")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -179,7 +182,7 @@ fun OverlayQuickHomeCard(
                     shape = RoundedCornerShape(16.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text("去授权")
+                    Text(AppStrings.get(R.string.cmp_overlaysettings_762ec4, "去授权"))
                 }
             } else {
                 Row(
@@ -192,7 +195,7 @@ fun OverlayQuickHomeCard(
                             shape = RoundedCornerShape(16.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text("解锁")
+                            Text(AppStrings.get(R.string.cmp_overlaysettings_eb7cf7, "解锁"))
                         }
                     }
                     Switch(
@@ -276,16 +279,16 @@ fun OverlaySettingsStudio(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "叠加层服务",
+                            text = AppStrings.get(R.string.cmp_overlaysettings_1ffe20, "叠加层服务"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         StatusPill(
                             text = when {
-                                runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "待命"
-                                runtime.running -> "运行中"
-                                runtime.hasPermission -> "已授权"
-                                else -> "未授权"
+                                runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> AppStrings.get(R.string.ovl_gameui_1a0db8, "待命")
+                                runtime.running -> AppStrings.get(R.string.ovl_quicktileservice_594249, "运行中")
+                                runtime.hasPermission -> AppStrings.get(R.string.cmp_overlaysettings_284cc0, "已授权")
+                                else -> AppStrings.get(R.string.cmp_overlaysettings_86bddc, "未授权")
                             },
                             containerColor = if (runtime.running) {
                                 MaterialTheme.colorScheme.primary
@@ -301,9 +304,9 @@ fun OverlaySettingsStudio(
                     }
                     Text(
                         text = if (runtime.hasPermission) {
-                            "进游戏自动显示"
+                            AppStrings.get(R.string.cmp_overlaysettings_8d2854, "进游戏自动显示")
                         } else {
-                            "需悬浮窗权限"
+                            AppStrings.get(R.string.cmp_overlaysettings_402afe, "需悬浮窗权限")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -316,7 +319,7 @@ fun OverlaySettingsStudio(
                         shape = RoundedCornerShape(18.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                     ) {
-                        Text("去授权")
+                        Text(AppStrings.get(R.string.cmp_overlaysettings_762ec4, "去授权"))
                     }
                 } else {
                     Switch(
@@ -355,7 +358,7 @@ fun OverlaySettingsStudio(
             // Display metrics chips
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "显示内容",
+                    text = AppStrings.get(R.string.cmp_overlaysettings_102d69, "显示内容"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -366,27 +369,27 @@ fun OverlaySettingsStudio(
                     FilterChip(
                         selected = config.showFps,
                         onClick = { onUpdateConfig { it.copy(showFps = !it.showFps) } },
-                        label = { Text("实时 FPS") }
+                        label = { Text(AppStrings.get(R.string.cmp_overlaysettings_9f85cf, "实时 FPS")) }
                     )
                     FilterChip(
                         selected = config.showPing,
                         onClick = { onUpdateConfig { it.copy(showPing = !it.showPing) } },
-                        label = { Text("延迟 Ping") }
+                        label = { Text(AppStrings.get(R.string.cmp_overlaysettings_7ff292, "延迟 Ping")) }
                     )
                     FilterChip(
                         selected = config.showBatteryTemp,
                         onClick = { onUpdateConfig { it.copy(showBatteryTemp = !it.showBatteryTemp) } },
-                        label = { Text("设备温度") }
+                        label = { Text(AppStrings.get(R.string.cmp_overlaysettings_e333fd, "设备温度")) }
                     )
                     FilterChip(
                         selected = config.showPlayTime,
                         onClick = { onUpdateConfig { it.copy(showPlayTime = !it.showPlayTime) } },
-                        label = { Text("游玩时长") }
+                        label = { Text(AppStrings.get(R.string.cmp_overlaysettings_363cee, "游玩时长")) }
                     )
                     FilterChip(
                         selected = config.showClock,
                         onClick = { onUpdateConfig { it.copy(showClock = !it.showClock) } },
-                        label = { Text("当前时钟") }
+                        label = { Text(AppStrings.get(R.string.cmp_overlaysettings_430766, "当前时钟")) }
                     )
                 }
             }
@@ -398,7 +401,7 @@ fun OverlaySettingsStudio(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "胶囊密度",
+                    text = AppStrings.get(R.string.cmp_overlaysettings_1ac5ac, "胶囊密度"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -407,13 +410,13 @@ fun OverlaySettingsStudio(
                         selected = !config.compact,
                         onClick = { onUpdateConfig { it.copy(compact = false) } },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        label = { Text("标准") }
+                        label = { Text(AppStrings.get(R.string.dom_models_8beedd, "标准")) }
                     )
                     SegmentedButton(
                         selected = config.compact,
                         onClick = { onUpdateConfig { it.copy(compact = true) } },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        label = { Text("紧凑") }
+                        label = { Text(AppStrings.get(R.string.ovl_gameui_c837ed, "紧凑")) }
                     )
                 }
             }
@@ -425,7 +428,7 @@ fun OverlaySettingsStudio(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "胶囊不透明度",
+                        text = AppStrings.get(R.string.cmp_overlaysettings_b7223e, "胶囊不透明度"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -451,7 +454,7 @@ fun OverlaySettingsStudio(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "位置",
+                        text = AppStrings.get(R.string.cmp_overlaysettings_88c344, "位置"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -515,19 +518,19 @@ fun OverlaySettingsStudio(
             // Behavior switches
             OverlaySwitchRow(
                 icon = Icons.Rounded.Visibility,
-                title = "仅在 Roblox 显示",
-                subtitle = "切出游戏隐藏",
+                title = AppStrings.get(R.string.cmp_overlaysettings_d58cf0, "仅在 Roblox 显示"),
+                subtitle = AppStrings.get(R.string.cmp_overlaysettings_865ec4, "切出游戏隐藏"),
                 checked = config.onlyShowInRoblox,
                 onCheckedChange = { checked -> onUpdateConfig { it.copy(onlyShowInRoblox = checked) } }
             )
 
             OverlaySwitchRow(
                 icon = Icons.Rounded.Speed,
-                title = "Roblox 自带性能统计",
+                title = AppStrings.get(R.string.cmp_overlaysettings_f8b4e4, "Roblox 自带性能统计"),
                 subtitle = if (canPatchAppData) {
-                    "显示游戏原生帧率，重启生效"
+                    AppStrings.get(R.string.cmp_overlaysettings_d3ccd0, "显示游戏原生帧率，重启生效")
                 } else {
-                    "需 Root 或重打包解锁"
+                    AppStrings.get(R.string.cmp_overlaysettings_c937e4, "需 Root 或重打包解锁")
                 },
                 checked = config.robloxBuiltInPerfStats,
                 onCheckedChange = onToggleRobloxPerfStats
@@ -535,16 +538,16 @@ fun OverlaySettingsStudio(
 
             OverlaySwitchRow(
                 icon = Icons.Rounded.PlayCircleOutline,
-                title = "随 Roblox 自动开启",
-                subtitle = "启动游戏时开启",
+                title = AppStrings.get(R.string.cmp_overlaysettings_744aee, "随 Roblox 自动开启"),
+                subtitle = AppStrings.get(R.string.cmp_overlaysettings_9fc7c3, "启动游戏时开启"),
                 checked = config.autoStartWithRoblox,
                 onCheckedChange = { checked -> onUpdateConfig { it.copy(autoStartWithRoblox = checked) } }
             )
 
             OverlaySwitchRow(
                 icon = Icons.Rounded.Lock,
-                title = "防误触锁定",
-                subtitle = "触摸穿透，通知栏或超级岛解锁",
+                title = AppStrings.get(R.string.ovl_gameservice_cb8b6b, "防误触锁定"),
+                subtitle = AppStrings.get(R.string.cmp_overlaysettings_f9d44b, "触摸穿透，通知栏或超级岛解锁"),
                 checked = config.touchThroughLocked,
                 onCheckedChange = { onToggleTouchLock() }
             )
@@ -562,12 +565,12 @@ fun OverlaySettingsStudio(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "灵动岛提示",
+                        text = AppStrings.get(R.string.cmp_overlaysettings_b77408, "灵动岛提示"),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "顶部弹出通知",
+                        text = AppStrings.get(R.string.cmp_overlaysettings_643331, "顶部弹出通知"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -577,7 +580,7 @@ fun OverlaySettingsStudio(
                         onClick = onPreviewNotice,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        Text("测试")
+                        Text(AppStrings.get(R.string.cmp_overlaysettings_0b5d7e, "测试"))
                     }
                 }
                 Switch(
@@ -589,10 +592,10 @@ fun OverlaySettingsStudio(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
 
             val screenshotBadge = when (privilegeMode) {
-                PrivilegeMode.ROOT -> "Root 已就绪"
-                PrivilegeMode.SHIZUKU -> "Shizuku 免 Root"
-                PrivilegeMode.ADB_HELPER -> "ADB 免 Root"
-                PrivilegeMode.NONE -> if (runtime.screenshotAccessibilityEnabled) "无障碍免 Root" else "待配置"
+                PrivilegeMode.ROOT -> AppStrings.get(R.string.cmp_overlaysettings_ee2199, "Root 已就绪")
+                PrivilegeMode.SHIZUKU -> AppStrings.get(R.string.cmp_overlaysettings_fc5f84, "Shizuku 免 Root")
+                PrivilegeMode.ADB_HELPER -> AppStrings.get(R.string.cmp_overlaysettings_6507e8, "ADB 免 Root")
+                PrivilegeMode.NONE -> if (runtime.screenshotAccessibilityEnabled) AppStrings.get(R.string.cmp_overlaysettings_36adbc, "无障碍免 Root") else AppStrings.get(R.string.cmp_overlaysettings_516527, "待配置")
             }
             val screenshotReady = privilegeMode != PrivilegeMode.NONE || runtime.screenshotAccessibilityEnabled
 
@@ -623,7 +626,7 @@ fun OverlaySettingsStudio(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "一键截图方式",
+                                text = AppStrings.get(R.string.cmp_overlaysettings_a3c6b6, "一键截图方式"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -643,9 +646,9 @@ fun OverlaySettingsStudio(
                         }
                         Text(
                             text = if (screenshotReady) {
-                                "已就绪"
+                                AppStrings.get(R.string.cmp_friendmonitor_f2afde, "已就绪")
                             } else {
-                                "Shizuku / ADB 或无障碍"
+                                AppStrings.get(R.string.cmp_overlaysettings_a4a531, "Shizuku / ADB 或无障碍")
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -656,7 +659,7 @@ fun OverlaySettingsStudio(
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text(if (screenshotReady) "配置引导" else "去配置")
+                        Text(if (screenshotReady) AppStrings.get(R.string.cmp_overlaysettings_89a37a, "配置引导") else AppStrings.get(R.string.cmp_overlaysettings_a44dfc, "去配置"))
                     }
                 }
             }
@@ -689,14 +692,14 @@ private fun ScreenshotGuideDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("免 Root 截图引导") },
+        title = { Text(AppStrings.get(R.string.cmp_overlaysettings_406f17, "免 Root 截图引导")) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "优先使用权限助手，其次无障碍截图。",
+                    text = AppStrings.get(R.string.cmp_overlaysettings_b2cffa, "优先使用权限助手，其次无障碍截图。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -716,13 +719,13 @@ private fun ScreenshotGuideDialog(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "方式一：Shizuku 或 ADB 助手",
+                                text = AppStrings.get(R.string.cmp_overlaysettings_3bc559, "方式一：Shizuku 或 ADB 助手"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f)
                             )
                             StatusPill(
-                                text = if (helperReady) privilegeMode.shortLabel else "推荐",
+                                text = if (helperReady) privilegeMode.shortLabel else AppStrings.get(R.string.cmp_overlaysettings_62b46f, "推荐"),
                                 containerColor = if (helperReady) {
                                     MaterialTheme.colorScheme.primaryContainer
                                 } else {
@@ -736,7 +739,7 @@ private fun ScreenshotGuideDialog(
                             )
                         }
                         Text(
-                            text = "无弹窗，保存到 Pictures/Flowstrap。",
+                            text = AppStrings.get(R.string.cmp_overlaysettings_d20746, "无弹窗，保存到 Pictures/Flowstrap。"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -745,7 +748,7 @@ private fun ScreenshotGuideDialog(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(if (helperReady) "查看权限助手" else "打开权限助手")
+                            Text(if (helperReady) AppStrings.get(R.string.cmp_overlaysettings_3cafad, "查看权限助手") else AppStrings.get(R.string.cmp_overlaysettings_8437c3, "打开权限助手"))
                         }
                     }
                 }
@@ -765,16 +768,16 @@ private fun ScreenshotGuideDialog(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "方式二：系统无障碍截图",
+                                text = AppStrings.get(R.string.cmp_overlaysettings_37ee2e, "方式二：系统无障碍截图"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f)
                             )
                             StatusPill(
                                 text = when {
-                                    !accessibilitySupported -> "需 Android 11+"
-                                    accessibilityEnabled -> "已开启"
-                                    else -> "免 Shizuku"
+                                    !accessibilitySupported -> AppStrings.get(R.string.cmp_overlaysettings_604cf0, "需 Android 11+")
+                                    accessibilityEnabled -> AppStrings.get(R.string.cmp_overlaysettings_d78cde, "已开启")
+                                    else -> AppStrings.get(R.string.cmp_overlaysettings_ce5edd, "免 Shizuku")
                                 },
                                 containerColor = if (accessibilityEnabled) {
                                     MaterialTheme.colorScheme.primaryContainer
@@ -789,12 +792,12 @@ private fun ScreenshotGuideDialog(
                             )
                         }
                         Text(
-                            text = "仅用于叠加层截屏，不读取文字或输入。",
+                            text = AppStrings.get(R.string.cmp_overlaysettings_ac3192, "仅用于叠加层截屏，不读取文字或输入。"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "受限时先在「应用信息」右上角允许受限设置。",
+                            text = AppStrings.get(R.string.cmp_overlaysettings_d5a91e, "受限时先在「应用信息」右上角允许受限设置。"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -816,7 +819,7 @@ private fun ScreenshotGuideDialog(
                                 modifier = Modifier.weight(1f),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                             ) {
-                                Text("打开无障碍设置", maxLines = 1)
+                                Text(AppStrings.get(R.string.cmp_overlaysettings_23b6f1, "打开无障碍设置"), maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -832,7 +835,7 @@ private fun ScreenshotGuideDialog(
                                 shape = RoundedCornerShape(14.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                             ) {
-                                Text("应用信息", maxLines = 1)
+                                Text(AppStrings.get(R.string.cmp_overlaysettings_affeb0, "应用信息"), maxLines = 1)
                             }
                         }
                     }
@@ -841,7 +844,7 @@ private fun ScreenshotGuideDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("关闭")
+                Text(AppStrings.get(R.string.dom_models_6c14bd, "关闭"))
             }
         }
     )

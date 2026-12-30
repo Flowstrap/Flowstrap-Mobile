@@ -10,6 +10,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal class AndroidFlags(
     context: Context, private val prefs: Preferences, private val helper: AndroidHelper, private val journal: LaunchJournal
@@ -25,16 +27,16 @@ internal class AndroidFlags(
         val result = operation {
             lock.withLock {
                 val target = prefs.current.target
-                val flags = profiles.singleOrNull { it.id == activeProfileId }?.flags ?: error("所选方案不存在")
+                val flags = profiles.singleOrNull { it.id == activeProfileId }?.flags ?: error(AppStrings.get(R.string.data_flags_b33b87, "所选方案不存在"))
                 val settings = ClientSettings.merge(engineConfig, flags)
                 val bytes = settings.toString().toByteArray()
                 val excluded = settings.keys.count { !ClientSettings.allowed(it) }
-                val hint = if (excluded > 0) "，$excluded 项未列入 Allowlist" else ""
+                val hint = if (excluded > 0) AppStrings.get(R.string.data_flags_6c10b7, "，$excluded 项未列入 Allowlist", excluded) else ""
                 prefs.update { it.copy(engine = engineConfig, profiles = profiles, activeProfileId = activeProfileId).validated() }
                 val stream = file.startWrite()
                 try { stream.write(bytes); file.finishWrite(stream) }
                 catch (e: Exception) { file.failWrite(stream); throw e }
-                if (!helper.status.value.mode.canSyncFlags) return@withLock "已保存到本机，连接助手后可同步$hint"
+                if (!helper.status.value.mode.canSyncFlags) return@withLock AppStrings.get(R.string.data_flags_e538dd, "已保存到本机，连接助手后可同步$hint", hint)
                 val unlock = engineConfig.unlockAndroid60HzCap || engineConfig.fpsCap > 60
                 val cap = when {
                     unlock -> 1
@@ -46,26 +48,26 @@ internal class AndroidFlags(
                     helper.sync(target, bytes, cap, fpsCap = engineConfig.fpsCap, perfStats = perfStatsFlag).also {
                         syncPrefs.edit().putBoolean("unlocked", unlock).apply()
                     }
-                } catch (e: Exception) { error("已保存到本机，同步失败：${e.message ?: target.displayName}") }
+                } catch (e: Exception) { error(AppStrings.get(R.string.data_flags_af5f14, "已保存到本机，同步失败：${e.message ?: target.displayName}", e.message ?: target.displayName)) }
                 val fpsStatus = syncResult.substringBefore('|')
                 val oemHint = syncResult.substringAfter('|', "")
                 val repackFpsOn = prefs.current.experimentalRepackFpsUnlock
                 val fpsHint = when {
-                    fpsStatus == "unreadable" -> "，临时配置不可读，请检查权限"
+                    fpsStatus == "unreadable" -> AppStrings.get(R.string.data_flags_57077d, "，临时配置不可读，请检查权限")
                     fpsStatus.startsWith("xml:") && fpsStatus != "xml:missing" && fpsStatus != "xml:failed" ->
                         "，FramerateCap=${fpsStatus.removePrefix("xml:")}"
-                    fpsStatus == "xml:failed" -> "，FramerateCap 写入失败"
-                    fpsStatus == "xml:missing" && engineConfig.fpsCap > 0 -> "，先开一次游戏再同步帧率"
+                    fpsStatus == "xml:failed" -> AppStrings.get(R.string.data_flags_a21ad2, "，FramerateCap 写入失败")
+                    fpsStatus == "xml:missing" && engineConfig.fpsCap > 0 -> AppStrings.get(R.string.data_flags_bb8c9f, "，先开一次游戏再同步帧率")
                     fpsStatus.startsWith("shell:fps:") || fpsStatus == "shell:unlock" || (fpsStatus == "shell:limited" || fpsStatus == "shell") && engineConfig.fpsCap > 0 ->
-                        if (repackFpsOn) "，重新打包后生效" else "，改 FPS 需 Root 或重打包"
+                        if (repackFpsOn) AppStrings.get(R.string.data_flags_50b8cb, "，重新打包后生效") else AppStrings.get(R.string.data_flags_e9db61, "，改 FPS 需 Root 或重打包")
                     else -> ""
                 }
                 val oemMsg = when {
-                    oemHint == "miui60" && engineConfig.fpsCap > 60 -> "，请在系统高刷新率设置里开启 Roblox 高刷"
-                    oemHint == "vivo_origin" && engineConfig.fpsCap > 60 -> "，请在 OriginOS 高刷列表与 Monster 模式中放行 Roblox"
+                    oemHint == "miui60" && engineConfig.fpsCap > 60 -> AppStrings.get(R.string.data_flags_0ea850, "，请在系统高刷新率设置里开启 Roblox 高刷")
+                    oemHint == "vivo_origin" && engineConfig.fpsCap > 60 -> AppStrings.get(R.string.data_flags_07d80a, "，请在 OriginOS 高刷列表与 Monster 模式中放行 Roblox")
                     else -> ""
                 }
-                "已同步至${target.shortName}$fpsHint$oemMsg$hint"
+                AppStrings.get(R.string.data_flags_0d2b80, "已同步至${target.shortName}$fpsHint$oemMsg$hint", target.shortName, fpsHint, oemMsg, hint)
             }
         }
         journal.log(result.message, if (result.success) "INFO" else "ERROR")
@@ -79,9 +81,9 @@ internal class AndroidFlags(
     override suspend fun importProfileJson(profileId: String, rawJson: String) = operation {
         val flags = ClientSettings.parse(rawJson)
         prefs.update { s ->
-            require(s.profiles.any { it.id == profileId }) { "方案不存在" }
+            require(s.profiles.any { it.id == profileId }) { AppStrings.get(R.string.data_flags_0d02cd, "方案不存在") }
             s.copy(profiles = s.profiles.map { if (it.id == profileId) it.copy(flags = flags) else it }).validated()
         }
-        "已导入 ${flags.size} 条，${flags.count { !it.allowlisted }} 条未列入 Allowlist"
+        AppStrings.get(R.string.data_flags_5d7cd5, "已导入 ${flags.size} 条，${flags.count { !it.allowlisted }} 条未列入 Allowlist", flags.size, flags.count { !it.allowlisted })
     }
 }

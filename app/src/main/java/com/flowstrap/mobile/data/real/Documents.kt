@@ -10,11 +10,13 @@ import java.io.File
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal class Documents(private val context: Context) : DocumentBridge {
     private val resolver = context.contentResolver
-    private fun uri(value: String) = Uri.parse(value).also { require(it.scheme == "content") { "请选择系统文件提供方中的文件" } }
-    private fun open(value: String) = requireNotNull(resolver.openInputStream(uri(value))) { "无法打开所选文件" }
+    private fun uri(value: String) = Uri.parse(value).also { require(it.scheme == "content") { AppStrings.get(R.string.data_documents_237273, "请选择系统文件提供方中的文件") } }
+    private fun open(value: String) = requireNotNull(resolver.openInputStream(uri(value))) { AppStrings.get(R.string.data_documents_63bda3, "无法打开所选文件") }
 
     override suspend fun readJson(document: String) = withContext(Dispatchers.IO) {
         val bytes = ByteArrayOutputStream()
@@ -32,7 +34,7 @@ internal class Documents(private val context: Context) : DocumentBridge {
         for (mode in listOf("w", "wt")) {
             try {
                 val descriptor = resolver.openFileDescriptor(target, mode)
-                requireNotNull(descriptor) { "无法写入目标文件" }
+                requireNotNull(descriptor) { AppStrings.get(R.string.data_documents_486fd8, "无法写入目标文件") }
                 ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output ->
                     output.write(bytes)
                     output.flush()
@@ -46,16 +48,16 @@ internal class Documents(private val context: Context) : DocumentBridge {
         lastError?.let { throw it }
         val readBack = resolver.openInputStream(target)?.use { input ->
             ByteArrayOutputStream().also { input.copyLimited(it, BACKUP_LIMIT.toLong()) }.toByteArray()
-        } ?: error("无法验证导出的文件")
-        check(readBack.contentEquals(bytes)) { "文件提供方未完整保存导出内容" }
+        } ?: error(AppStrings.get(R.string.data_documents_1305f0, "无法验证导出的文件"))
+        check(readBack.contentEquals(bytes)) { AppStrings.get(R.string.data_documents_5757d6, "文件提供方未完整保存导出内容") }
         successMessage
     }
 
     override suspend fun writeJson(document: String, json: String) =
-        writeUtf8Verified(document, json, "JSON 已导出到所选位置")
+        writeUtf8Verified(document, json, AppStrings.get(R.string.data_documents_1a1eee, "JSON 已导出到所选位置"))
 
     override suspend fun writeText(document: String, text: String) =
-        writeUtf8Verified(document, text, "诊断报告已导出到所选位置")
+        writeUtf8Verified(document, text, AppStrings.get(R.string.data_documents_43eb17, "诊断报告已导出到所选位置"))
 
     fun writeStream(document: String, writer: (OutputStream) -> Unit) {
         val target = uri(document)
@@ -63,7 +65,7 @@ internal class Documents(private val context: Context) : DocumentBridge {
         for (mode in listOf("w", "wt")) {
             try {
                 val descriptor = resolver.openFileDescriptor(target, mode)
-                requireNotNull(descriptor) { "无法写入目标文件" }
+                requireNotNull(descriptor) { AppStrings.get(R.string.data_documents_486fd8, "无法写入目标文件") }
                 ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output ->
                     writer(output)
                     output.flush()
@@ -80,7 +82,7 @@ internal class Documents(private val context: Context) : DocumentBridge {
     fun <T> withFile(value: String, limit: Long, action: (String, File) -> T): T {
         val name = resolver.query(uri(value), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
-        }?.substringAfterLast('/')?.takeLast(150) ?: error("无法读取文件名")
+        }?.substringAfterLast('/')?.takeLast(150) ?: error(AppStrings.get(R.string.data_documents_1eda91, "无法读取文件名"))
         val file = File.createTempFile("import", ".part", context.cacheDir)
         return try {
             open(value).use { input -> file.outputStream().use { input.copyLimited(it, limit) } }

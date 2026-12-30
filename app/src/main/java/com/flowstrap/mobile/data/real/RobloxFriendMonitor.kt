@@ -51,6 +51,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal data class RobloxAuthenticatedUser(
     val id: Long,
@@ -58,8 +59,8 @@ internal data class RobloxAuthenticatedUser(
     val displayName: String
 )
 
-internal class SessionExpiredException(message: String = "Roblox 登录会话已过期") : IllegalStateException(message)
-internal class RateLimitException(message: String = "请求过于频繁，稍后自动重试") : IllegalStateException(message)
+internal class SessionExpiredException(message: String = AppStrings.get(R.string.data_robloxfriendmonitor_72c95e, "Roblox 登录会话已过期")) : IllegalStateException(message)
+internal class RateLimitException(message: String = AppStrings.get(R.string.data_robloxfriendmonitor_80dbb8, "请求过于频繁，稍后自动重试")) : IllegalStateException(message)
 internal class RobloxApiException(val code: Int, message: String) : IllegalStateException(message)
 
 /**
@@ -80,17 +81,17 @@ internal object RobloxFriendsApi {
 
     internal fun validateUrl(rawUrl: String): URL {
         val url = URL(rawUrl)
-        require(url.protocol.equals("https", ignoreCase = true)) { "仅允许 HTTPS 访问 Roblox 官方接口" }
-        require(url.host.lowercase(Locale.ROOT) in ALLOWED_HOSTS) { "拒绝访问非 Roblox 官方域名：${url.host}" }
+        require(url.protocol.equals("https", ignoreCase = true)) { AppStrings.get(R.string.data_robloxfriendmonitor_802dc6, "仅允许 HTTPS 访问 Roblox 官方接口") }
+        require(url.host.lowercase(Locale.ROOT) in ALLOWED_HOSTS) { AppStrings.get(R.string.data_robloxfriendmonitor_6fce62, "拒绝访问非 Roblox 官方域名：${url.host}", url.host) }
         return url
     }
 
     internal fun parseAuthenticatedUser(rawJson: String): RobloxAuthenticatedUser {
         val obj = parser.parseToJsonElement(rawJson).jsonObject
         val id = obj["id"]?.jsonPrimitive?.longOrNull
-            ?: throw IllegalArgumentException("无法解析 Roblox 账号 ID")
+            ?: throw IllegalArgumentException(AppStrings.get(R.string.data_robloxfriendmonitor_378051, "无法解析 Roblox 账号 ID"))
         val name = obj["name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
-            ?: throw IllegalArgumentException("无法解析 Roblox 用户名")
+            ?: throw IllegalArgumentException(AppStrings.get(R.string.data_robloxfriendmonitor_14a3ae, "无法解析 Roblox 用户名"))
         val displayName = obj["displayName"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: name
         return RobloxAuthenticatedUser(id = id, name = name, displayName = displayName)
     }
@@ -201,9 +202,9 @@ internal object RobloxFriendsApi {
         return when (res.code) {
             200 -> parseAuthenticatedUser(res.body)
             401 -> throw SessionExpiredException()
-            403 -> throw RobloxApiException(403, "请求被拒绝 (403)，请检查网络或代理")
+            403 -> throw RobloxApiException(403, AppStrings.get(R.string.data_robloxfriendmonitor_17210f, "请求被拒绝 (403)，请检查网络或代理"))
             429 -> throw RateLimitException()
-            else -> throw RobloxApiException(res.code, "获取账号失败 (HTTP ${res.code})")
+            else -> throw RobloxApiException(res.code, AppStrings.get(R.string.data_robloxfriendmonitor_b4fc17, "获取账号失败 (HTTP ${res.code})", res.code))
         }
     }
 
@@ -217,14 +218,14 @@ internal object RobloxFriendsApi {
         return when (res.code) {
             200 -> parseFriendRequests(res.body)
             401 -> throw SessionExpiredException()
-            403 -> throw RobloxApiException(403, "请求被拒绝 (403)，请检查网络或代理")
+            403 -> throw RobloxApiException(403, AppStrings.get(R.string.data_robloxfriendmonitor_17210f, "请求被拒绝 (403)，请检查网络或代理"))
             429 -> throw RateLimitException()
-            else -> throw RobloxApiException(res.code, "获取好友请求失败 (HTTP ${res.code})")
+            else -> throw RobloxApiException(res.code, AppStrings.get(R.string.data_robloxfriendmonitor_c7c4cb, "获取好友请求失败 (HTTP ${res.code})", res.code))
         }
     }
 
     internal fun respondFriendRequest(cookie: String, userId: Long, accept: Boolean) {
-        require(userId > 0L) { "无效的 Roblox 用户 ID" }
+        require(userId > 0L) { AppStrings.get(R.string.data_robloxfriendmonitor_8cace1, "无效的 Roblox 用户 ID") }
         val action = if (accept) "accept-friend-request" else "decline-friend-request"
         val endpoint = "https://friends.roblox.com/v1/users/$userId/$action"
         val res = executeWithCsrfRetry(
@@ -243,10 +244,10 @@ internal object RobloxFriendsApi {
             in 200..299 -> Unit
             401 -> throw SessionExpiredException()
             429 -> throw RateLimitException()
-            400 -> throw RobloxApiException(400, "该好友请求已失效或已被处理")
+            400 -> throw RobloxApiException(400, AppStrings.get(R.string.data_robloxfriendmonitor_fe4605, "该好友请求已失效或已被处理"))
             else -> throw RobloxApiException(
                 res.code,
-                if (accept) "同意好友请求失败 (HTTP ${res.code})" else "拒绝好友请求失败 (HTTP ${res.code})"
+                if (accept) AppStrings.get(R.string.data_robloxfriendmonitor_0402e2, "同意好友请求失败 (HTTP ${res.code})", res.code) else AppStrings.get(R.string.data_robloxfriendmonitor_558d32, "拒绝好友请求失败 (HTTP ${res.code})", res.code)
             )
         }
     }
@@ -264,15 +265,15 @@ internal object RootRobloxSessionExtractor {
         tempDirPath: String,
         appUid: Int
     ): String {
-        require(RobloxTarget.entries.any { it.packageName == pkg }) { "不支持的目标包名" }
-        require(userId in 0..999) { "无效的 Android 用户 ID" }
-        require(appUid > 10_000) { "无效的应用 UID" }
+        require(RobloxTarget.entries.any { it.packageName == pkg }) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
+        require(userId in 0..999) { AppStrings.get(R.string.data_robloxfriendmonitor_cec44d, "无效的 Android 用户 ID") }
+        require(appUid > 10_000) { AppStrings.get(R.string.data_robloxfriendmonitor_a7d81a, "无效的应用 UID") }
         require(
             tempDirPath.startsWith("/data/") &&
                 !tempDirPath.contains("'") &&
                 !tempDirPath.contains("..") &&
                 !tempDirPath.contains('\n')
-        ) { "临时路径不安全" }
+        ) { AppStrings.get(R.string.data_robloxfriendmonitor_2ffe92, "临时路径不安全") }
 
         val primary = "/data/user/$userId/$pkg/app_webview/Default"
         val fallback = if (userId == 0) "/data/data/$pkg/app_webview/Default" else ""
@@ -359,10 +360,10 @@ internal object FriendRequestNotifier {
             if (existing == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
-                    "Roblox 好友请求通知",
+                    AppStrings.get(R.string.data_robloxfriendmonitor_40af82, "Roblox 好友请求通知"),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "实时提醒游戏账号收到的新好友请求，支持快捷同意或拒绝"
+                    description = AppStrings.get(R.string.data_robloxfriendmonitor_03cde3, "实时提醒游戏账号收到的新好友请求，支持快捷同意或拒绝")
                     enableVibration(true)
                     setShowBadge(true)
                 }
@@ -411,8 +412,8 @@ internal object FriendRequestNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = "新的好友请求"
-        val body = "${request.displayName} (@${request.username}) 请求添加你为好友"
+        val title = AppStrings.get(R.string.data_robloxfriendmonitor_fc0d32, "新的好友请求")
+        val body = AppStrings.get(R.string.data_robloxfriendmonitor_3c6b13, "${request.displayName} (@${request.username}) 请求添加你为好友", request.displayName, request.username)
 
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val builder = Notification.Builder(context, CHANNEL_ID)
@@ -422,8 +423,8 @@ internal object FriendRequestNotifier {
                 .setAutoCancel(true)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setContentIntent(openPending)
-                .addAction(Notification.Action.Builder(null, "同意", acceptPending).build())
-                .addAction(Notification.Action.Builder(null, "拒绝", declinePending).build())
+                .addAction(Notification.Action.Builder(null, AppStrings.get(R.string.data_robloxfriendmonitor_d5f084, "同意"), acceptPending).build())
+                .addAction(Notification.Action.Builder(null, AppStrings.get(R.string.data_robloxfriendmonitor_03e210, "拒绝"), declinePending).build())
             HyperOsIsland.applyFriendRequestToNotification(
                 context = context,
                 builder = builder,
@@ -443,8 +444,8 @@ internal object FriendRequestNotifier {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(openPending)
-                .addAction(0, "同意", acceptPending)
-                .addAction(0, "拒绝", declinePending)
+                .addAction(0, AppStrings.get(R.string.data_robloxfriendmonitor_d5f084, "同意"), acceptPending)
+                .addAction(0, AppStrings.get(R.string.data_robloxfriendmonitor_03e210, "拒绝"), declinePending)
                 .build()
         }
         runCatching { nm.notify(notifId, notification) }
@@ -465,8 +466,8 @@ internal object FriendRequestNotifier {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val title = "已自动同意好友请求"
-        val body = "${request.displayName} (@${request.username}) 已加入你的好友列表"
+        val title = AppStrings.get(R.string.data_robloxfriendmonitor_d24c75, "已自动同意好友请求")
+        val body = AppStrings.get(R.string.data_robloxfriendmonitor_9ff134, "${request.displayName} (@${request.username}) 已加入你的好友列表", request.displayName, request.username)
 
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val builder = Notification.Builder(context, CHANNEL_ID)
@@ -568,7 +569,7 @@ internal class AndroidFriendMonitor(
             return
         }
         _state.update { it.copy(active = true, lastError = null) }
-        journal.log("已启动 Roblox 好友通知实时监测（${config.value.mode.label}）")
+        journal.log(AppStrings.get(R.string.data_robloxfriendmonitor_5e00cd, "已启动 Roblox 好友通知实时监测（${config.value.mode.label}）", config.value.mode.label))
         pollingJob = scope.launch {
             var backoffMultiplier = 1
             while (isActive && config.value.enabled && isRootReady()) {
@@ -605,33 +606,33 @@ internal class AndroidFriendMonitor(
             )
         }
         if (wasRunning) {
-            journal.log("已停止 Roblox 好友通知监测")
+            journal.log(AppStrings.get(R.string.data_robloxfriendmonitor_9c4f65, "已停止 Roblox 好友通知监测"))
         }
     }
 
     override suspend fun updateConfig(config: FriendMonitorConfig): OpResult {
         val clamped = config.copy(pollIntervalSeconds = config.pollIntervalSeconds.coerceIn(5, 120))
         if (clamped.enabled && !isRootReady()) {
-            return OpResult(false, "好友监测仅支持 Root 模式")
+            return OpResult(false, AppStrings.get(R.string.data_robloxfriendmonitor_1412d3, "好友监测仅支持 Root 模式"))
         }
         prefs.update { it.copy(friendMonitor = clamped) }
         return OpResult(
             true,
-            if (clamped.enabled) "已开启好友监测（${clamped.mode.label}）" else "已关闭好友监测"
+            if (clamped.enabled) AppStrings.get(R.string.data_robloxfriendmonitor_4d7a6f, "已开启好友监测（${clamped.mode.label}）", clamped.mode.label) else AppStrings.get(R.string.data_robloxfriendmonitor_fbf353, "已关闭好友监测")
         )
     }
 
     override suspend fun refreshNow(): OpResult {
         if (!isRootReady()) {
-            return OpResult(false, "需要 Root 权限")
+            return OpResult(false, AppStrings.get(R.string.data_robloxfriendmonitor_c769ba, "需要 Root 权限"))
         }
         val outcome = runSinglePoll(forceRefreshCookie = true)
         return if (outcome.success) {
             val count = _state.value.pendingRequests.size
-            val acct = _state.value.accountName?.let { "@$it" } ?: "当前账号"
-            OpResult(true, "$acct 有 $count 条待处理请求")
+            val acct = _state.value.accountName?.let { "@$it" } ?: AppStrings.get(R.string.data_robloxfriendmonitor_922c94, "当前账号")
+            OpResult(true, AppStrings.get(R.string.data_robloxfriendmonitor_d67ef3, "$acct 有 $count 条待处理请求", acct, count))
         } else {
-            OpResult(false, outcome.errorMessage ?: "检查失败")
+            OpResult(false, outcome.errorMessage ?: AppStrings.get(R.string.data_robloxfriendmonitor_9fe494, "检查失败"))
         }
     }
 
@@ -641,11 +642,11 @@ internal class AndroidFriendMonitor(
 
     private suspend fun handleRequestAction(userId: Long, accept: Boolean): OpResult = withContext(Dispatchers.IO) {
         if (!isRootReady()) {
-            return@withContext OpResult(false, "处理好友请求需要 Root 权限")
+            return@withContext OpResult(false, AppStrings.get(R.string.data_robloxfriendmonitor_66245a, "处理好友请求需要 Root 权限"))
         }
         pollMutex.withLock {
             val targetReq = _state.value.pendingRequests.firstOrNull { it.userId == userId }
-            val label = targetReq?.let { "${it.displayName} (@${it.username})" } ?: "用户 #$userId"
+            val label = targetReq?.let { "${it.displayName} (@${it.username})" } ?: AppStrings.get(R.string.data_friendrequestactionreceiver_92b6d3, "用户 #$userId", userId)
             try {
                 executeWithValidCookie { cookie ->
                     RobloxFriendsApi.respondFriendRequest(cookie, userId, accept)
@@ -657,13 +658,13 @@ internal class AndroidFriendMonitor(
                         lastError = null
                     )
                 }
-                val msg = if (accept) "已同意 $label 的好友请求" else "已拒绝 $label 的好友请求"
+                val msg = if (accept) AppStrings.get(R.string.data_robloxfriendmonitor_1c1d03, "已同意 $label 的好友请求", label) else AppStrings.get(R.string.data_robloxfriendmonitor_bf831c, "已拒绝 $label 的好友请求", label)
                 journal.log(msg)
                 OpResult(true, msg)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val msg = e.message?.take(160) ?: if (accept) "同意好友请求失败" else "拒绝好友请求失败"
+                val msg = e.message?.take(160) ?: if (accept) AppStrings.get(R.string.data_robloxfriendmonitor_8c30de, "同意好友请求失败") else AppStrings.get(R.string.data_robloxfriendmonitor_2f4d29, "拒绝好友请求失败")
                 _state.update { it.copy(lastError = msg) }
                 OpResult(false, msg)
             }
@@ -679,7 +680,7 @@ internal class AndroidFriendMonitor(
     private suspend fun <T> executeWithValidCookie(block: (String) -> T): T {
         val target = prefs.current.target
         var cookie = cachedCookie ?: RootRobloxSessionExtractor.extractSecurityCookie(context, target)
-            ?: throw IllegalStateException("未检测到登录会话，请先打开 Roblox 登录")
+            ?: throw IllegalStateException(AppStrings.get(R.string.data_robloxfriendmonitor_ca2c67, "未检测到登录会话，请先打开 Roblox 登录"))
         cachedCookie = cookie
         return try {
             block(cookie)
@@ -687,7 +688,7 @@ internal class AndroidFriendMonitor(
             cachedCookie = null
             RobloxFriendsApi.clearCsrfToken()
             cookie = RootRobloxSessionExtractor.extractSecurityCookie(context, target)
-                ?: throw SessionExpiredException("登录会话已过期，请重新打开 Roblox")
+                ?: throw SessionExpiredException(AppStrings.get(R.string.data_robloxfriendmonitor_4e314c, "登录会话已过期，请重新打开 Roblox"))
             cachedCookie = cookie
             block(cookie)
         }
@@ -696,7 +697,7 @@ internal class AndroidFriendMonitor(
     private suspend fun runSinglePoll(forceRefreshCookie: Boolean): PollOutcome = withContext(Dispatchers.IO) {
         pollMutex.withLock {
             if (!isRootReady()) {
-                return@withLock PollOutcome(false, errorMessage = "Root 权限未就绪")
+                return@withLock PollOutcome(false, errorMessage = AppStrings.get(R.string.data_robloxfriendmonitor_bf030d, "Root 权限未就绪"))
             }
             _state.update { it.copy(checking = true) }
             try {
@@ -714,7 +715,7 @@ internal class AndroidFriendMonitor(
                     initializedAccountId = user.id
                     knownRequestIds.clear()
                     requests.forEach { knownRequestIds.add(it.userId) }
-                    journal.log("好友监测已关联账号：${user.displayName} (@${user.name})，当前待处理 ${requests.size} 条")
+                    journal.log(AppStrings.get(R.string.data_robloxfriendmonitor_4f6e51, "好友监测已关联账号：${user.displayName} (@${user.name})，当前待处理 ${requests.size} 条", user.displayName, user.name, requests.size))
                     _state.update {
                         it.copy(
                             active = config.value.enabled && isRootReady(),
@@ -747,13 +748,13 @@ internal class AndroidFriendMonitor(
                         if (accepted) {
                             newlyAutoAccepted++
                             remaining.removeAll { it.userId == req.userId }
-                            journal.log("已自动同意好友请求：${req.displayName} (@${req.username})")
+                            journal.log(AppStrings.get(R.string.data_robloxfriendmonitor_e727d1, "已自动同意好友请求：${req.displayName} (@${req.username})", req.displayName, req.username))
                             FriendRequestNotifier.postAutoAccepted(context, req, highlight)
                             if (cfg.notifyInOverlay && overlay.runtimeState.value.running) {
                                 overlay.postNotice(
-                                    title = "已自动同意好友",
+                                    title = AppStrings.get(R.string.data_robloxfriendmonitor_25441c, "已自动同意好友"),
                                     subtitle = "${req.displayName} (@${req.username})",
-                                    badge = "已同意"
+                                    badge = AppStrings.get(R.string.data_friendrequestactionreceiver_fc55f8, "已同意")
                                 )
                             }
                             continue
@@ -761,13 +762,13 @@ internal class AndroidFriendMonitor(
                     }
 
                     // Manual mode (or fallback when auto-accept failed)
-                    journal.log("收到好友请求：${req.displayName} (@${req.username})")
+                    journal.log(AppStrings.get(R.string.data_robloxfriendmonitor_d2464f, "收到好友请求：${req.displayName} (@${req.username})", req.displayName, req.username))
                     FriendRequestNotifier.postManualRequest(context, req, highlight)
                     if (cfg.notifyInOverlay && overlay.runtimeState.value.running) {
                         overlay.postNotice(
-                            title = "新的好友请求",
+                            title = AppStrings.get(R.string.data_robloxfriendmonitor_fc0d32, "新的好友请求"),
                             subtitle = "${req.displayName} (@${req.username})",
-                            badge = "待处理"
+                            badge = AppStrings.get(R.string.data_robloxfriendmonitor_59a9eb, "待处理")
                         )
                     }
                 }
@@ -793,11 +794,11 @@ internal class AndroidFriendMonitor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RateLimitException) {
-                val msg = e.message ?: "请求过于频繁，稍后重试"
+                val msg = e.message ?: AppStrings.get(R.string.data_robloxfriendmonitor_477019, "请求过于频繁，稍后重试")
                 _state.update { it.copy(checking = false, lastError = msg) }
                 PollOutcome(false, rateLimited = true, errorMessage = msg)
             } catch (e: Exception) {
-                val msg = e.message?.take(160) ?: "监测好友请求失败"
+                val msg = e.message?.take(160) ?: AppStrings.get(R.string.data_robloxfriendmonitor_6aa3b4, "监测好友请求失败")
                 _state.update { it.copy(checking = false, lastError = msg) }
                 PollOutcome(false, errorMessage = msg)
             }

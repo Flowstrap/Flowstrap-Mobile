@@ -4,6 +4,8 @@ import com.flowstrap.mobile.domain.model.CatalogMod
 import kotlinx.serialization.json.*
 import java.io.File
 import java.security.MessageDigest
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal data class CommunityPack(val item: CatalogMod, val url: String, val blob: String, val length: Long)
 
@@ -43,15 +45,15 @@ internal object Marketplace {
             val blob = file.string("sha")
             val size = file.string("size").toLongOrNull() ?: return@mapNotNull null
             if (size !in 1..ModArchive.MAX_INPUT || !sha.matches(blob)) return@mapNotNull null
-            val item = CatalogMod(id, mod.string("name").take(100), mod.string("author").take(80).ifBlank { "社区" },
-                blob.take(8), if ("sound" in id) "音效" else "视觉", "Kliko's Marketplace", size / 1048576.0, "—", mod.string("description").take(360))
+            val item = CatalogMod(id, mod.string("name").take(100), mod.string("author").take(80).ifBlank { AppStrings.get(R.string.data_marketplace_367c1e, "社区") },
+                blob.take(8), if ("sound" in id) AppStrings.get(R.string.data_marketplace_505e64, "音效") else AppStrings.get(R.string.data_marketplace_6e81cc, "视觉"), "Kliko's Marketplace", size / 1048576.0, "—", mod.string("description").take(360))
             CommunityPack(item, "$RAW/$revision/$path", blob, size)
-        }.distinctBy { it.item.id }.take(250).also { require(it.isNotEmpty()) { "社区清单中没有兼容资源" } }
+        }.distinctBy { it.item.id }.take(250).also { require(it.isNotEmpty()) { AppStrings.get(R.string.data_marketplace_186268, "社区清单中没有兼容资源") } }
     }
 
     // Compare the downloaded object to the Git tree of the same pinned revision (not a moving branch URL).
     fun verifyBlob(file: File, expected: String, length: Long) {
-        require(file.length() == length) { "社区文件长度不符" }
+        require(file.length() == length) { AppStrings.get(R.string.data_marketplace_2e30d1, "社区文件长度不符") }
         val digest = MessageDigest.getInstance("SHA-1")
         digest.update("blob $length\u0000".toByteArray())
         file.inputStream().use { input ->
@@ -62,6 +64,6 @@ internal object Marketplace {
                 digest.update(buffer, 0, n)
             }
         }
-        check(digest.digest().hex() == expected) { "Git 对象校验失败" }
+        check(digest.digest().hex() == expected) { AppStrings.get(R.string.data_marketplace_2dd11d, "Git 对象校验失败") }
     }
 }

@@ -59,6 +59,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 enum class ActiveSheet {
     NONE,
@@ -138,14 +140,15 @@ class FlowstrapViewModel(
 ) : ViewModel() {
 
     companion object {
-        val quickFlagPresets: List<QuickFlagPreset> = listOf(
-            QuickFlagPreset("FFlagDebugGraphicsPreferVulkan", "优先 Vulkan", "true", FlagCategory.RENDER),
-            QuickFlagPreset("FIntDebugForceMSAASamples", "关闭抗锯齿", "1", FlagCategory.RENDER),
-            QuickFlagPreset("FIntFRMMinGrassDistance", "简化草地", "0", FlagCategory.RENDER),
-            QuickFlagPreset("FFlagDebugSkyGray", "纯净灰天", "true", FlagCategory.RENDER),
-            QuickFlagPreset("DFFlagTextureQualityOverrideEnabled", "启用纹理覆盖", "true", FlagCategory.RENDER),
-            QuickFlagPreset("DFFlagDebugPauseVoxelizer", "禁用体素阴影", "true", FlagCategory.RENDER),
-            QuickFlagPreset("FFlagDebugGraphicsPreferOpenGL", "优先 OpenGL", "true", FlagCategory.RENDER)
+        val quickFlagPresets: List<QuickFlagPreset>
+            get() = listOf(
+            QuickFlagPreset("FFlagDebugGraphicsPreferVulkan", AppStrings.get(R.string.ui_viewmodel_642a20, "优先 Vulkan"), "true", FlagCategory.RENDER),
+            QuickFlagPreset("FIntDebugForceMSAASamples", AppStrings.get(R.string.ui_viewmodel_b183d4, "关闭抗锯齿"), "1", FlagCategory.RENDER),
+            QuickFlagPreset("FIntFRMMinGrassDistance", AppStrings.get(R.string.ui_viewmodel_49be75, "简化草地"), "0", FlagCategory.RENDER),
+            QuickFlagPreset("FFlagDebugSkyGray", AppStrings.get(R.string.ui_viewmodel_e5e4e0, "纯净灰天"), "true", FlagCategory.RENDER),
+            QuickFlagPreset("DFFlagTextureQualityOverrideEnabled", AppStrings.get(R.string.ui_viewmodel_683e9c, "启用纹理覆盖"), "true", FlagCategory.RENDER),
+            QuickFlagPreset("DFFlagDebugPauseVoxelizer", AppStrings.get(R.string.ui_viewmodel_fc794d, "禁用体素阴影"), "true", FlagCategory.RENDER),
+            QuickFlagPreset("FFlagDebugGraphicsPreferOpenGL", AppStrings.get(R.string.ui_viewmodel_30aaa7, "优先 OpenGL"), "true", FlagCategory.RENDER)
         )
     }
 
@@ -340,7 +343,7 @@ class FlowstrapViewModel(
         viewModelScope.launch {
             try { block() }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { postSnackbar(e.message?.take(180) ?: "操作失败") }
+            catch (e: Exception) { postSnackbar(e.message?.take(180) ?: AppStrings.get(R.string.ovl_gameservice_09e424, "操作失败")) }
             finally { _uiState.update { it.copy(busy = false) } }
         }
     }
@@ -390,7 +393,7 @@ class FlowstrapViewModel(
 
     fun startFpsDiagnosticMonitor(launchGame: Boolean = true) {
         val diag = bridge.diagnostics ?: run {
-            postSnackbar("当前环境不支持诊断监测")
+            postSnackbar(AppStrings.get(R.string.ui_viewmodel_9b7dac, "当前环境不支持诊断监测"))
             return
         }
         viewModelScope.launch {
@@ -411,7 +414,7 @@ class FlowstrapViewModel(
 
     fun captureFpsDiagnosticNow() {
         val diag = bridge.diagnostics ?: run {
-            postSnackbar("当前环境不支持诊断采样")
+            postSnackbar(AppStrings.get(R.string.ui_viewmodel_78554a, "当前环境不支持诊断采样"))
             return
         }
         viewModelScope.launch {
@@ -428,7 +431,7 @@ class FlowstrapViewModel(
 
     fun exportFpsDiagnosticReport(document: String) = task {
         bridge.diagnostics?.refreshReport()
-        val text = _uiState.value.fpsDiagnosticState.reportText.ifBlank { "暂无帧率诊断数据" }
+        val text = _uiState.value.fpsDiagnosticState.reportText.ifBlank { AppStrings.get(R.string.ui_viewmodel_4f6bd5, "暂无帧率诊断数据") }
         postSnackbar(requireNotNull(bridge.documents).writeText(document, text).message)
     }
 
@@ -463,7 +466,7 @@ class FlowstrapViewModel(
     fun refreshInstalledApps() {
         viewModelScope.launch {
             bridge.robloxTarget.refreshInstalledApps()
-            postSnackbar("已刷新客户端列表")
+            postSnackbar(AppStrings.get(R.string.ui_viewmodel_68a90d, "已刷新客户端列表"))
         }
     }
 
@@ -471,7 +474,7 @@ class FlowstrapViewModel(
         viewModelScope.launch {
             bridge.robloxTarget.selectTarget(target)
             bridge.mods.refreshRepackState()
-            postSnackbar("已切换至 ${target.displayName}")
+            postSnackbar(AppStrings.get(R.string.ui_viewmodel_4917ee, "已切换至 ${target.displayName}", target.displayName))
         }
     }
 
@@ -494,7 +497,7 @@ class FlowstrapViewModel(
                     }
                 }
                 val result = bridge.robloxTarget.launchRoblox(placeIdOrUrl)
-                postSnackbar(if (syncWarning != null) "${result.message}（同步跳过：$syncWarning）" else result.message)
+                postSnackbar(if (syncWarning != null) AppStrings.get(R.string.ui_viewmodel_21c5f9, "${result.message}（同步跳过：$syncWarning）", result.message, syncWarning) else result.message)
             } finally { _uiState.update { it.copy(isLaunching = false) } }
         }
     }
@@ -508,7 +511,7 @@ class FlowstrapViewModel(
     fun clearRecentExperiences() {
         viewModelScope.launch {
             bridge.robloxTarget.clearRecentExperiences()
-            postSnackbar("已清空未收藏记录")
+            postSnackbar(AppStrings.get(R.string.ui_viewmodel_655278, "已清空未收藏记录"))
         }
     }
 
@@ -632,11 +635,11 @@ class FlowstrapViewModel(
         val targetFps = state.engineDraft.fpsCap
         val msg = when {
             repack.needsRepackForFps(targetFps) ->
-                "当前重打包为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，改完需重新打包"
+                AppStrings.get(R.string.ui_viewmodel_1f46b3, "当前重打包为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，改完需重新打包", formatFpsCapLabel(repack.bakedFpsCap!!))
             repack.experimentalFpsUnlockEnabled ->
-                "改完需重新打包"
+                AppStrings.get(R.string.ui_viewmodel_335319, "改完需重新打包")
             else ->
-                "改 FPS 需 Root 或重打包解锁"
+                AppStrings.get(R.string.ui_viewmodel_5c0fbe, "改 FPS 需 Root 或重打包解锁")
         }
         postSnackbar(msg)
     }
@@ -657,12 +660,12 @@ class FlowstrapViewModel(
         val trimmedKey = key.trim()
         val trimmedValue = value.trim()
         if (trimmedKey.isEmpty() || trimmedValue.isEmpty()) {
-            postSnackbar("Flag 名称与值不能为空")
+            postSnackbar(AppStrings.get(R.string.ui_viewmodel_e0f1be, "Flag 名称与值不能为空"))
             return false
         }
         val allowlisted = ClientSettings.allowed(trimmedKey)
         try { ClientSettings.validate(FastFlagEntry(trimmedKey, trimmedValue, category, allowlisted)) }
-        catch (e: IllegalArgumentException) { postSnackbar(e.message ?: "无效的 Flag"); return false }
+        catch (e: IllegalArgumentException) { postSnackbar(e.message ?: AppStrings.get(R.string.ui_viewmodel_fd9833, "无效的 Flag")); return false }
 
         _uiState.update { state ->
             var activeNextFlags: List<FastFlagEntry> = state.activeFlags
@@ -754,7 +757,7 @@ class FlowstrapViewModel(
                 engineDraft = ClientSettings.deriveEngineFromFlags(state.engineDraft, flags)
             )
         }
-        postSnackbar("已导入 ${flags.size} 项，保存后生效")
+        postSnackbar(AppStrings.get(R.string.ui_viewmodel_4a3c4e, "已导入 ${flags.size} 项，保存后生效", flags.size))
     }
 
     fun applyJsonEditorDraft() = task { replaceDraft(_uiState.value.jsonEditorDraft) }
@@ -790,14 +793,14 @@ class FlowstrapViewModel(
                 activeProfileId = state.savedActiveProfileId
             )
         }
-        postSnackbar("已重置未保存的修改")
+        postSnackbar(AppStrings.get(R.string.ui_viewmodel_cc681c, "已重置未保存的修改"))
     }
 
     // --- Mods & Fonts ---
 
     fun downloadCatalogMod(modId: String) {
         if (_uiState.value.modDownload != null) {
-            postSnackbar("正在下载 ${_uiState.value.modDownload?.modName ?: "资源"}，请稍候")
+            postSnackbar(AppStrings.get(R.string.ui_viewmodel_7f2dcd, "正在下载 ${_uiState.value.modDownload?.modName ?: AppStrings.get(R.string.fallback_resource, "资源")}，请稍候", _uiState.value.modDownload?.modName ?: AppStrings.get(R.string.fallback_resource, "资源")))
             return
         }
         task {
@@ -969,7 +972,7 @@ class FlowstrapViewModel(
     fun useCurrentTimeSeedAsFixed() {
         val hex = _uiState.value.currentTimeSeed.hex
         setFixedSeedHex(hex)
-        postSnackbar("已将「${_uiState.value.currentTimeSeed.name}」设为固定主色")
+        postSnackbar(AppStrings.get(R.string.ui_viewmodel_74ac17, "已将「${_uiState.value.currentTimeSeed.name}」设为固定主色", _uiState.value.currentTimeSeed.name))
     }
 
     fun checkRobloxUpdates(target: RobloxTarget = _uiState.value.selectedTarget) {
@@ -995,7 +998,7 @@ class FlowstrapViewModel(
     fun checkForUpdates() {
         viewModelScope.launch {
             val state = bridge.updates.checkForUpdates()
-            postSnackbar(state.failure ?: if (state.hasUpdate) "发现新版本：${state.latestVersion}" else "当前已是最新版本")
+            postSnackbar(state.failure ?: if (state.hasUpdate) AppStrings.get(R.string.ui_viewmodel_f3338d, "发现新版本：${state.latestVersion}", state.latestVersion) else AppStrings.get(R.string.ui_viewmodel_db620f, "当前已是最新版本"))
         }
     }
 
@@ -1009,7 +1012,7 @@ class FlowstrapViewModel(
     fun exportJson(document: String, backup: Boolean) = task {
         val state = _uiState.value
         val json = if (backup) {
-            check(!state.hasUnsavedChanges) { "请先保存或重置修改，再导出完整备份" }
+            check(!state.hasUnsavedChanges) { AppStrings.get(R.string.ui_viewmodel_988864, "请先保存或重置修改，再导出完整备份") }
             bridge.backup.exportFullBackupJson()
         } else withContext(Dispatchers.Default) { ClientSettings.merge(state.engineDraft, state.activeFlags).toString() }
         postSnackbar(requireNotNull(bridge.documents).writeJson(document, json).message)
@@ -1018,7 +1021,7 @@ class FlowstrapViewModel(
     fun importJson(document: String, backup: Boolean) = task {
         val json = requireNotNull(bridge.documents).readJson(document)
         if (backup) {
-            check(!_uiState.value.hasUnsavedChanges) { "请先保存或重置当前修改" }
+            check(!_uiState.value.hasUnsavedChanges) { AppStrings.get(R.string.ui_viewmodel_958590, "请先保存或重置当前修改") }
             val result = bridge.backup.importFullBackupJson(json)
             postSnackbar(result.message)
         } else replaceDraft(json)
@@ -1072,8 +1075,8 @@ class FlowstrapViewModel(
 
     fun previewOverlayNotice() {
         bridge.overlay.postNotice(
-            title = "灵动岛预览",
-            subtitle = "帧率、延迟和游戏通知会在这里显示",
+            title = AppStrings.get(R.string.ui_viewmodel_f0d821, "灵动岛预览"),
+            subtitle = AppStrings.get(R.string.ui_viewmodel_35eca4, "帧率、延迟和游戏通知会在这里显示"),
             badge = "M3E"
         )
     }
@@ -1118,7 +1121,7 @@ class FlowstrapViewModel(
         val controls = bridge.demoControls ?: return
         viewModelScope.launch {
             controls.setSimulatedPrivilegeMode(mode)
-            postSnackbar("演示模拟：已切换为「${mode.label}」")
+            postSnackbar(AppStrings.get(R.string.ui_viewmodel_0d2a92, "演示模拟：已切换为「${mode.label}」", mode.label))
         }
     }
 

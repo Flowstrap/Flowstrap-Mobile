@@ -134,6 +134,8 @@ import com.flowstrap.mobile.ui.screens.HomeScreen
 import com.flowstrap.mobile.ui.screens.ModsScreen
 import com.flowstrap.mobile.ui.screens.OnboardingScreen
 import com.flowstrap.mobile.ui.theme.FlowstrapTheme
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -504,13 +506,13 @@ private fun FlowstrapTopAppBar(
             IconButton(onClick = onToggleDarkMode) {
                 Icon(
                     imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                    contentDescription = if (isDark) "切换浅色模式" else "切换深色模式"
+                    contentDescription = if (isDark) AppStrings.get(R.string.ui_app_1cc481, "切换浅色模式") else AppStrings.get(R.string.ui_app_a592dc, "切换深色模式")
                 )
             }
             IconButton(onClick = onOpenLaunchLog) {
                 Icon(
                     imageVector = Icons.Rounded.Terminal,
-                    contentDescription = "启动日志"
+                    contentDescription = AppStrings.get(R.string.ui_app_8ad868, "启动日志")
                 )
             }
         }
@@ -539,12 +541,12 @@ private fun TargetAppSheetContent(
         ) {
             Column {
                 Text(
-                    text = "目标客户端",
+                    text = AppStrings.get(R.string.ui_app_dab0ef, "目标客户端"),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "切换国际版、VNG 或共存版",
+                    text = AppStrings.get(R.string.ui_app_2ce5d8, "切换国际版、VNG 或共存版"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -556,7 +558,7 @@ private fun TargetAppSheetContent(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("刷新")
+                Text(AppStrings.get(R.string.ui_app_38108e, "刷新"))
             }
         }
 
@@ -610,7 +612,7 @@ private fun TargetAppSheetContent(
                             if (isSelected) {
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = "已选中",
+                                    contentDescription = AppStrings.get(R.string.ui_app_0a3020, "已选中"),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -626,7 +628,7 @@ private fun TargetAppSheetContent(
                             text = if (installed) {
                                 "v${info?.versionName ?: "未知"} (${info?.abi ?: "arm64-v8a"})"
                             } else {
-                                "未安装"
+                                AppStrings.get(R.string.ui_app_6f7dc9, "未安装")
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = if (installed) {
@@ -637,7 +639,7 @@ private fun TargetAppSheetContent(
                         )
                     }
                     StatusPill(
-                        text = if (installed) "已安装" else "未安装",
+                        text = if (installed) AppStrings.get(R.string.ui_app_eb88ff, "已安装") else AppStrings.get(R.string.ui_app_6f7dc9, "未安装"),
                         containerColor = if (installed) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
@@ -684,12 +686,12 @@ private fun HelperSetupSheetContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "权限助手",
+                    text = AppStrings.get(R.string.ui_app_3b9c7f, "权限助手"),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "FastFlags 与高刷",
+                    text = AppStrings.get(R.string.ui_app_6cb1f9, "FastFlags 与高刷"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -729,7 +731,7 @@ private fun HelperSetupSheetContent(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Shizuku（免 Root）",
+                        text = AppStrings.get(R.string.ui_app_1e49ee, "Shizuku（免 Root）"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -737,13 +739,13 @@ private fun HelperSetupSheetContent(
                 Text(
                     text = when {
                         helper.mode == PrivilegeMode.SHIZUKU && helper.canPatchAppData ->
-                            "Root 已连接"
+                            AppStrings.get(R.string.ui_app_ca40bf, "Root 已连接")
                         helper.isNonRootShizuku ->
-                            "非 Root，改帧率需 Root 或重打包"
-                        helper.shizukuAuthorized -> "已授权，点击连接"
-                        helper.shizukuRunning -> "等待授权，未弹窗请手动打开 Shizuku"
-                        helper.shizukuInstalled -> "请先启动 Shizuku"
-                        else -> "未安装，可改用 ADB 或重打包"
+                            AppStrings.get(R.string.ui_app_796c89, "非 Root，改帧率需 Root 或重打包")
+                        helper.shizukuAuthorized -> AppStrings.get(R.string.ui_app_9901c4, "已授权，点击连接")
+                        helper.shizukuRunning -> AppStrings.get(R.string.ui_app_019d7f, "等待授权，未弹窗请手动打开 Shizuku")
+                        helper.shizukuInstalled -> AppStrings.get(R.string.ui_app_83e461, "请先启动 Shizuku")
+                        else -> AppStrings.get(R.string.ui_app_0b54e5, "未安装，可改用 ADB 或重打包")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -757,7 +759,7 @@ private fun HelperSetupSheetContent(
                             onClick = onShizukuAuth,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("连接 Shizuku")
+                            Text(AppStrings.get(R.string.ui_app_dd7cec, "连接 Shizuku"))
                         }
                         FilledTonalButton(
                             onClick = {
@@ -769,7 +771,7 @@ private fun HelperSetupSheetContent(
                                 }
                             }
                         ) {
-                            Text("打开 Shizuku")
+                            Text(AppStrings.get(R.string.ui_app_894a72, "打开 Shizuku"))
                         }
                     }
                 } else {
@@ -777,7 +779,7 @@ private fun HelperSetupSheetContent(
                         onClick = onShizukuAuth,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("连接 Shizuku")
+                        Text(AppStrings.get(R.string.ui_app_dd7cec, "连接 Shizuku"))
                     }
                 }
             }
@@ -803,7 +805,7 @@ private fun HelperSetupSheetContent(
                         tint = MaterialTheme.colorScheme.secondary
                     )
                     Text(
-                        text = "ADB 助手",
+                        text = AppStrings.get(R.string.dom_models_2a0dc6, "ADB 助手"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -839,13 +841,13 @@ private fun HelperSetupSheetContent(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (adbCommandCopied) "已复制命令" else "复制命令")
+                        Text(if (adbCommandCopied) AppStrings.get(R.string.ui_app_254339, "已复制命令") else AppStrings.get(R.string.ui_app_3ac2a7, "复制命令"))
                     }
                     FilledTonalButton(
                         onClick = onVerifyAdb,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("验证助手连接")
+                        Text(AppStrings.get(R.string.ui_app_eceb8b, "验证助手连接"))
                     }
                 }
             }
@@ -871,13 +873,13 @@ private fun HelperSetupSheetContent(
                         tint = MaterialTheme.colorScheme.tertiary
                     )
                     Text(
-                        text = "Root（完整权限）",
+                        text = AppStrings.get(R.string.ui_app_61a433, "Root（完整权限）"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 Text(
-                    text = "挂载 Mods、改帧率、好友监测",
+                    text = AppStrings.get(R.string.ui_app_d0aa5e, "挂载 Mods、改帧率、好友监测"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -891,7 +893,7 @@ private fun HelperSetupSheetContent(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("申请 Root")
+                    Text(AppStrings.get(R.string.ui_app_df14a7, "申请 Root"))
                 }
             }
         }
@@ -907,7 +909,7 @@ private fun HelperSetupSheetContent(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("断开助手")
+                Text(AppStrings.get(R.string.ui_app_9c9601, "断开助手"))
             }
         }
     }
@@ -949,26 +951,26 @@ private fun LaunchLogSheetContent(
         ) {
             Column {
                 Text(
-                    text = if (selectedTab == 0) "启动与同步日志" else "帧率诊断日志",
+                    text = if (selectedTab == 0) AppStrings.get(R.string.ui_app_731b46, "启动与同步日志") else AppStrings.get(R.string.ui_app_5171f0, "帧率诊断日志"),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = if (selectedTab == 0) {
-                        "共 ${logs.size} 条运行记录"
+                        AppStrings.get(R.string.ui_app_0f407b, "共 ${logs.size} 条运行记录", logs.size)
                     } else {
-                        "注入事件 ${diagnosticState.hookEventCount} 条，刷新变化 ${diagnosticState.displayChangeCount} 条，系统快照 ${diagnosticState.snapshotCount} 次"
+                        AppStrings.get(R.string.ui_app_26afe2, "注入事件 ${diagnosticState.hookEventCount} 条，刷新变化 ${diagnosticState.displayChangeCount} 条，系统快照 ${diagnosticState.snapshotCount} 次", diagnosticState.hookEventCount, diagnosticState.displayChangeCount, diagnosticState.snapshotCount)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             TextButton(onClick = onDismiss) {
-                Text("关闭")
+                Text(AppStrings.get(R.string.dom_models_6c14bd, "关闭"))
             }
         }
 
-        val tabs = listOf("运行日志", "帧率诊断")
+        val tabs = listOf(AppStrings.get(R.string.ui_app_a8ce40, "运行日志"), AppStrings.get(R.string.ui_app_eb23ae, "帧率诊断"))
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             tabs.forEachIndexed { index, label ->
                 SegmentedButton(
@@ -996,7 +998,7 @@ private fun LaunchLogSheetContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "暂无启动日志",
+                            text = AppStrings.get(R.string.ui_app_ca2baa, "暂无启动日志"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1060,7 +1062,7 @@ private fun LaunchLogSheetContent(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text(if (diagnosticState.capturing) "采样中" else "立即采样")
+                    Text(if (diagnosticState.capturing) AppStrings.get(R.string.ui_app_a38e9c, "采样中") else AppStrings.get(R.string.ui_app_c2d51e, "立即采样"))
                 }
                 FilledTonalButton(
                     onClick = {
@@ -1079,7 +1081,7 @@ private fun LaunchLogSheetContent(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text(if (copiedReport) "已复制" else "复制报告")
+                    Text(if (copiedReport) AppStrings.get(R.string.ui_app_e381a5, "已复制") else AppStrings.get(R.string.ui_app_6d31be, "复制报告"))
                 }
             }
 
@@ -1099,7 +1101,7 @@ private fun LaunchLogSheetContent(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("导出 .txt")
+                    Text(AppStrings.get(R.string.ui_app_5e8188, "导出 .txt"))
                 }
                 OutlinedButton(
                     onClick = {
@@ -1114,7 +1116,7 @@ private fun LaunchLogSheetContent(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("清空")
+                    Text(AppStrings.get(R.string.ui_app_84fcd7, "清空"))
                 }
             }
 
@@ -1126,7 +1128,7 @@ private fun LaunchLogSheetContent(
                     .heightIn(min = 180.dp, max = 340.dp)
             ) {
                 val previewText = diagnosticState.reportText.ifBlank {
-                    "暂无数据，点「监测并启动」或「立即采样」。"
+                    AppStrings.get(R.string.ui_app_5ce891, "暂无数据，点「监测并启动」或「立即采样」。")
                 }
                 Box(
                     modifier = Modifier
@@ -1164,12 +1166,12 @@ private fun JsonEditorSheetContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "编辑 ClientAppSettings.json",
+            text = AppStrings.get(R.string.ui_app_f59ee8, "编辑 ClientAppSettings.json"),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "应用后将覆盖当前方案",
+            text = AppStrings.get(R.string.ui_app_4df23d, "应用后将覆盖当前方案"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -1195,13 +1197,13 @@ private fun JsonEditorSheetContent(
                 onClick = onCancel,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("取消")
+                Text(AppStrings.get(R.string.cmp_colorpicker_4d0b46, "取消"))
             }
             Button(
                 onClick = onApply,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("应用 JSON")
+                Text(AppStrings.get(R.string.ui_app_ee52d3, "应用 JSON"))
             }
         }
     }

@@ -71,6 +71,8 @@ import com.flowstrap.mobile.ui.components.ExpressiveSectionHeader
 import com.flowstrap.mobile.ui.components.LocalAdaptiveLayoutTier
 import com.flowstrap.mobile.ui.components.PrivilegeBanner
 import com.flowstrap.mobile.ui.components.StatusPill
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -121,17 +123,17 @@ fun FastFlagsScreen(
             if (state.helperStatus.mode.canSyncFlags) {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "同步已就绪",
-                    subtitle = "写入 $syncPath",
-                    actionLabel = "状态",
+                    title = AppStrings.get(R.string.scr_fastflags_104842, "同步已就绪"),
+                    subtitle = AppStrings.get(R.string.scr_fastflags_90adca, "写入 $syncPath", syncPath),
+                    actionLabel = AppStrings.get(R.string.scr_fastflags_62e951, "状态"),
                     onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                 )
             } else {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "未连接助手",
-                    subtitle = "需 Shizuku、ADB 或 Root",
-                    actionLabel = "配置",
+                    title = AppStrings.get(R.string.scr_fastflags_884241, "未连接助手"),
+                    subtitle = AppStrings.get(R.string.scr_engine_5f904b, "需 Shizuku、ADB 或 Root"),
+                    actionLabel = AppStrings.get(R.string.scr_fastflags_d7d7ce, "配置"),
                     onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                 )
             }
@@ -141,8 +143,8 @@ fun FastFlagsScreen(
         item(key = "profiles_and_actions") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ExpressiveSectionHeader(
-                    title = "配置方案",
-                    subtitle = "${activeFlags.size} 项"
+                    title = AppStrings.get(R.string.scr_fastflags_851c4e, "配置方案"),
+                    subtitle = AppStrings.get(R.string.scr_fastflags_275006, "${activeFlags.size} 项", activeFlags.size)
                 )
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -187,7 +189,7 @@ fun FastFlagsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text("JSON 编辑", maxLines = 1)
+                            Text(AppStrings.get(R.string.scr_fastflags_ab0b1e, "JSON 编辑"), maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = documents.open,
@@ -195,7 +197,7 @@ fun FastFlagsScreen(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(16.dp)
                         ) {
-                            Text("导入 JSON", maxLines = 1)
+                            Text(AppStrings.get(R.string.scr_fastflags_d2045d, "导入 JSON"), maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = documents.save,
@@ -203,7 +205,7 @@ fun FastFlagsScreen(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(16.dp)
                         ) {
-                            Text("导出合并设置", maxLines = 1)
+                            Text(AppStrings.get(R.string.scr_fastflags_79b750, "导出合并设置"), maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = { viewModel.clearActiveProfileFlags() },
@@ -216,7 +218,7 @@ fun FastFlagsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text("清空", maxLines = 1)
+                            Text(AppStrings.get(R.string.ui_app_84fcd7, "清空"), maxLines = 1)
                         }
                     }
                 } else {
@@ -235,7 +237,7 @@ fun FastFlagsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text("JSON 编辑")
+                            Text(AppStrings.get(R.string.scr_fastflags_ab0b1e, "JSON 编辑"))
                         }
                         OutlinedButton(
                             onClick = { viewModel.clearActiveProfileFlags() },
@@ -248,12 +250,12 @@ fun FastFlagsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text("清空")
+                            Text(AppStrings.get(R.string.ui_app_84fcd7, "清空"))
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = documents.open, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text("导入 JSON") }
-                        OutlinedButton(onClick = documents.save, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text("导出合并设置") }
+                        OutlinedButton(onClick = documents.open, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text(AppStrings.get(R.string.scr_fastflags_d2045d, "导入 JSON")) }
+                        OutlinedButton(onClick = documents.save, enabled = !state.busy, modifier = Modifier.weight(1f)) { Text(AppStrings.get(R.string.scr_fastflags_79b750, "导出合并设置")) }
                     }
                 }
             }
@@ -263,7 +265,7 @@ fun FastFlagsScreen(
         item(key = "quick_presets") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExpressiveSectionHeader(
-                    title = "快捷预设",
+                    title = AppStrings.get(R.string.scr_fastflags_1ab357, "快捷预设"),
                     subtitle = null
                 )
                 FlowRow(
@@ -295,11 +297,11 @@ fun FastFlagsScreen(
         item(key = "search_and_quick_add") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ExpressiveSectionHeader(
-                    title = "Flag 列表",
+                    title = AppStrings.get(R.string.scr_fastflags_d6d580, "Flag 列表"),
                     subtitle = if (filteredFlags.size == activeFlags.size) {
-                        "显示全部 ${activeFlags.size} 项"
+                        AppStrings.get(R.string.scr_fastflags_d9f3c2, "显示全部 ${activeFlags.size} 项", activeFlags.size)
                     } else {
-                        "筛选结果 ${filteredFlags.size} / ${activeFlags.size} 项"
+                        AppStrings.get(R.string.scr_fastflags_eb182b, "筛选结果 ${filteredFlags.size} / ${activeFlags.size} 项", filteredFlags.size, activeFlags.size)
                     },
                     trailing = {
                         FilledTonalButton(
@@ -313,7 +315,7 @@ fun FastFlagsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text(if (showQuickAdd) "收起添加" else "快速添加")
+                            Text(if (showQuickAdd) AppStrings.get(R.string.scr_fastflags_0ef507, "收起添加") else AppStrings.get(R.string.scr_fastflags_207d1a, "快速添加"))
                         }
                     }
                 )
@@ -333,7 +335,7 @@ fun FastFlagsScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "快速添加 FastFlag",
+                                text = AppStrings.get(R.string.scr_fastflags_fe22af, "快速添加 FastFlag"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -345,7 +347,7 @@ fun FastFlagsScreen(
                                     OutlinedTextField(
                                         value = quickAddKey,
                                         onValueChange = { quickAddKey = it },
-                                        label = { Text("键名") },
+                                        label = { Text(AppStrings.get(R.string.scr_fastflags_f0b357, "键名")) },
                                         placeholder = { Text("DFIntTaskSchedulerTargetFps") },
                                         singleLine = true,
                                         modifier = Modifier.weight(1.3f),
@@ -354,7 +356,7 @@ fun FastFlagsScreen(
                                     OutlinedTextField(
                                         value = quickAddValue,
                                         onValueChange = { quickAddValue = it },
-                                        label = { Text("值") },
+                                        label = { Text(AppStrings.get(R.string.scr_fastflags_321b95, "值")) },
                                         placeholder = { Text("True / 120") },
                                         singleLine = true,
                                         modifier = Modifier.weight(1f),
@@ -365,7 +367,7 @@ fun FastFlagsScreen(
                                 OutlinedTextField(
                                     value = quickAddKey,
                                     onValueChange = { quickAddKey = it },
-                                    label = { Text("键名") },
+                                    label = { Text(AppStrings.get(R.string.scr_fastflags_f0b357, "键名")) },
                                     placeholder = { Text("DFIntTaskSchedulerTargetFps") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth(),
@@ -374,7 +376,7 @@ fun FastFlagsScreen(
                                 OutlinedTextField(
                                     value = quickAddValue,
                                     onValueChange = { quickAddValue = it },
-                                    label = { Text("值") },
+                                    label = { Text(AppStrings.get(R.string.scr_fastflags_321b95, "值")) },
                                     placeholder = { Text("True / 120") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth(),
@@ -414,7 +416,7 @@ fun FastFlagsScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text("添加到方案")
+                                    Text(AppStrings.get(R.string.scr_fastflags_c0503c, "添加到方案"))
                                 }
                             }
                         }
@@ -424,7 +426,7 @@ fun FastFlagsScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("搜索 Flag") },
+                    placeholder = { Text(AppStrings.get(R.string.scr_fastflags_933026, "搜索 Flag")) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.Search,
@@ -436,7 +438,7 @@ fun FastFlagsScreen(
                             IconButton(onClick = { searchQuery = "" }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
-                                    contentDescription = "清除搜索"
+                                    contentDescription = AppStrings.get(R.string.scr_fastflags_318ea1, "清除搜索")
                                 )
                             }
                         }
@@ -464,13 +466,13 @@ fun FastFlagsScreen(
                 val isFiltered = searchQuery.isNotBlank() || selectedCategory != FlagCategory.ALL
                 EmptyStateCard(
                     icon = Icons.Rounded.Flag,
-                    title = if (isFiltered) "无匹配项" else "暂无 FastFlags",
+                    title = if (isFiltered) AppStrings.get(R.string.scr_fastflags_79b78d, "无匹配项") else AppStrings.get(R.string.scr_fastflags_46c340, "暂无 FastFlags"),
                     subtitle = if (isFiltered) {
-                        "清除搜索词或切换分类"
+                        AppStrings.get(R.string.scr_fastflags_4a162b, "清除搜索词或切换分类")
                     } else {
-                        "开启上方预设或手动添加"
+                        AppStrings.get(R.string.scr_fastflags_63f33d, "开启上方预设或手动添加")
                     },
-                    actionLabel = if (isFiltered) "重置筛选" else "快速添加",
+                    actionLabel = if (isFiltered) AppStrings.get(R.string.scr_fastflags_b63e28, "重置筛选") else AppStrings.get(R.string.scr_fastflags_207d1a, "快速添加"),
                     onAction = {
                         if (isFiltered) {
                             searchQuery = ""
@@ -576,7 +578,7 @@ private fun FlagEntryCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Edit,
-                            contentDescription = "编辑 Flag",
+                            contentDescription = AppStrings.get(R.string.scr_fastflags_e66e51, "编辑 Flag"),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(19.dp)
                         )
@@ -587,7 +589,7 @@ private fun FlagEntryCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "删除 Flag",
+                            contentDescription = AppStrings.get(R.string.scr_fastflags_e91d79, "删除 Flag"),
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(19.dp)
                         )
@@ -606,14 +608,14 @@ private fun FlagEntryCard(
                 )
                 if (entry.allowlisted) {
                     StatusPill(
-                        text = "白名单",
+                        text = AppStrings.get(R.string.scr_fastflags_8f74cd, "白名单"),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         dotColor = MaterialTheme.colorScheme.primary
                     )
                 } else {
                     StatusPill(
-                        text = "非白名单",
+                        text = AppStrings.get(R.string.dom_clientsettings_9ef30e, "非白名单"),
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                         dotColor = MaterialTheme.colorScheme.error
@@ -651,7 +653,7 @@ private fun EditFlagDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "编辑 FastFlag",
+                text = AppStrings.get(R.string.scr_fastflags_a1ac30, "编辑 FastFlag"),
                 style = MaterialTheme.typography.titleLarge
             )
         },
@@ -667,7 +669,7 @@ private fun EditFlagDialog(
                 OutlinedTextField(
                     value = valueText,
                     onValueChange = { valueText = it },
-                    label = { Text("Flag 值") },
+                    label = { Text(AppStrings.get(R.string.scr_fastflags_8509ad, "Flag 值")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp)
@@ -693,12 +695,12 @@ private fun EditFlagDialog(
                 onClick = { onSave(valueText, category) },
                 enabled = valueText.isNotBlank()
             ) {
-                Text("保存")
+                Text(AppStrings.get(R.string.cmp_expressiveprimitives_fadf24, "保存"))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(AppStrings.get(R.string.cmp_colorpicker_4d0b46, "取消"))
             }
         }
     )

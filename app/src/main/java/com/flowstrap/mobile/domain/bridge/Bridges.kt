@@ -28,6 +28,8 @@ import com.flowstrap.mobile.domain.model.RobloxUpdateState
 import com.flowstrap.mobile.domain.model.SoundPreset
 import com.flowstrap.mobile.domain.model.ThemeConfig
 import kotlinx.coroutines.flow.StateFlow
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 /**
  * Detects, switches, and launches Roblox Android packages (Global & VNG).
@@ -66,7 +68,7 @@ interface HelperBridge {
     suspend fun verifyAdbHelper(): OpResult
     suspend fun detectRootAccess(): OpResult
     suspend fun stopHelper(): OpResult
-    suspend fun markTargetAsGame(target: RobloxTarget): OpResult = OpResult(false, "当前环境不支持")
+    suspend fun markTargetAsGame(target: RobloxTarget): OpResult = OpResult(false, AppStrings.get(R.string.dom_bridges_29ceb5, "当前环境不支持"))
 }
 
 /**
@@ -107,9 +109,9 @@ interface ModRepository {
     val downloadState: StateFlow<ModDownloadState?>
     val repackState: StateFlow<ModRepackState>
 
-    suspend fun refreshCatalog(): OpResult = OpResult(false, "社区目录不可用")
+    suspend fun refreshCatalog(): OpResult = OpResult(false, AppStrings.get(R.string.dom_bridges_f5e13b, "社区目录不可用"))
     suspend fun refreshRepackState() {}
-    suspend fun importFont(document: String): OpResult = OpResult(false, "无法导入字体")
+    suspend fun importFont(document: String): OpResult = OpResult(false, AppStrings.get(R.string.dom_bridges_b16f5f, "无法导入字体"))
     suspend fun downloadCatalogMod(modId: String): OpResult
     suspend fun toggleLocalMod(modId: String, enabled: Boolean): OpResult
     suspend fun removeLocalMod(modId: String): OpResult
@@ -119,12 +121,12 @@ interface ModRepository {
     suspend fun updateCursorStyle(style: CursorStyle): OpResult
     suspend fun applyAllToRoblox(uninstallMode: RepackUninstallMode = RepackUninstallMode.SYSTEM_PROMPT): OpResult
     suspend fun restoreOriginalFiles(uninstallMode: RepackUninstallMode = RepackUninstallMode.SYSTEM_PROMPT): OpResult
-    suspend fun triggerTargetUninstall(mode: RepackUninstallMode): OpResult = OpResult(false, "当前环境不支持")
-    suspend fun commitStagedRepackInstall(): OpResult = OpResult(false, "没有待安装的重打包")
-    suspend fun exportRepackedPackage(document: String): OpResult = OpResult(false, "不支持导出安装包")
-    suspend fun clearRepackBackup(): OpResult = OpResult(false, "没有可清理的备份")
-    suspend fun setExperimentalRepackFpsUnlock(enabled: Boolean): OpResult = OpResult(false, "当前环境不支持")
-    suspend fun setCoexistRepack(enabled: Boolean): OpResult = OpResult(false, "当前环境不支持")
+    suspend fun triggerTargetUninstall(mode: RepackUninstallMode): OpResult = OpResult(false, AppStrings.get(R.string.dom_bridges_29ceb5, "当前环境不支持"))
+    suspend fun commitStagedRepackInstall(): OpResult = OpResult(false, AppStrings.get(R.string.dom_bridges_447c7b, "没有待安装的重打包"))
+    suspend fun exportRepackedPackage(document: String): OpResult = OpResult(false, AppStrings.get(R.string.dom_bridges_e33aeb, "不支持导出安装包"))
+    suspend fun clearRepackBackup(): OpResult = OpResult(false, AppStrings.get(R.string.dom_bridges_80b208, "没有可清理的备份"))
+    suspend fun setExperimentalRepackFpsUnlock(enabled: Boolean): OpResult = OpResult(false, AppStrings.get(R.string.dom_bridges_29ceb5, "当前环境不支持"))
+    suspend fun setCoexistRepack(enabled: Boolean): OpResult = OpResult(false, AppStrings.get(R.string.dom_bridges_29ceb5, "当前环境不支持"))
 }
 
 /**
@@ -186,7 +188,7 @@ interface OverlayBridge {
     suspend fun startOverlay(): OpResult
     suspend fun stopOverlay(): OpResult
     suspend fun setTouchLocked(locked: Boolean): OpResult
-    suspend fun setRobloxBuiltInPerfStats(enabled: Boolean): OpResult = OpResult(false, "当前环境不支持")
+    suspend fun setRobloxBuiltInPerfStats(enabled: Boolean): OpResult = OpResult(false, AppStrings.get(R.string.dom_bridges_29ceb5, "当前环境不支持"))
     fun postNotice(title: String, subtitle: String = "", badge: String = "", isAlert: Boolean = false)
 }
 

@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.flowstrap.mobile.ui.theme.parseHexColor
 import android.graphics.Color as AndroidColor
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 private val HEX_6 = Regex("^#[0-9A-Fa-f]{6}$")
 
@@ -136,13 +138,13 @@ fun CustomColorSwatchButton(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Colorize,
-                contentDescription = "自定义主色",
+                contentDescription = AppStrings.get(R.string.cmp_colorpicker_13fba9, "自定义主色"),
                 tint = iconTint,
                 modifier = Modifier.size(if (size >= 42.dp) 20.dp else 18.dp)
             )
         }
         Text(
-            text = "自定义",
+            text = AppStrings.get(R.string.data_preferences_c49333, "自定义"),
             style = MaterialTheme.typography.labelSmall,
             color = if (isCustomSelected) {
                 MaterialTheme.colorScheme.primary
@@ -184,7 +186,7 @@ fun CustomColorPickerDialog(
         shape = RoundedCornerShape(28.dp),
         title = {
             Text(
-                text = "自定义莫奈主色",
+                text = AppStrings.get(R.string.cmp_colorpicker_9dc125, "自定义莫奈主色"),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -210,7 +212,7 @@ fun CustomColorPickerDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "实时预览",
+                            text = AppStrings.get(R.string.cmp_colorpicker_f95aac, "实时预览"),
                             style = MaterialTheme.typography.labelLarge,
                             color = onPreview,
                             fontWeight = FontWeight.SemiBold
@@ -338,7 +340,7 @@ fun CustomColorPickerDialog(
                             hexError = true
                         }
                     },
-                    label = { Text("Hex 色值（例如 #177C89）") },
+                    label = { Text(AppStrings.get(R.string.cmp_colorpicker_0e4dbb, "Hex 色值（例如 #177C89）")) },
                     isError = hexError,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
@@ -356,12 +358,12 @@ fun CustomColorPickerDialog(
                 enabled = !hexError,
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text("应用配色")
+                Text(AppStrings.get(R.string.cmp_colorpicker_32d104, "应用配色"))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(AppStrings.get(R.string.cmp_colorpicker_4d0b46, "取消"))
             }
         }
     )

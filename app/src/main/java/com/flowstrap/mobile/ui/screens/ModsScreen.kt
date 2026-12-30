@@ -99,6 +99,8 @@ import com.flowstrap.mobile.ui.components.LocalAdaptiveLayoutTier
 import com.flowstrap.mobile.ui.components.PrivilegeBanner
 import com.flowstrap.mobile.ui.components.StatusPill
 import java.util.Locale
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -112,7 +114,7 @@ fun ModsScreen(
     val horizontalPadding = if (layoutTier.preferTwoColumns) 24.dp else 16.dp
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf("全部") }
+    var selectedCategory by rememberSaveable { mutableStateOf(AppStrings.get(R.string.dom_models_778fc8, "全部")) }
 
     val pickPack = rememberFilePicker(viewModel::importLocalModArchive)
     val pickFont = rememberFilePicker(viewModel::importFont)
@@ -147,12 +149,12 @@ fun ModsScreen(
         if (state.catalogMods.isEmpty() && !state.catalogLoading) viewModel.refreshCatalog()
     }
     val categories = remember(state.catalogMods) {
-        listOf("全部") + state.catalogMods.map { it.category }.distinct()
+        listOf(AppStrings.get(R.string.dom_models_778fc8, "全部")) + state.catalogMods.map { it.category }.distinct()
     }
     val filteredCatalog = remember(state.catalogMods, searchQuery, selectedCategory) {
         val q = searchQuery.trim()
         state.catalogMods.filter { mod ->
-            val matchesCat = selectedCategory == "全部" || mod.category == selectedCategory
+            val matchesCat = selectedCategory == AppStrings.get(R.string.dom_models_778fc8, "全部") || mod.category == selectedCategory
             val matchesQuery = q.isEmpty() ||
                 mod.name.contains(q, ignoreCase = true) ||
                 mod.author.contains(q, ignoreCase = true) ||
@@ -225,9 +227,9 @@ fun ModsScreen(
                     val provider = state.helperStatus.rootProvider ?: "Root"
                     PrivilegeBanner(
                         mode = state.helperStatus.mode,
-                        title = "$provider 已就绪",
-                        subtitle = "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}",
-                        actionLabel = "权限",
+                        title = AppStrings.get(R.string.scr_mods_41b27a, "$provider 已就绪", provider),
+                        subtitle = AppStrings.get(R.string.scr_mods_d12df6, "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}", state.enabledModsCount, state.fontConfig.selectedFont.label),
+                        actionLabel = AppStrings.get(R.string.scr_mods_560165, "权限"),
                         onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                     )
                     Row(
@@ -245,7 +247,7 @@ fun ModsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text("立即应用到 Roblox")
+                            Text(AppStrings.get(R.string.scr_mods_e50ed2, "立即应用到 Roblox"))
                         }
                         FilledTonalButton(
                             onClick = { viewModel.restoreOriginalRobloxFiles() },
@@ -257,7 +259,7 @@ fun ModsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text("还原原始文件")
+                            Text(AppStrings.get(R.string.scr_mods_08fd6d, "还原原始文件"))
                         }
                     }
                 }
@@ -273,7 +275,7 @@ fun ModsScreen(
 
         // 3. Top Segmented Button
         item(key = "mods_tabs") {
-            val tabs = listOf("发现社区", "已安装与字体")
+            val tabs = listOf(AppStrings.get(R.string.scr_mods_40fc22, "发现社区"), AppStrings.get(R.string.scr_mods_56a881, "已安装与字体"))
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 tabs.forEachIndexed { index, label ->
                     SegmentedButton(
@@ -293,7 +295,7 @@ fun ModsScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("搜索 Mod 或作者") },
+                        placeholder = { Text(AppStrings.get(R.string.scr_mods_4763f3, "搜索 Mod 或作者")) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Rounded.Search,
@@ -305,7 +307,7 @@ fun ModsScreen(
                                 IconButton(onClick = { searchQuery = "" }) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
-                                        contentDescription = "清除搜索"
+                                        contentDescription = AppStrings.get(R.string.scr_fastflags_318ea1, "清除搜索")
                                     )
                                 }
                             }
@@ -332,13 +334,13 @@ fun ModsScreen(
                 item(key = "catalog_empty") {
                     EmptyStateCard(
                         icon = Icons.Rounded.Extension,
-                        title = if (state.catalogError != null) "加载失败" else "无匹配 Mod",
-                        subtitle = state.catalogError ?: "可清除筛选，或切换标签导入本地压缩包",
-                        actionLabel = if (state.catalogError != null) "重试" else "重置筛选",
+                        title = if (state.catalogError != null) AppStrings.get(R.string.scr_mods_f6b7a4, "加载失败") else AppStrings.get(R.string.scr_mods_44424d, "无匹配 Mod"),
+                        subtitle = state.catalogError ?: AppStrings.get(R.string.scr_mods_8a9407, "可清除筛选，或切换标签导入本地压缩包"),
+                        actionLabel = if (state.catalogError != null) AppStrings.get(R.string.scr_mods_e2d53a, "重试") else AppStrings.get(R.string.scr_fastflags_b63e28, "重置筛选"),
                         onAction = {
                             if (state.catalogError != null) viewModel.refreshCatalog()
                             searchQuery = ""
-                            selectedCategory = "全部"
+                            selectedCategory = AppStrings.get(R.string.dom_models_778fc8, "全部")
                         }
                     )
                 }
@@ -439,46 +441,46 @@ fun ModsScreen(
         val requiresRiskCheck = action in setOf("apply", "apply_direct", "export", "enable_exp_fps")
         val showUninstallModes = action in setOf("apply", "restore", "uninstall")
         val title = when (action) {
-            "restore" -> "还原官方原版？"
-            "uninstall" -> "选择卸载方式"
-            "export" -> "导出前风险确认"
-            "apply_direct" -> "重打包风险确认"
-            "enable_exp_fps" -> "开启实验性 FPS 解除？"
-            else -> "首次切换为本地签名"
+            "restore" -> AppStrings.get(R.string.scr_mods_cd37cf, "还原官方原版？")
+            "uninstall" -> AppStrings.get(R.string.scr_mods_863c0e, "选择卸载方式")
+            "export" -> AppStrings.get(R.string.scr_mods_cd0ae6, "导出前风险确认")
+            "apply_direct" -> AppStrings.get(R.string.scr_mods_240ffd, "重打包风险确认")
+            "enable_exp_fps" -> AppStrings.get(R.string.scr_mods_0a852e, "开启实验性 FPS 解除？")
+            else -> AppStrings.get(R.string.scr_mods_072a8b, "首次切换为本地签名")
         }
         val notice = when (action) {
-            "restore" -> "还原前需卸载自签名版，会清除登录状态。"
-            "uninstall" -> "选择卸载 ${state.selectedTarget.shortName} 的方式："
+            "restore" -> AppStrings.get(R.string.scr_mods_dc748e, "还原前需卸载自签名版，会清除登录状态。")
+            "uninstall" -> AppStrings.get(R.string.scr_mods_b22361, "选择卸载 ${state.selectedTarget.shortName} 的方式：", state.selectedTarget.shortName)
             "export" -> if (repack.experimentalFpsUnlockEnabled) {
-                "已开启 FPS 注入，导出的包有高封号风险。"
+                AppStrings.get(R.string.scr_mods_143544, "已开启 FPS 注入，导出的包有高封号风险。")
             } else {
-                "即将导出本地重签名的 Roblox 安装包。"
+                AppStrings.get(R.string.scr_mods_d8564c, "即将导出本地重签名的 Roblox 安装包。")
             }
             "apply_direct" -> when {
                 repack.coexistRepackEnabled && repack.experimentalFpsUnlockEnabled ->
-                    "将生成共存版（${state.selectedTarget.coexistAppLabel}）并注入 FPS 解锁，有高封号风险。"
+                    AppStrings.get(R.string.scr_mods_e607df, "将生成共存版（${state.selectedTarget.coexistAppLabel}）并注入 FPS 解锁，有高封号风险。", state.selectedTarget.coexistAppLabel)
                 repack.coexistRepackEnabled ->
-                    "将生成共存版（${state.selectedTarget.coexistAppLabel}），无需卸载原版。"
+                    AppStrings.get(R.string.scr_mods_fa2d2d, "将生成共存版（${state.selectedTarget.coexistAppLabel}），无需卸载原版。", state.selectedTarget.coexistAppLabel)
                 repack.experimentalFpsUnlockEnabled ->
-                    "已开启 FPS 注入，覆盖安装有高封号风险。"
+                    AppStrings.get(R.string.scr_mods_25d24d, "已开启 FPS 注入，覆盖安装有高封号风险。")
                 else ->
-                    "将用本地签名覆盖安装 Roblox，保留登录。"
+                    AppStrings.get(R.string.scr_mods_c23999, "将用本地签名覆盖安装 Roblox，保留登录。")
             }
-            "enable_exp_fps" -> "向 base.apk 注入 DEX 并修改清单，启动时改写 FramerateCap。"
-            else -> "首次需卸载官方原版（会清除登录），后续可直接覆盖更新。\n" +
+            "enable_exp_fps" -> AppStrings.get(R.string.scr_mods_7da095, "向 base.apk 注入 DEX 并修改清单，启动时改写 FramerateCap。")
+            else -> AppStrings.get(R.string.scr_mods_9effb1, "首次需卸载官方原版（会清除登录），后续可直接覆盖更新。\n") +
                 if (repack.experimentalFpsUnlockEnabled) {
-                    "已开启 FPS 注入，有高封号风险。"
+                    AppStrings.get(R.string.scr_mods_0e2039, "已开启 FPS 注入，有高封号风险。")
                 } else {
-                    "当前仅替换资源，无法通过商店更新。"
+                    AppStrings.get(R.string.scr_mods_baff89, "当前仅替换资源，无法通过商店更新。")
                 }
         }
         val confirmText = when (action) {
-            "restore" -> "继续还原"
-            "uninstall" -> "开始卸载"
-            "export" -> "知晓并导出"
-            "apply_direct" -> "知晓并安装"
-            "enable_exp_fps" -> "确认开启实验功能"
-            else -> "知晓并打包"
+            "restore" -> AppStrings.get(R.string.scr_mods_6bd7ca, "继续还原")
+            "uninstall" -> AppStrings.get(R.string.scr_mods_7f4625, "开始卸载")
+            "export" -> AppStrings.get(R.string.scr_mods_91be07, "知晓并导出")
+            "apply_direct" -> AppStrings.get(R.string.scr_mods_6ad091, "知晓并安装")
+            "enable_exp_fps" -> AppStrings.get(R.string.scr_mods_574949, "确认开启实验功能")
+            else -> AppStrings.get(R.string.scr_mods_de7e3e, "知晓并打包")
         }
         AlertDialog(
             onDismissRequest = { confirmAction = null },
@@ -514,15 +516,15 @@ fun ModsScreen(
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
-                                        text = if (action == "enable_exp_fps" || repack.experimentalFpsUnlockEnabled) "极高封号风险警告" else "封号与免责说明",
+                                        text = if (action == "enable_exp_fps" || repack.experimentalFpsUnlockEnabled) AppStrings.get(R.string.scr_mods_9f7c9b, "极高封号风险警告") else AppStrings.get(R.string.scr_mods_0577c0, "封号与免责说明"),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = if (action == "enable_exp_fps" || repack.experimentalFpsUnlockEnabled) {
-                                            "修改 DEX 与清单易触发反作弊导致封号或闪退，仅建议小号测试，后果自负。"
+                                            AppStrings.get(R.string.scr_mods_0ea7cb, "修改 DEX 与清单易触发反作弊导致封号或闪退，仅建议小号测试，后果自负。")
                                         } else {
-                                            "修改签名可能触发风控或封号，且无法通过商店更新，后果自负。"
+                                            AppStrings.get(R.string.scr_mods_01099e, "修改签名可能触发风控或封号，且无法通过商店更新，后果自负。")
                                         },
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -545,7 +547,7 @@ fun ModsScreen(
                                     onCheckedChange = { dialogRiskChecked = it }
                                 )
                                 Text(
-                                    text = "我已知晓风险并自行承担",
+                                    text = AppStrings.get(R.string.scr_mods_78fd64, "我已知晓风险并自行承担"),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -555,7 +557,7 @@ fun ModsScreen(
                     }
                     if (showUninstallModes) {
                         Text(
-                            text = "卸载方式",
+                            text = AppStrings.get(R.string.scr_mods_25c340, "卸载方式"),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -586,7 +588,7 @@ fun ModsScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = if (mode == RepackUninstallMode.AUTO_SILENT && !canSilentUninstall) {
-                                                "${mode.label}（需先连接 Shizuku / ADB）"
+                                                AppStrings.get(R.string.scr_mods_2b522b, "${mode.label}（需先连接 Shizuku / ADB）", mode.label)
                                             } else {
                                                 mode.label
                                             },
@@ -634,7 +636,7 @@ fun ModsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmAction = null }) {
-                    Text("取消")
+                    Text(AppStrings.get(R.string.cmp_colorpicker_4d0b46, "取消"))
                 }
             }
         )
@@ -739,8 +741,8 @@ private fun LocalModsSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ExpressiveSectionHeader(
-            title = "本地 Mod 包",
-            subtitle = "已启用 ${state.enabledModsCount} / ${state.localMods.size}",
+            title = AppStrings.get(R.string.scr_mods_025155, "本地 Mod 包"),
+            subtitle = AppStrings.get(R.string.scr_mods_445d70, "已启用 ${state.enabledModsCount} / ${state.localMods.size}", state.enabledModsCount, state.localMods.size),
             trailing = {
                 FilledTonalButton(
                     onClick = onPickPack,
@@ -753,7 +755,7 @@ private fun LocalModsSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("导入压缩包")
+                    Text(AppStrings.get(R.string.scr_mods_97b744, "导入压缩包"))
                 }
             }
         )
@@ -761,9 +763,9 @@ private fun LocalModsSection(
         if (state.localMods.isEmpty()) {
             EmptyStateCard(
                 icon = Icons.Rounded.Extension,
-                title = "暂无本地 Mod",
-                subtitle = "可从社区下载，或导入本地 .zip / .7z 包",
-                actionLabel = "选择压缩包",
+                title = AppStrings.get(R.string.scr_mods_260c72, "暂无本地 Mod"),
+                subtitle = AppStrings.get(R.string.scr_mods_d00dc5, "可从社区下载，或导入本地 .zip / .7z 包"),
+                actionLabel = AppStrings.get(R.string.scr_mods_b19d94, "选择压缩包"),
                 onAction = onPickPack
             )
         } else {
@@ -774,7 +776,7 @@ private fun LocalModsSection(
                         val meta = buildString {
                             append("${mod.author} / ${mod.version} / $sizeLabel")
                             if (mod.hasConflict && !mod.conflictHint.isNullOrBlank()) {
-                                append("\n冲突提示：${mod.conflictHint}")
+                                append(AppStrings.get(R.string.scr_mods_ad2de0, "\n冲突提示：${mod.conflictHint}", mod.conflictHint))
                             }
                         }
                         ExpressiveListItem(
@@ -798,7 +800,7 @@ private fun LocalModsSection(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.DeleteOutline,
-                                            contentDescription = "删除 Mod",
+                                            contentDescription = AppStrings.get(R.string.scr_mods_83bd24, "删除 Mod"),
                                             tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(20.dp)
                                         )
@@ -828,7 +830,7 @@ private fun QuickCustomizeSection(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            ExpressiveSectionHeader(title = "音效与光标")
+            ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_mods_18c1cf, "音效与光标"))
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -842,7 +844,7 @@ private fun QuickCustomizeSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "音效预设",
+                        text = AppStrings.get(R.string.scr_mods_296efe, "音效预设"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -883,7 +885,7 @@ private fun QuickCustomizeSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "光标样式",
+                        text = AppStrings.get(R.string.scr_mods_5a0a67, "光标样式"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -929,7 +931,7 @@ private fun GameFontsSection(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ExpressiveSectionHeader(title = "游戏字体")
+        ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_mods_4228ff, "游戏字体"))
 
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             FontScope.entries.forEachIndexed { index, scope ->
@@ -993,7 +995,7 @@ private fun GameFontsSection(
 
                 state.fontConfig.customFontName?.let { fileName ->
                     Text(
-                        text = "本地字体文件：$fileName",
+                        text = AppStrings.get(R.string.scr_mods_6f76d3, "本地字体文件：$fileName", fileName),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -1087,9 +1089,9 @@ private fun CatalogModCard(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 when (downloadState!!.stage) {
-                                    ModDownloadStage.DOWNLOADING -> pct?.let { "$it%" } ?: "下载中"
-                                    ModDownloadStage.VERIFYING -> "校验中"
-                                    ModDownloadStage.EXTRACTING -> "安装中"
+                                    ModDownloadStage.DOWNLOADING -> pct?.let { "$it%" } ?: AppStrings.get(R.string.scr_mods_327d59, "下载中")
+                                    ModDownloadStage.VERIFYING -> AppStrings.get(R.string.scr_mods_f64375, "校验中")
+                                    ModDownloadStage.EXTRACTING -> AppStrings.get(R.string.scr_mods_411642, "安装中")
                                 }
                             )
                         }
@@ -1107,7 +1109,7 @@ private fun CatalogModCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("更新")
+                            Text(AppStrings.get(R.string.scr_mods_d9db02, "更新"))
                         }
                     }
                     mod.installed -> {
@@ -1123,7 +1125,7 @@ private fun CatalogModCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("已安装")
+                            Text(AppStrings.get(R.string.ui_app_eb88ff, "已安装"))
                         }
                     }
                     else -> {
@@ -1139,7 +1141,7 @@ private fun CatalogModCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("下载")
+                            Text(AppStrings.get(R.string.scr_mods_2b9d01, "下载"))
                         }
                     }
                 }
@@ -1210,7 +1212,7 @@ private fun CatalogModCard(
             ) {
                 if (mod.hasUpdate) {
                     StatusPill(
-                        text = "有可用更新",
+                        text = AppStrings.get(R.string.scr_mods_fb725d, "有可用更新"),
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         dotColor = MaterialTheme.colorScheme.tertiary
@@ -1233,7 +1235,7 @@ private fun CatalogModCard(
                 )
                 if (mod.downloads != "—") {
                     StatusPill(
-                        text = "${mod.downloads} 下载",
+                        text = AppStrings.get(R.string.scr_mods_7ce27f, "${mod.downloads} 下载", mod.downloads),
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1262,12 +1264,12 @@ private fun NonRootRepackCard(
     val installed = state.selectedAppInfo?.installed == true || sourceInstalled
     val backupSizeMb = repack.backupSizeBytes / (1024.0 * 1024.0)
     val sigPillText = when {
-        repack.coexistRepackEnabled && repack.installedUsesFlowstrapSignature -> "共存版已安装"
-        repack.coexistRepackEnabled -> "共存模式"
-        repack.installedUsesFlowstrapSignature -> "本地签名"
-        installed -> "官方原版"
-        repack.hasPristineBackup -> "已有备份"
-        else -> "未安装"
+        repack.coexistRepackEnabled && repack.installedUsesFlowstrapSignature -> AppStrings.get(R.string.scr_mods_136062, "共存版已安装")
+        repack.coexistRepackEnabled -> AppStrings.get(R.string.scr_mods_154cb8, "共存模式")
+        repack.installedUsesFlowstrapSignature -> AppStrings.get(R.string.scr_mods_1ceb7a, "本地签名")
+        installed -> AppStrings.get(R.string.scr_mods_d73029, "官方原版")
+        repack.hasPristineBackup -> AppStrings.get(R.string.scr_mods_b793e7, "已有备份")
+        else -> AppStrings.get(R.string.ui_app_6f7dc9, "未安装")
     }
     val sigContainer = when {
         repack.installedUsesFlowstrapSignature -> MaterialTheme.colorScheme.primaryContainer
@@ -1281,7 +1283,7 @@ private fun NonRootRepackCard(
     }
 
     val targetFps = state.engineDraft.fpsCap
-    val fpsLabel = if (targetFps == 0) "未设置" else formatFpsCapLabel(targetFps)
+    val fpsLabel = if (targetFps == 0) AppStrings.get(R.string.scr_mods_55a04b, "未设置") else formatFpsCapLabel(targetFps)
     val needsFpsRepack = repack.needsRepackForFps(targetFps)
 
     Surface(
@@ -1303,7 +1305,7 @@ private fun NonRootRepackCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "免 Root 重打包",
+                        text = AppStrings.get(R.string.scr_mods_25dbd4, "免 Root 重打包"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -1318,7 +1320,7 @@ private fun NonRootRepackCard(
                         )
                         if (repack.installedUsesFlowstrapSignature && repack.bakedFpsCap != null) {
                             StatusPill(
-                                text = "已打包 ${formatFpsCapLabel(repack.bakedFpsCap)}",
+                                text = AppStrings.get(R.string.scr_mods_1c55ac, "已打包 ${formatFpsCapLabel(repack.bakedFpsCap)}", formatFpsCapLabel(repack.bakedFpsCap)),
                                 containerColor = if (needsFpsRepack) {
                                     MaterialTheme.colorScheme.tertiaryContainer
                                 } else {
@@ -1333,14 +1335,14 @@ private fun NonRootRepackCard(
                         }
                         if (repack.hasPristineBackup) {
                             StatusPill(
-                                text = String.format(Locale.US, "备份 %.0f MB", backupSizeMb),
+                                text = String.format(Locale.US, AppStrings.get(R.string.scr_mods_54649c, "备份 %.0f MB"), backupSizeMb),
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         repack.preferredInstallerName?.let { installerName ->
                             StatusPill(
-                                text = "安装器：$installerName",
+                                text = AppStrings.get(R.string.scr_mods_823a4e, "安装器：$installerName", installerName),
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -1348,13 +1350,13 @@ private fun NonRootRepackCard(
                     }
                 }
                 TextButton(onClick = onOpenHelper) {
-                    Text("配置 Root")
+                    Text(AppStrings.get(R.string.cmp_friendmonitor_038c50, "配置 Root"))
                 }
             }
 
             Text(
                 text = if (repack.experimentalFpsUnlockEnabled) {
-                    "${state.enabledModsCount} Mod，${state.fontConfig.selectedFont.label}，目标 $fpsLabel"
+                    AppStrings.get(R.string.scr_mods_27ce77, "${state.enabledModsCount} Mod，${state.fontConfig.selectedFont.label}，目标 $fpsLabel", state.enabledModsCount, state.fontConfig.selectedFont.label, fpsLabel)
                 } else {
                     "${state.enabledModsCount} Mod，${state.fontConfig.selectedFont.label}"
                 },
@@ -1379,12 +1381,12 @@ private fun NonRootRepackCard(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "共存版重打包",
+                            text = AppStrings.get(R.string.scr_mods_78234e, "共存版重打包"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "包名 ${state.selectedTarget.coexistTarget.packageName}，可与原版并存",
+                            text = AppStrings.get(R.string.scr_mods_be2d6b, "包名 ${state.selectedTarget.coexistTarget.packageName}，可与原版并存", state.selectedTarget.coexistTarget.packageName),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1423,12 +1425,12 @@ private fun NonRootRepackCard(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "实验性：免 Root 解除帧率上限",
+                                    text = AppStrings.get(R.string.scr_mods_7594f0, "实验性：免 Root 解除帧率上限"),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
                                 StatusPill(
-                                    text = "极大封号风险",
+                                    text = AppStrings.get(R.string.scr_mods_02b682, "极大封号风险"),
                                     containerColor = MaterialTheme.colorScheme.error,
                                     contentColor = MaterialTheme.colorScheme.onError
                                 )
@@ -1436,11 +1438,11 @@ private fun NonRootRepackCard(
                             Text(
                                 text = when {
                                     needsFpsRepack ->
-                                        "已安装版本固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，点击「打包并安装」更新为 $fpsLabel"
+                                        AppStrings.get(R.string.scr_mods_9d511f, "已安装版本固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，点击「打包并安装」更新为 $fpsLabel", formatFpsCapLabel(repack.bakedFpsCap!!), fpsLabel)
                                     targetFps > 0 ->
-                                        "打包时注入 DEX 与清单，启动后改写 FramerateCap（当前目标 $fpsLabel）"
+                                        AppStrings.get(R.string.scr_mods_2d9560, "打包时注入 DEX 与清单，启动后改写 FramerateCap（当前目标 $fpsLabel）", fpsLabel)
                                     else ->
-                                        "打包时注入 DEX 与清单，需先在「引擎」页设置大于 0 的目标帧率"
+                                        AppStrings.get(R.string.scr_mods_6a0f7e, "打包时注入 DEX 与清单，需先在「引擎」页设置大于 0 的目标帧率")
                                 },
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -1463,7 +1465,7 @@ private fun NonRootRepackCard(
                                 .size(15.dp)
                         )
                         Text(
-                            text = "重打包会改签名，开启 FPS 注入会改代码和清单，有高封号风险。",
+                            text = AppStrings.get(R.string.scr_mods_44c921, "重打包会改签名，开启 FPS 注入会改代码和清单，有高封号风险。"),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -1477,7 +1479,7 @@ private fun NonRootRepackCard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = repack.detail.ifBlank { "正在处理…" },
+                        text = repack.detail.ifBlank { AppStrings.get(R.string.scr_mods_ce9fd5, "正在处理…") },
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -1520,12 +1522,12 @@ private fun NonRootRepackCard(
                         Text(
                             text = if (repack.stage == ModRepackStage.READY_TO_INSTALL) {
                                 when {
-                                    repack.stagedIsRestore -> "旧版已卸载，点击装回原版 Roblox"
-                                    repack.installedUsesFlowstrapSignature -> "重打包版本已就绪，点击覆盖安装"
-                                    else -> "旧版已卸载，点击安装重打包版本"
+                                    repack.stagedIsRestore -> AppStrings.get(R.string.scr_mods_9760fd, "旧版已卸载，点击装回原版 Roblox")
+                                    repack.installedUsesFlowstrapSignature -> AppStrings.get(R.string.data_apkrepackengine_5ffd3a, "重打包版本已就绪，点击覆盖安装")
+                                    else -> AppStrings.get(R.string.scr_mods_fb66b8, "旧版已卸载，点击安装重打包版本")
                                 }
                             } else {
-                                if (repack.stagedIsRestore) "原版安装包已就绪，请先卸载当前自签名版" else "重打包已完成，请先卸载原版 Roblox 后安装"
+                                if (repack.stagedIsRestore) AppStrings.get(R.string.scr_mods_ee0253, "原版安装包已就绪，请先卸载当前自签名版") else AppStrings.get(R.string.scr_mods_49172f, "重打包已完成，请先卸载原版 Roblox 后安装")
                             },
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium
@@ -1537,7 +1539,7 @@ private fun NonRootRepackCard(
                                     enabled = !state.busy && !repack.isBusy,
                                     shape = RoundedCornerShape(14.dp)
                                 ) {
-                                    Text("卸载旧版")
+                                    Text(AppStrings.get(R.string.scr_mods_c91552, "卸载旧版"))
                                 }
                             }
                             Button(
@@ -1551,7 +1553,7 @@ private fun NonRootRepackCard(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("立即安装")
+                                Text(AppStrings.get(R.string.scr_mods_961556, "立即安装"))
                             }
                         }
                     }
@@ -1582,7 +1584,7 @@ private fun NonRootRepackCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("打包并安装")
+                    Text(AppStrings.get(R.string.scr_mods_704f9c, "打包并安装"))
                 }
                 FilledTonalButton(
                     onClick = onExport,
@@ -1595,7 +1597,7 @@ private fun NonRootRepackCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("导出安装包")
+                    Text(AppStrings.get(R.string.scr_mods_82985f, "导出安装包"))
                 }
             }
 
@@ -1619,14 +1621,14 @@ private fun NonRootRepackCard(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("还原原版")
+                                Text(AppStrings.get(R.string.scr_mods_7fbd70, "还原原版"))
                             }
                         }
                         TextButton(
                             onClick = onClearBackup,
                             enabled = !state.busy && !repack.isBusy
                         ) {
-                            Text("清理备份")
+                            Text(AppStrings.get(R.string.scr_mods_2fc10a, "清理备份"))
                         }
                     }
                 }

@@ -67,7 +67,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.flowstrap.mobile.ui.rememberJsonPicker
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import com.flowstrap.mobile.i18n.AppLanguage
+import com.flowstrap.mobile.i18n.AppLocales
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,6 +97,8 @@ import com.flowstrap.mobile.ui.components.StatusPill
 import com.flowstrap.mobile.ui.theme.TimePalette
 import com.flowstrap.mobile.ui.theme.isWallpaperDynamicColorSupported
 import com.flowstrap.mobile.ui.theme.parseHexColor
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 @Suppress("DEPRECATION")
 @OptIn(ExperimentalLayoutApi::class)
@@ -181,7 +186,7 @@ fun AppearanceScreen(
             ) {
                 Icon(Icons.Rounded.Info, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("关于 Flowstrap 和版本更新")
+                Text(AppStrings.get(R.string.scr_appearance_855c33, "关于 Flowstrap 和版本更新"))
             }
         }
     }
@@ -195,7 +200,7 @@ private fun MonetColorSection(
     wallpaperSupported: Boolean
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ExpressiveSectionHeader(title = "莫奈取色")
+                ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_appearance_7fc214, "莫奈取色"))
 
                 // 3-way ThemeSeedMode selector
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -248,7 +253,7 @@ private fun MonetColorSection(
                                         )
                                         Column {
                                             Text(
-                                                text = "系统莫奈取色",
+                                                text = AppStrings.get(R.string.scr_appearance_0651e6, "系统莫奈取色"),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -262,13 +267,13 @@ private fun MonetColorSection(
                                         }
                                     }
                                     StatusPill(
-                                        text = "已跟随系统",
+                                        text = AppStrings.get(R.string.scr_appearance_76c628, "已跟随系统"),
                                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                 }
                                 Text(
-                                    text = "跟随壁纸自动换色",
+                                    text = AppStrings.get(R.string.scr_appearance_bc1274, "跟随壁纸自动换色"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -292,7 +297,7 @@ private fun MonetColorSection(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = "Android 12 以下使用时段配色",
+                                    text = AppStrings.get(R.string.scr_appearance_a2a2d8, "Android 12 以下使用时段配色"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
@@ -329,7 +334,7 @@ private fun MonetColorSection(
                                     )
                                     Column {
                                         Text(
-                                            text = "当前时段：${state.currentTimePeriod.name}",
+                                            text = AppStrings.get(R.string.scr_appearance_fb5c66, "当前时段：${state.currentTimePeriod.name}", state.currentTimePeriod.name),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -393,7 +398,7 @@ private fun MonetColorSection(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text("再抽一枚")
+                                    Text(AppStrings.get(R.string.scr_appearance_2e31ca, "再抽一枚"))
                                 }
                                 OutlinedButton(
                                     onClick = { viewModel.useCurrentTimeSeedAsFixed() },
@@ -406,7 +411,7 @@ private fun MonetColorSection(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text("用作固定色")
+                                    Text(AppStrings.get(R.string.scr_appearance_193e00, "用作固定色"))
                                 }
                             }
                         }
@@ -418,7 +423,7 @@ private fun MonetColorSection(
                     var showColorPicker by remember { mutableStateOf(false) }
                     val matchedPreset = TimePalette.fixedPresets
                         .firstOrNull { it.second.equals(state.themeConfig.fixedSeedHex, ignoreCase = true) }
-                    val matchedName = matchedPreset?.first ?: "自定义主色"
+                    val matchedName = matchedPreset?.first ?: AppStrings.get(R.string.cmp_colorpicker_13fba9, "自定义主色")
                     val isCustomSelected = matchedPreset == null
 
                     Surface(
@@ -436,7 +441,7 @@ private fun MonetColorSection(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "固定莫奈主色：$matchedName",
+                                    text = AppStrings.get(R.string.scr_appearance_b17661, "固定莫奈主色：$matchedName", matchedName),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -480,7 +485,7 @@ private fun MonetColorSection(
                                             if (selected) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.Check,
-                                                    contentDescription = "已选中 $name",
+                                                    contentDescription = AppStrings.get(R.string.scr_appearance_9c5ac6, "已选中 $name", name),
                                                     tint = Color.White,
                                                     modifier = Modifier.size(20.dp)
                                                 )
@@ -529,9 +534,48 @@ private fun MonetColorSection(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        val context = LocalContext.current
+                        val currentLanguage = remember { AppLocales.current(context) }
+                        val languageOptions = listOf(
+                            AppLanguage.SYSTEM to AppStrings.get(R.string.lang_system, "跟随系统"),
+                            AppLanguage.ZH_CN to AppStrings.get(R.string.lang_zh_cn, "中文"),
+                            AppLanguage.EN to AppStrings.get(R.string.lang_en, "English")
+                        )
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "深浅色模式",
+                                text = AppStrings.get(R.string.lang_section_title, "语言"),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                languageOptions.forEachIndexed { index, (lang, label) ->
+                                    SegmentedButton(
+                                        selected = currentLanguage == lang,
+                                        onClick = {
+                                            if (currentLanguage != lang) {
+                                                AppLocales.apply(context, lang)
+                                            }
+                                        },
+                                        shape = SegmentedButtonDefaults.itemShape(
+                                            index = index,
+                                            count = languageOptions.size
+                                        ),
+                                        label = {
+                                            Text(
+                                                text = label,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = AppStrings.get(R.string.scr_appearance_b6fc7b, "深浅色模式"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -552,7 +596,7 @@ private fun MonetColorSection(
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "色板风格",
+                                text = AppStrings.get(R.string.scr_appearance_571346, "色板风格"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -572,7 +616,7 @@ private fun MonetColorSection(
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "对比度",
+                                text = AppStrings.get(R.string.scr_appearance_9212a1, "对比度"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -598,12 +642,12 @@ private fun MonetColorSection(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "弹性动效",
+                                    text = AppStrings.get(R.string.scr_appearance_4cf828, "弹性动效"),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "弹簧过渡",
+                                    text = AppStrings.get(R.string.scr_appearance_0f0894, "弹簧过渡"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -617,7 +661,7 @@ private fun MonetColorSection(
                         // Live 5-swatch Monet color strip
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "实时莫奈色板预览",
+                                text = AppStrings.get(R.string.scr_appearance_dafce8, "实时莫奈色板预览"),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -667,7 +711,7 @@ internal fun UpdatesSection(
 ) {
     val upd = state.updateState
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ExpressiveSectionHeader(title = "启动器更新")
+                ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_appearance_e669ab, "启动器更新"))
 
                 MonetReleaseBanner(
                     channel = upd.channel,
@@ -706,7 +750,7 @@ internal fun UpdatesSection(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "当前版本：${upd.currentVersion}",
+                                    text = AppStrings.get(R.string.scr_appearance_71a7dc, "当前版本：${upd.currentVersion}", upd.currentVersion),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -720,7 +764,7 @@ internal fun UpdatesSection(
                             }
                             if (upd.hasUpdate && upd.latestVersion != null) {
                                 StatusPill(
-                                    text = "新版本 ${upd.latestVersion}",
+                                    text = AppStrings.get(R.string.scr_appearance_d578db, "新版本 ${upd.latestVersion}", upd.latestVersion),
                                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                                     dotColor = MaterialTheme.colorScheme.tertiary
@@ -736,7 +780,7 @@ internal fun UpdatesSection(
 
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "更新说明",
+                                text = AppStrings.get(R.string.scr_appearance_c62021, "更新说明"),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -761,8 +805,8 @@ internal fun UpdatesSection(
                                 )
                                 Text(
                                     text = upd.downloadStatus?.let {
-                                        "正在下载 ${(upd.downloadProgress * 100).toInt()}%，$it"
-                                    } ?: "正在下载更新 ${(upd.downloadProgress * 100).toInt()}%",
+                                        AppStrings.get(R.string.scr_appearance_6f4a83, "正在下载 ${(upd.downloadProgress * 100).toInt()}%，$it", (upd.downloadProgress * 100).toInt(), it)
+                                    } ?: AppStrings.get(R.string.scr_appearance_1297b8, "正在下载更新 ${(upd.downloadProgress * 100).toInt()}%", (upd.downloadProgress * 100).toInt()),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -787,7 +831,7 @@ internal fun UpdatesSection(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("检查更新")
+                                Text(AppStrings.get(R.string.scr_appearance_a6df38, "检查更新"))
                             }
                             Button(
                                 onClick = { viewModel.downloadUpdate() },
@@ -801,7 +845,7 @@ internal fun UpdatesSection(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("下载更新")
+                                Text(AppStrings.get(R.string.scr_appearance_c1f18f, "下载更新"))
                             }
                         }
                     }
@@ -822,10 +866,10 @@ private fun RobloxUpdateCard(
         .firstOrNull { it.target == com.flowstrap.mobile.domain.model.RobloxTarget.GLOBAL }
         ?.takeIf { it.installed }
         ?.versionName
-        ?: "未安装"
+        ?: AppStrings.get(R.string.ui_app_6f7dc9, "未安装")
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ExpressiveSectionHeader(title = "Roblox 客户端更新")
+        ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_appearance_5d86df, "Roblox 客户端更新"))
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -842,15 +886,15 @@ private fun RobloxUpdateCard(
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "国际版 Roblox",
+                            text = AppStrings.get(R.string.scr_appearance_33202c, "国际版 Roblox"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = if (upd.latestVersion != null) {
-                                "当前 $installedText，最新 ${upd.latestVersion}"
+                                AppStrings.get(R.string.scr_appearance_5e097f, "当前 $installedText，最新 ${upd.latestVersion}", installedText, upd.latestVersion)
                             } else {
-                                "当前 $installedText"
+                                AppStrings.get(R.string.cmp_monetreleasebanner_9b1666, "当前 $installedText", installedText)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -858,14 +902,14 @@ private fun RobloxUpdateCard(
                     }
                     if (upd.hasUpdate && upd.latestVersion != null) {
                         StatusPill(
-                            text = "新版本 ${upd.latestVersion}",
+                            text = AppStrings.get(R.string.scr_appearance_d578db, "新版本 ${upd.latestVersion}", upd.latestVersion),
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                             dotColor = MaterialTheme.colorScheme.tertiary
                         )
                     } else if (upd.latestVersion != null && !upd.hasUpdate) {
                         StatusPill(
-                            text = "已最新",
+                            text = AppStrings.get(R.string.scr_appearance_80eb58, "已最新"),
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -874,7 +918,7 @@ private fun RobloxUpdateCard(
 
                 Text(
                     text = if (isVng) {
-                        "仅支持国际版 Roblox"
+                        AppStrings.get(R.string.scr_appearance_613a07, "仅支持国际版 Roblox")
                     } else {
                         upd.status
                     },
@@ -894,8 +938,8 @@ private fun RobloxUpdateCard(
                         )
                         Text(
                             text = upd.downloadStatus?.let {
-                                "正在下载 ${(upd.downloadProgress * 100).toInt()}%，$it"
-                            } ?: "正在下载 Roblox ${(upd.downloadProgress * 100).toInt()}%",
+                                AppStrings.get(R.string.scr_appearance_6f4a83, "正在下载 ${(upd.downloadProgress * 100).toInt()}%，$it", (upd.downloadProgress * 100).toInt(), it)
+                            } ?: AppStrings.get(R.string.scr_appearance_e3d913, "正在下载 Roblox ${(upd.downloadProgress * 100).toInt()}%", (upd.downloadProgress * 100).toInt()),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -920,7 +964,7 @@ private fun RobloxUpdateCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("检查更新")
+                        Text(AppStrings.get(R.string.scr_appearance_a6df38, "检查更新"))
                     }
                     Button(
                         onClick = { viewModel.downloadRobloxUpdate() },
@@ -934,7 +978,7 @@ private fun RobloxUpdateCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(if (installedText == "未安装") "下载安装" else "下载更新")
+                        Text(if (installedText == AppStrings.get(R.string.ui_app_6f7dc9, "未安装")) AppStrings.get(R.string.scr_appearance_a5020b, "下载安装") else AppStrings.get(R.string.scr_appearance_c1f18f, "下载更新"))
                     }
                 }
             }
@@ -951,7 +995,7 @@ private fun DeviceAndPermissionsSection(
     val targetSubtitle = if (selectedApp?.installed == true) {
         "${state.selectedTarget.displayName} v${selectedApp.versionName ?: "未知"}"
     } else {
-        "${state.selectedTarget.displayName}（未安装）"
+        AppStrings.get(R.string.scr_appearance_70d18f, "${state.selectedTarget.displayName}（未安装）", state.selectedTarget.displayName)
     }
     val helperSubtitle = buildString {
         append(state.helperStatus.mode.label)
@@ -959,12 +1003,12 @@ private fun DeviceAndPermissionsSection(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ExpressiveSectionHeader(title = "设备与权限")
+                ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_appearance_e23c91, "设备与权限"))
                 ExpressiveListGroup(
                     items = listOf(
                         { shape ->
                             ExpressiveListItem(
-                                title = "目标客户端",
+                                title = AppStrings.get(R.string.ui_app_dab0ef, "目标客户端"),
                                 subtitle = targetSubtitle,
                                 shape = shape,
                                 leading = {
@@ -985,7 +1029,7 @@ private fun DeviceAndPermissionsSection(
                         },
                         { shape ->
                             ExpressiveListItem(
-                                title = "权限助手",
+                                title = AppStrings.get(R.string.ui_app_3b9c7f, "权限助手"),
                                 subtitle = helperSubtitle,
                                 shape = shape,
                                 leading = {
@@ -1006,8 +1050,8 @@ private fun DeviceAndPermissionsSection(
                         },
                         { shape ->
                             ExpressiveListItem(
-                                title = "重新打开引导",
-                                subtitle = "初始设置",
+                                title = AppStrings.get(R.string.scr_appearance_d2cca2, "重新打开引导"),
+                                subtitle = AppStrings.get(R.string.scr_appearance_cff33e, "初始设置"),
                                 shape = shape,
                                 leading = {
                                     Icon(
@@ -1042,8 +1086,8 @@ private fun BackupAndDebugSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ExpressiveSectionHeader(
-            title = "备份",
-            subtitle = if (state.hasUnsavedChanges) "请先保存或重置修改" else "不含 Mod 与字体文件"
+            title = AppStrings.get(R.string.scr_appearance_2aadd3, "备份"),
+            subtitle = if (state.hasUnsavedChanges) AppStrings.get(R.string.scr_appearance_89ad42, "请先保存或重置修改") else AppStrings.get(R.string.scr_appearance_0b424e, "不含 Mod 与字体文件")
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1061,7 +1105,7 @@ private fun BackupAndDebugSection(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(6.dp))
-                Text("导出 JSON")
+                Text(AppStrings.get(R.string.scr_appearance_3b9ec1, "导出 JSON"))
             }
             OutlinedButton(
                 onClick = onImport,
@@ -1075,7 +1119,7 @@ private fun BackupAndDebugSection(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(6.dp))
-                Text("导入备份")
+                Text(AppStrings.get(R.string.scr_appearance_a26f1a, "导入备份"))
             }
         }
 
@@ -1108,12 +1152,12 @@ private fun BackupAndDebugSection(
                             )
                             Column {
                                 Text(
-                                    text = "UI 演示模拟",
+                                    text = AppStrings.get(R.string.scr_appearance_9842be, "UI 演示模拟"),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "模拟权限与安装状态",
+                                    text = AppStrings.get(R.string.scr_appearance_51e218, "模拟权限与安装状态"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1125,7 +1169,7 @@ private fun BackupAndDebugSection(
                             } else {
                                 Icons.Rounded.ExpandMore
                             },
-                            contentDescription = if (demoExpanded) "收起" else "展开"
+                            contentDescription = if (demoExpanded) AppStrings.get(R.string.scr_appearance_5d5815, "收起") else AppStrings.get(R.string.scr_appearance_b0e248, "展开")
                         )
                     }
 
@@ -1137,7 +1181,7 @@ private fun BackupAndDebugSection(
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = "模拟权限等级",
+                                    text = AppStrings.get(R.string.scr_appearance_1feacf, "模拟权限等级"),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -1157,7 +1201,7 @@ private fun BackupAndDebugSection(
 
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = "模拟客户端安装状态",
+                                    text = AppStrings.get(R.string.scr_appearance_22c9cf, "模拟客户端安装状态"),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold
                                 )

@@ -19,6 +19,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 /**
  * Manages a persistent local RSA-2048 signing identity (PKCS#12) and signs APKs
@@ -72,9 +74,9 @@ internal class LocalApkSigner(private val dir: File) {
         val ks = KeyStore.getInstance("PKCS12")
         file.inputStream().use { ks.load(it, STORE_PASS) }
         val key = ks.getKey(KEY_ALIAS, STORE_PASS) as? PrivateKey
-            ?: error("本地签名密钥缺失")
+            ?: error(AppStrings.get(R.string.data_localapksigner_66af44, "本地签名密钥缺失"))
         val cert = ks.getCertificate(KEY_ALIAS) as? X509Certificate
-            ?: error("本地签名证书缺失")
+            ?: error(AppStrings.get(R.string.data_localapksigner_37323c, "本地签名证书缺失"))
         return SigningMaterial(key, cert, sha256Hex(cert.encoded))
     }
 
@@ -96,7 +98,7 @@ internal class LocalApkSigner(private val dir: File) {
             tmp.setWritable(false, false)
             tmp.setWritable(true, true)
             if (file.exists()) file.delete()
-            check(tmp.renameTo(file)) { "无法保存本地签名密钥" }
+            check(tmp.renameTo(file)) { AppStrings.get(R.string.data_localapksigner_a548b0, "无法保存本地签名密钥") }
             file.setReadable(false, false)
             file.setReadable(true, true)
             file.setWritable(false, false)
@@ -137,9 +139,9 @@ internal class LocalApkSigner(private val dir: File) {
             .build()
             .verify()
         if (!verification.isVerified) {
-            val detail = verification.errors.firstOrNull()?.toString() ?: "未知校验错误"
+            val detail = verification.errors.firstOrNull()?.toString() ?: AppStrings.get(R.string.data_localapksigner_66ffb2, "未知校验错误")
             outputApk.delete()
-            error("重签名校验失败：$detail")
+            error(AppStrings.get(R.string.data_localapksigner_652342, "重签名校验失败：$detail", detail))
         }
     }
 

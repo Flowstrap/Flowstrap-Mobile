@@ -27,6 +27,8 @@ import java.security.MessageDigest
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 /**
  * Non-root Roblox APK repacking engine.
@@ -184,7 +186,7 @@ internal class ApkRepackEngine(
                 stagedDir(outputTarget).deleteRecursively()
                 externalHandoffTarget = null
                 externalHandoffBaseUpdateTime = -1L
-                val msg = "已通过 ${preferredInstaller?.label ?: "第三方安装器"} 安装完成"
+                val msg = AppStrings.get(R.string.data_apkrepackengine_8e5e90, "已通过 ${preferredInstaller?.label ?: AppStrings.get(R.string.fallback_third_party_installer, "第三方安装器")} 安装完成", preferredInstaller?.label ?: AppStrings.get(R.string.fallback_third_party_installer, "第三方安装器"))
                 journal.log(msg, "INFO")
                 return ModRepackState(
                     stage = ModRepackStage.SUCCEEDED,
@@ -206,7 +208,7 @@ internal class ApkRepackEngine(
                 stagedDir(outputTarget).deleteRecursively()
                 externalHandoffTarget = null
                 externalHandoffBaseUpdateTime = -1L
-                val msg = "已还原官方原版"
+                val msg = AppStrings.get(R.string.data_apkrepackengine_1ba173, "已还原官方原版")
                 journal.log(msg, "INFO")
                 return ModRepackState(
                     stage = ModRepackStage.SUCCEEDED,
@@ -249,13 +251,13 @@ internal class ApkRepackEngine(
             detail = when (nextStage) {
                 ModRepackStage.READY_TO_INSTALL ->
                     when {
-                        staged?.isRestore == true -> "原版安装包已就绪，点击即可装回"
-                        usesFlowstrap -> "重打包版本已就绪，点击覆盖安装"
-                        effectiveCoexist -> "共存版已就绪，点击直接安装"
-                        else -> "已检测到旧版已卸载，点击立即安装"
+                        staged?.isRestore == true -> AppStrings.get(R.string.data_apkrepackengine_ebc592, "原版安装包已就绪，点击即可装回")
+                        usesFlowstrap -> AppStrings.get(R.string.data_apkrepackengine_5ffd3a, "重打包版本已就绪，点击覆盖安装")
+                        effectiveCoexist -> AppStrings.get(R.string.data_apkrepackengine_e75da7, "共存版已就绪，点击直接安装")
+                        else -> AppStrings.get(R.string.data_apkrepackengine_0a03d7, "已检测到旧版已卸载，点击立即安装")
                     }
                 ModRepackStage.AWAITING_UNINSTALL ->
-                    if (staged?.isRestore == true) "请先卸载当前自签名版以还原原版" else "请先卸载原版 Roblox 后返回安装"
+                    if (staged?.isRestore == true) AppStrings.get(R.string.data_apkrepackengine_231954, "请先卸载当前自签名版以还原原版") else AppStrings.get(R.string.data_apkrepackengine_413ef6, "请先卸载原版 Roblox 后返回安装")
                 else -> if (prev.isBusy) prev.detail else ""
             },
             hasPristineBackup = backup != null,
@@ -318,12 +320,12 @@ internal class ApkRepackEngine(
         val existing = readBackupManifest(target)
 
         if (installed == null) {
-            return existing ?: error("未安装 ${target.displayName}，且本地没有原版备份")
+            return existing ?: error(AppStrings.get(R.string.data_apkrepackengine_a9e809, "未安装 ${target.displayName}，且本地没有原版备份", target.displayName))
         }
 
         // Reuse pristine backup if the currently installed app already uses Flowstrap's signature.
         if (installedSigner == localSignerSha) {
-            return existing ?: error("当前已为本地签名版，但缺少原版备份，请先卸载并重装官方 Roblox")
+            return existing ?: error(AppStrings.get(R.string.data_apkrepackengine_f9eb3a, "当前已为本地签名版，但缺少原版备份，请先卸载并重装官方 Roblox"))
         }
 
         // Reuse backup if official version hasn't changed.
@@ -332,28 +334,28 @@ internal class ApkRepackEngine(
             return existing
         }
 
-        val appInfo = installed.applicationInfo ?: error("无法读取 ${target.displayName} 安装信息")
+        val appInfo = installed.applicationInfo ?: error(AppStrings.get(R.string.data_apkrepackengine_3c1985, "无法读取 ${target.displayName} 安装信息", target.displayName))
         val rawPaths = buildList {
             appInfo.sourceDir?.let(::add)
             appInfo.splitSourceDirs?.forEach(::add)
         }.distinct()
-        require(rawPaths.isNotEmpty()) { "未找到 ${target.displayName} 的 APK 文件" }
+        require(rawPaths.isNotEmpty()) { AppStrings.get(R.string.data_apkrepackengine_05a0a9, "未找到 ${target.displayName} 的 APK 文件", target.displayName) }
 
         val sourceFiles = rawPaths.map { File(it) }
         sourceFiles.forEach { file ->
-            check(file.isFile && file.canRead()) { "无法读取安装包：${file.name}" }
+            check(file.isFile && file.canRead()) { AppStrings.get(R.string.data_apkrepackengine_b9962a, "无法读取安装包：${file.name}", file.name) }
         }
         val totalBytes = sourceFiles.sumOf { it.length() }
         val requiredSpace = totalBytes * 3L + (64L shl 20)
         check(context.filesDir.usableSpace >= requiredSpace) {
-            "可用空间不足（需约 ${requiredSpace / (1024L * 1024L)} MB 用于备份与重打包）"
+            AppStrings.get(R.string.data_apkrepackengine_fce9e3, "可用空间不足（需约 ${requiredSpace / (1024L * 1024L)} MB 用于备份与重打包）", requiredSpace / (1024L * 1024L))
         }
 
         _state.update {
             it.copy(
                 stage = ModRepackStage.BACKING_UP,
                 progress = 0f,
-                detail = "正在备份原版 ${target.shortName}（${sourceFiles.size} 个分包）..."
+                detail = AppStrings.get(R.string.data_apkrepackengine_5ea915, "正在备份原版 ${target.shortName}（${sourceFiles.size} 个分包）...", target.shortName, sourceFiles.size)
             )
         }
 
@@ -403,7 +405,7 @@ internal class ApkRepackEngine(
 
             val targetDir = backupDir(target)
             if (targetDir.exists()) targetDir.deleteRecursively()
-            check(tempDir.renameTo(targetDir)) { "无法保存原版备份" }
+            check(tempDir.renameTo(targetDir)) { AppStrings.get(R.string.data_apkrepackengine_735583, "无法保存原版备份") }
             return manifest
         } catch (e: Exception) {
             tempDir.deleteRecursively()
@@ -434,7 +436,7 @@ internal class ApkRepackEngine(
         val assetApk = File(bDir, backup.assetApkName)
         val targetFps = settings.engine.fpsCap
         if (experimentalFpsUnlock && targetFps <= 0) {
-            error("已开启实验性免 Root 解锁帧率，请先在「引擎」页设置大于 0 的目标帧率")
+            error(AppStrings.get(R.string.data_apkrepackengine_15a5b9, "已开启实验性免 Root 解锁帧率，请先在「引擎」页设置大于 0 的目标帧率"))
         }
         val replacements = AssetPlanBuilder.build(
             baseApk = assetApk,
@@ -495,13 +497,13 @@ internal class ApkRepackEngine(
                         progress = 0f,
                         detail = when {
                             effectiveCoexist && experimentalFpsUnlock ->
-                                "正在打包共存版（${replacements.size} 个资源 + FPS 注入）..."
+                                AppStrings.get(R.string.data_apkrepackengine_cd9d7c, "正在打包共存版（${replacements.size} 个资源 + FPS 注入）...", replacements.size)
                             effectiveCoexist ->
-                                "正在改写共存包名并写入 ${replacements.size} 个资源..."
+                                AppStrings.get(R.string.data_apkrepackengine_9a0eef, "正在改写共存包名并写入 ${replacements.size} 个资源...", replacements.size)
                             experimentalFpsUnlock ->
-                                "正在写入 ${replacements.size} 个资源与实验性 FPS 注入..."
+                                AppStrings.get(R.string.data_apkrepackengine_75f9fe, "正在写入 ${replacements.size} 个资源与实验性 FPS 注入...", replacements.size)
                             else ->
-                                "正在写入 ${replacements.size} 个资源到 $baseApkName..."
+                                AppStrings.get(R.string.data_apkrepackengine_01b80b, "正在写入 ${replacements.size} 个资源到 $baseApkName...", replacements.size, baseApkName)
                         }
                     )
                 }
@@ -534,7 +536,7 @@ internal class ApkRepackEngine(
                         it.copy(
                             stage = ModRepackStage.PATCHING,
                             progress = 0f,
-                            detail = "正在写入 ${replacements.size} 个资源到 ${backup.assetApkName}..."
+                            detail = AppStrings.get(R.string.data_apkrepackengine_01b80b, "正在写入 ${replacements.size} 个资源到 ${backup.assetApkName}...", replacements.size, backup.assetApkName)
                         )
                     }
                     val patchedAsset = File(workDir, backup.assetApkName)
@@ -556,9 +558,9 @@ internal class ApkRepackEngine(
                             stage = ModRepackStage.PATCHING,
                             progress = 0.5f,
                             detail = if (effectiveCoexist) {
-                                "正在改写 $baseApkName 为共存版..."
+                                AppStrings.get(R.string.data_apkrepackengine_7cf2dc, "正在改写 $baseApkName 为共存版...", baseApkName)
                             } else {
-                                "正在注入实验性 FPS 解锁模块到 $baseApkName..."
+                                AppStrings.get(R.string.data_apkrepackengine_b1f8e7, "正在注入实验性 FPS 解锁模块到 $baseApkName...", baseApkName)
                             }
                         )
                     }
@@ -595,7 +597,7 @@ internal class ApkRepackEngine(
                         it.copy(
                             stage = ModRepackStage.PATCHING,
                             progress = (idx + 1).toFloat() / extraSplits.size.coerceAtLeast(1),
-                            detail = "正在改写共存分包清单：$splitName"
+                            detail = AppStrings.get(R.string.data_apkrepackengine_6a4465, "正在改写共存分包清单：$splitName", splitName)
                         )
                     }
                     ApkAssetPatcher.patch(
@@ -614,7 +616,7 @@ internal class ApkRepackEngine(
                     it.copy(
                         stage = ModRepackStage.SIGNING,
                         progress = index.toFloat() / total,
-                        detail = "正在签名分包 (${index + 1}/$total)：$name"
+                        detail = AppStrings.get(R.string.data_apkrepackengine_eca9a7, "正在签名分包 (${index + 1}/$total)：$name", index + 1, total, name)
                     )
                 }
                 val inputApk = patchedFiles[name] ?: File(bDir, name)
@@ -635,7 +637,7 @@ internal class ApkRepackEngine(
 
             val dest = stagedDir(outputTarget)
             if (dest.exists()) dest.deleteRecursively()
-            check(stagedTmp.renameTo(dest)) { "无法暂存签名后的安装包" }
+            check(stagedTmp.renameTo(dest)) { AppStrings.get(R.string.data_apkrepackengine_c070d6, "无法暂存签名后的安装包") }
             return manifest
         } catch (e: Exception) {
             stagedTmp.deleteRecursively()
@@ -669,11 +671,11 @@ internal class ApkRepackEngine(
                     target = outputTarget,
                     mode = uninstallMode,
                     helper = helper,
-                    readyDetail = "已重打包 ${staged.assetCount} 个资源并签名完成"
+                    readyDetail = AppStrings.get(R.string.data_apkrepackengine_14ebbe, "已重打包 ${staged.assetCount} 个资源并签名完成", staged.assetCount)
                 )
             }
         } catch (e: Exception) {
-            val msg = e.message?.take(220) ?: "重打包失败"
+            val msg = e.message?.take(220) ?: AppStrings.get(R.string.data_apkrepackengine_6afe33, "重打包失败")
             _state.value = inspect(target).copy(stage = ModRepackStage.FAILED, progress = null, detail = msg)
             throw e
         }
@@ -685,7 +687,7 @@ internal class ApkRepackEngine(
         helper: AndroidHelper
     ): String {
         val backup = readBackupManifest(target)
-            ?: error("没有找到 ${target.shortName} 的原版备份")
+            ?: error(AppStrings.get(R.string.data_apkrepackengine_9f220e, "没有找到 ${target.shortName} 的原版备份", target.shortName))
         val bDir = backupDir(target)
         val installed = getInstalledInfo(target.packageName)
         val usesFlowstrap = installed?.let(::extractSignerSha256) == signer.certSha256()
@@ -696,7 +698,7 @@ internal class ApkRepackEngine(
                 it.copy(
                     stage = ModRepackStage.BACKING_UP,
                     progress = 0f,
-                    detail = "正在准备原始安装包..."
+                    detail = AppStrings.get(R.string.data_apkrepackengine_a6883b, "正在准备原始安装包...")
                 )
             }
             backup.apkFiles.forEachIndexed { index, name ->
@@ -716,7 +718,7 @@ internal class ApkRepackEngine(
             File(stagedTmp, "staged.json").writeText(prettyJson.encodeToString(manifest))
             val dest = stagedDir(target)
             if (dest.exists()) dest.deleteRecursively()
-            check(stagedTmp.renameTo(dest)) { "无法暂存原始安装包" }
+            check(stagedTmp.renameTo(dest)) { AppStrings.get(R.string.data_apkrepackengine_c719e4, "无法暂存原始安装包") }
         } catch (e: Exception) {
             stagedTmp.deleteRecursively()
             throw e
@@ -729,7 +731,7 @@ internal class ApkRepackEngine(
                 target = target,
                 mode = uninstallMode,
                 helper = helper,
-                readyDetail = "原始安装包已就绪"
+                readyDetail = AppStrings.get(R.string.data_apkrepackengine_4ab8d8, "原始安装包已就绪")
             )
         }
     }
@@ -742,7 +744,7 @@ internal class ApkRepackEngine(
         target = target,
         mode = mode,
         helper = helper,
-        readyDetail = "待安装安装包已就绪"
+        readyDetail = AppStrings.get(R.string.data_apkrepackengine_57353d, "待安装安装包已就绪")
     )
 
     private suspend fun handleUninstallStep(
@@ -760,16 +762,16 @@ internal class ApkRepackEngine(
                 _state.value = inspect(target).copy(
                     stage = ModRepackStage.UNINSTALLING,
                     progress = null,
-                    detail = "正在通过助手自动卸载旧版 ${target.shortName}..."
+                    detail = AppStrings.get(R.string.data_apkrepackengine_22d684, "正在通过助手自动卸载旧版 ${target.shortName}...", target.shortName)
                 )
                 val uninstallResult = helper.uninstallTarget(target)
                 if (!uninstallResult.success) {
                     _state.value = inspect(target).copy(
                         stage = ModRepackStage.AWAITING_UNINSTALL,
                         progress = null,
-                        detail = "自动卸载失败：${uninstallResult.message}，请改用系统卸载"
+                        detail = AppStrings.get(R.string.data_apkrepackengine_728f81, "自动卸载失败：${uninstallResult.message}，请改用系统卸载", uninstallResult.message)
                     )
-                    return "自动卸载失败（${uninstallResult.message}），请点「卸载原版」手动确认"
+                    return AppStrings.get(R.string.data_apkrepackengine_9c360b, "自动卸载失败（${uninstallResult.message}），请点「卸载原版」手动确认", uninstallResult.message)
                 }
                 repeat(10) {
                     if (getInstalledInfo(pkg) == null) return@repeat
@@ -781,16 +783,16 @@ internal class ApkRepackEngine(
                     _state.value = inspect(target).copy(
                         stage = ModRepackStage.AWAITING_UNINSTALL,
                         progress = null,
-                        detail = "等待系统完成卸载..."
+                        detail = AppStrings.get(R.string.data_apkrepackengine_871596, "等待系统完成卸载...")
                     )
-                    "卸载请求已发出，请确认卸载完成后点「立即安装」"
+                    AppStrings.get(R.string.data_apkrepackengine_0ee1e9, "卸载请求已发出，请确认卸载完成后点「立即安装」")
                 }
             }
             RepackUninstallMode.SYSTEM_PROMPT -> {
                 _state.value = inspect(target).copy(
                     stage = ModRepackStage.AWAITING_UNINSTALL,
                     progress = null,
-                    detail = "$readyDetail，请先卸载旧版 ${target.shortName}"
+                    detail = AppStrings.get(R.string.data_apkrepackengine_ce6c9d, "$readyDetail，请先卸载旧版 ${target.shortName}", readyDetail, target.shortName)
                 )
                 withContext(Dispatchers.Main) {
                     val uninstaller = PreferredInstaller.resolveUninstaller(context)
@@ -801,22 +803,22 @@ internal class ApkRepackEngine(
                         context.startActivity(fallback)
                     }
                 }
-                "$readyDetail，卸载旧版后返回点「立即安装」"
+                AppStrings.get(R.string.data_apkrepackengine_368d4e, "$readyDetail，卸载旧版后返回点「立即安装」", readyDetail)
             }
             RepackUninstallMode.MANUAL -> {
                 _state.value = inspect(target).copy(
                     stage = ModRepackStage.AWAITING_UNINSTALL,
                     progress = null,
-                    detail = "$readyDetail，可先导出安装包或自行卸载旧版"
+                    detail = AppStrings.get(R.string.data_apkrepackengine_4bf18e, "$readyDetail，可先导出安装包或自行卸载旧版", readyDetail)
                 )
-                "$readyDetail，请自行卸载旧版后点「立即安装」，或直接导出"
+                AppStrings.get(R.string.data_apkrepackengine_5f1820, "$readyDetail，请自行卸载旧版后点「立即安装」，或直接导出", readyDetail)
             }
         }
     }
 
     suspend fun commitStagedInstall(target: RobloxTarget): String {
         val staged = readStagedManifest(target)
-            ?: error("没有待安装的重打包，请先执行打包")
+            ?: error(AppStrings.get(R.string.data_apkrepackengine_11999b, "没有待安装的重打包，请先执行打包"))
         val sDir = stagedDir(target)
         val apkFiles = staged.apkFiles.map { File(sDir, it) }
 
@@ -861,11 +863,11 @@ internal class ApkRepackEngine(
                 withContext(Dispatchers.Main) { context.startActivity(intent) }
             }.isSuccess
             if (handedOff) {
-                val msg = "已调用 ${preferredInstaller.label} 安装 ${target.shortName}"
+                val msg = AppStrings.get(R.string.data_apkrepackengine_7cbfe6, "已调用 ${preferredInstaller.label} 安装 ${target.shortName}", preferredInstaller.label, target.shortName)
                 _state.value = inspect(target).copy(
                     stage = ModRepackStage.READY_TO_INSTALL,
                     progress = null,
-                    detail = "已移交 ${preferredInstaller.label} 安装，完成后返回 Flowstrap"
+                    detail = AppStrings.get(R.string.data_apkrepackengine_aac14a, "已移交 ${preferredInstaller.label} 安装，完成后返回 Flowstrap", preferredInstaller.label)
                 )
                 journal.log(msg, "INFO")
                 return msg
@@ -880,7 +882,7 @@ internal class ApkRepackEngine(
             _state.value = inspect(target).copy(
                 stage = ModRepackStage.READY_TO_INSTALL,
                 progress = null,
-                detail = "请先允许「安装未知应用」权限后重试"
+                detail = AppStrings.get(R.string.data_apkrepackengine_a79b76, "请先允许「安装未知应用」权限后重试")
             )
             withContext(Dispatchers.Main) {
                 val intent = Intent(
@@ -889,7 +891,7 @@ internal class ApkRepackEngine(
                 ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(intent)
             }
-            return "请开启「允许安装未知应用」权限后返回点「立即安装」"
+            return AppStrings.get(R.string.data_apkrepackengine_ce3227, "请开启「允许安装未知应用」权限后返回点「立即安装」")
         }
 
         val totalBytes = apkFiles.sumOf { it.length() }
@@ -902,7 +904,7 @@ internal class ApkRepackEngine(
         _state.value = inspect(target).copy(
             stage = ModRepackStage.INSTALLING,
             progress = 0f,
-            detail = "正在提交系统安装会话（${apkFiles.size} 个分包）..."
+            detail = AppStrings.get(R.string.data_apkrepackengine_e9cf64, "正在提交系统安装会话（${apkFiles.size} 个分包）...", apkFiles.size)
         )
 
         val sessionId = installer.createSession(params)
@@ -942,7 +944,7 @@ internal class ApkRepackEngine(
             _state.value = inspect(target).copy(
                 stage = ModRepackStage.FAILED,
                 progress = null,
-                detail = e.message?.take(180) ?: "提交安装会话失败"
+                detail = e.message?.take(180) ?: AppStrings.get(R.string.data_apkrepackengine_2100ce, "提交安装会话失败")
             )
             throw e
         } finally {
@@ -950,9 +952,9 @@ internal class ApkRepackEngine(
         }
 
         return if (staged.isRestore) {
-            "已拉起系统安装器，请确认还原原版 ${target.shortName}"
+            AppStrings.get(R.string.data_apkrepackengine_4ac79f, "已拉起系统安装器，请确认还原原版 ${target.shortName}", target.shortName)
         } else {
-            "已拉起系统安装器，请确认安装重打包的 ${target.shortName}"
+            AppStrings.get(R.string.data_apkrepackengine_e4d70e, "已拉起系统安装器，请确认安装重打包的 ${target.shortName}", target.shortName)
         }
     }
 
@@ -976,7 +978,7 @@ internal class ApkRepackEngine(
             it.copy(
                 stage = ModRepackStage.SIGNING,
                 progress = null,
-                detail = "正在导出安装包到所选位置..."
+                detail = AppStrings.get(R.string.data_apkrepackengine_fe98d5, "正在导出安装包到所选位置...")
             )
         }
 
@@ -1009,9 +1011,9 @@ internal class ApkRepackEngine(
                     }
                 }
             }
-            val kind = if (files.size > 1) ".apks 分包" else ".apk"
+            val kind = if (files.size > 1) AppStrings.get(R.string.data_apkrepackengine_c78f78, ".apks 分包") else ".apk"
             inspect(target)
-            return "已导出重打包安装包（$kind，${staged.assetCount} 项资源）"
+            return AppStrings.get(R.string.data_apkrepackengine_d40807, "已导出重打包安装包（$kind，${staged.assetCount} 项资源）", kind, staged.assetCount)
         } catch (e: Exception) {
             inspect(target)
             throw e
@@ -1024,6 +1026,6 @@ internal class ApkRepackEngine(
         stagedDir(source).deleteRecursively()
         stagedDir(source.coexistTarget).deleteRecursively()
         _state.value = inspect(target).copy(stage = ModRepackStage.IDLE, detail = "")
-        return "已清理 ${source.shortName} 的原版备份与暂存文件"
+        return AppStrings.get(R.string.data_apkrepackengine_b435e2, "已清理 ${source.shortName} 的原版备份与暂存文件", source.shortName)
     }
 }

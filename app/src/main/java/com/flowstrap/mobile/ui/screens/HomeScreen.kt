@@ -85,6 +85,8 @@ import com.flowstrap.mobile.ui.components.summarizeReleaseNotes
 import com.flowstrap.mobile.ui.components.OverlayQuickHomeCard
 import com.flowstrap.mobile.ui.components.ShapeKpiTile
 import com.flowstrap.mobile.ui.components.StatusPill
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 @Composable
 fun HomeScreen(
@@ -162,7 +164,7 @@ fun HomeScreen(
                                 shape = RoundedCornerShape(20.dp),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                             ) {
-                                Text("查看更新")
+                                Text(AppStrings.get(R.string.scr_home_dfc1ac, "查看更新"))
                             }
                         }
                     }
@@ -174,17 +176,17 @@ fun HomeScreen(
         item(key = "kpi_grid") {
             val kpiTiles = listOf(
                 HomeKpiTileSpec(
-                    label = "帧率上限",
+                    label = AppStrings.get(R.string.scr_engine_dc812f, "帧率上限"),
                     value = when (state.engineDraft.fpsCap) {
-                        0 -> "默认"
-                        com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "无限制"
+                        0 -> AppStrings.get(R.string.dom_models_c8d09c, "默认")
+                        com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> AppStrings.get(R.string.dom_models_725811, "无限制")
                         else -> "${state.engineDraft.fpsCap} FPS"
                     },
                     hint = when {
                         state.engineDraft.fpsCap > 0 && state.modRepackState.experimentalFpsUnlockEnabled ->
-                            "重打包解锁"
+                            AppStrings.get(R.string.scr_home_57bcad, "重打包解锁")
                         state.engineDraft.fpsCap > 0 && !state.helperStatus.canPatchAppData ->
-                            "需重打包或 Root"
+                            AppStrings.get(R.string.scr_home_091e52, "需重打包或 Root")
                         else -> state.engineDraft.activePreset.title
                     },
                     icon = Icons.Rounded.Speed,
@@ -196,8 +198,8 @@ fun HomeScreen(
                 ),
                 HomeKpiTileSpec(
                     label = "FastFlags",
-                    value = "${state.activeFlags.size} 项",
-                    hint = state.activeProfile?.name ?: "默认方案",
+                    value = AppStrings.get(R.string.scr_fastflags_275006, "${state.activeFlags.size} 项", state.activeFlags.size),
+                    hint = state.activeProfile?.name ?: AppStrings.get(R.string.scr_home_6242cc, "默认方案"),
                     icon = Icons.Rounded.Tune,
                     shapeKind = KpiShapeKind.CLOVER,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -206,8 +208,8 @@ fun HomeScreen(
                     onClick = { viewModel.navigateTo(MainDestination.FLAGS) }
                 ),
                 HomeKpiTileSpec(
-                    label = "Mods & 字体",
-                    value = "${state.enabledModsCount} 启用",
+                    label = AppStrings.get(R.string.scr_home_4d7557, "Mods & 字体"),
+                    value = AppStrings.get(R.string.scr_home_e980ff, "${state.enabledModsCount} 启用", state.enabledModsCount),
                     hint = state.fontConfig.selectedFont.label,
                     icon = Icons.Rounded.Extension,
                     shapeKind = KpiShapeKind.SUNNY,
@@ -217,9 +219,9 @@ fun HomeScreen(
                     onClick = { viewModel.navigateTo(MainDestination.MODS) }
                 ),
                 HomeKpiTileSpec(
-                    label = "权限助手",
+                    label = AppStrings.get(R.string.ui_app_3b9c7f, "权限助手"),
                     value = state.helperStatus.mode.shortLabel,
-                    hint = if (state.helperStatus.helperRunning) "已连接" else "点击配置",
+                    hint = if (state.helperStatus.helperRunning) AppStrings.get(R.string.scr_home_65fe35, "已连接") else AppStrings.get(R.string.scr_home_e8f1c2, "点击配置"),
                     icon = Icons.Rounded.VerifiedUser,
                     shapeKind = KpiShapeKind.ARCH,
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -344,12 +346,12 @@ fun HomeScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "快速直连",
+                            text = AppStrings.get(R.string.scr_home_5ed0f1, "快速直连"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "输入 Place ID 或 Roblox 链接",
+                            text = AppStrings.get(R.string.scr_home_fc188e, "输入 Place ID 或 Roblox 链接"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -363,7 +365,7 @@ fun HomeScreen(
                         OutlinedTextField(
                             value = quickJoinInput,
                             onValueChange = { quickJoinInput = it },
-                            placeholder = { Text("Place ID 或游戏链接") },
+                            placeholder = { Text(AppStrings.get(R.string.scr_home_6961d3, "Place ID 或游戏链接")) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.Link,
@@ -376,7 +378,7 @@ fun HomeScreen(
                                     IconButton(onClick = { quickJoinInput = "" }) {
                                         Icon(
                                             imageVector = Icons.Rounded.Clear,
-                                            contentDescription = "清除",
+                                            contentDescription = AppStrings.get(R.string.scr_home_7b15e5, "清除"),
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -409,7 +411,7 @@ fun HomeScreen(
                             shape = RoundedCornerShape(18.dp),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 15.dp)
                         ) {
-                            Text("立即加入")
+                            Text(AppStrings.get(R.string.scr_home_584525, "立即加入"))
                         }
                     }
 
@@ -451,11 +453,11 @@ fun HomeScreen(
         // 5. Recent Experiences Section
         item(key = "recent_header") {
             ExpressiveSectionHeader(
-                title = "最近游玩",
+                title = AppStrings.get(R.string.scr_home_c9a4fa, "最近游玩"),
                 trailing = {
                     if (state.recentExperiences.any { !it.pinned }) {
                         TextButton(onClick = { viewModel.clearRecentExperiences() }) {
-                            Text("清空")
+                            Text(AppStrings.get(R.string.ui_app_84fcd7, "清空"))
                         }
                     }
                 }
@@ -466,11 +468,11 @@ fun HomeScreen(
             if (state.recentExperiences.isEmpty()) {
                 EmptyStateCard(
                     icon = Icons.Rounded.History,
-                    title = "暂无游玩记录",
+                    title = AppStrings.get(R.string.scr_home_52c444, "暂无游玩记录"),
                     subtitle = if (state.helperStatus.canPatchAppData) {
-                        "进入游戏后自动记录"
+                        AppStrings.get(R.string.scr_home_84c98c, "进入游戏后自动记录")
                     } else {
-                        "直连或分享链接后显示"
+                        AppStrings.get(R.string.scr_home_7a9794, "直连或分享链接后显示")
                     }
                 )
             } else if (layoutTier.preferTwoColumns && state.recentExperiences.size >= 2) {
@@ -570,7 +572,7 @@ private fun RecentExperienceListItem(
                     } else {
                         Icons.Rounded.StarOutline
                     },
-                    contentDescription = if (exp.pinned) "取消收藏" else "置顶收藏",
+                    contentDescription = if (exp.pinned) AppStrings.get(R.string.scr_home_26acae, "取消收藏") else AppStrings.get(R.string.scr_home_7944c3, "置顶收藏"),
                     tint = if (exp.pinned) {
                         MaterialTheme.colorScheme.primary
                     } else {
@@ -602,7 +604,7 @@ private fun HeroLaunchCard(
         val info = state.selectedAppInfo
         when {
             info == null -> Unit
-            !info.installed -> append("（未安装）")
+            !info.installed -> append(AppStrings.get(R.string.scr_home_2df5e9, "（未安装）"))
             !info.versionName.isNullOrBlank() -> append(" v${info.versionName}")
         }
     }
@@ -614,11 +616,11 @@ private fun HeroLaunchCard(
     }
 
     val fpsSummary = when (state.engineDraft.fpsCap) {
-        0 -> "默认帧率"
-        com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> "无限制帧率"
+        0 -> AppStrings.get(R.string.ovl_gameui_3665dd, "默认帧率")
+        com.flowstrap.mobile.domain.model.EngineConfig.UNLIMITED_FPS -> AppStrings.get(R.string.ovl_gameui_f07a35, "无限制帧率")
         else -> "${state.engineDraft.fpsCap} FPS"
     }
-    val configSummary = "$fpsSummary，${state.engineDraft.graphicsApi.label}，${state.activeFlags.size} 项 Flags"
+    val configSummary = AppStrings.get(R.string.ovl_gameui_443b8f, "$fpsSummary，${state.engineDraft.graphicsApi.label}，${state.activeFlags.size} 项 Flags", fpsSummary, state.engineDraft.graphicsApi.label, state.activeFlags.size)
 
     val infoContent: @Composable (Modifier) -> Unit = { colModifier ->
         Column(
@@ -667,7 +669,7 @@ private fun HeroLaunchCard(
                 )
                 if (state.hasUnsavedChanges) {
                     Text(
-                        text = "有未保存更改",
+                        text = AppStrings.get(R.string.scr_home_7fbaa2, "有未保存更改"),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -703,7 +705,7 @@ private fun HeroLaunchCard(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "正在启动…",
+                        text = AppStrings.get(R.string.scr_home_4fe381, "正在启动…"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
@@ -716,7 +718,7 @@ private fun HeroLaunchCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "启动 Roblox",
+                        text = AppStrings.get(R.string.cmp_expressiveprimitives_616a2f, "启动 Roblox"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
@@ -746,7 +748,7 @@ private fun HeroLaunchCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "更多启动选项"
+                        contentDescription = AppStrings.get(R.string.scr_home_0ee011, "更多启动选项")
                     )
                 }
 
@@ -755,7 +757,7 @@ private fun HeroLaunchCard(
                     onDismissRequest = { menuExpanded = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("切换国际版 / VNG") },
+                        text = { Text(AppStrings.get(R.string.scr_home_7fb596, "切换国际版 / VNG")) },
                         leadingIcon = {
                             Icon(Icons.Rounded.SwapHoriz, contentDescription = null)
                         },
@@ -765,7 +767,7 @@ private fun HeroLaunchCard(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("配置权限助手") },
+                        text = { Text(AppStrings.get(R.string.scr_home_a44aed, "配置权限助手")) },
                         leadingIcon = {
                             Icon(Icons.Rounded.Security, contentDescription = null)
                         },
@@ -775,7 +777,7 @@ private fun HeroLaunchCard(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("关于 Flowstrap") },
+                        text = { Text(AppStrings.get(R.string.scr_home_f90330, "关于 Flowstrap")) },
                         leadingIcon = {
                             Icon(Icons.Rounded.Info, contentDescription = null)
                         },
@@ -785,7 +787,7 @@ private fun HeroLaunchCard(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("查看启动日志") },
+                        text = { Text(AppStrings.get(R.string.scr_home_727e33, "查看启动日志")) },
                         leadingIcon = {
                             Icon(Icons.Rounded.ReceiptLong, contentDescription = null)
                         },

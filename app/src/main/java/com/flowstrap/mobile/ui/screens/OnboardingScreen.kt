@@ -98,6 +98,8 @@ import com.flowstrap.mobile.ui.theme.TimePalette
 import com.flowstrap.mobile.ui.theme.isWallpaperDynamicColorSupported
 import com.flowstrap.mobile.ui.theme.parseHexColor
 import kotlinx.coroutines.launch
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 @Composable
 fun OnboardingScreen(
@@ -170,7 +172,7 @@ fun OnboardingScreen(
                 }
 
                 TextButton(onClick = { viewModel.completeOnboarding() }) {
-                    Text("跳过")
+                    Text(AppStrings.get(R.string.scr_onboarding_31a985, "跳过"))
                 }
             }
 
@@ -213,7 +215,7 @@ fun OnboardingScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("上一步")
+                        Text(AppStrings.get(R.string.scr_onboarding_75ef12, "上一步"))
                     }
                 } else {
                     Spacer(modifier = Modifier.width(8.dp))
@@ -229,7 +231,7 @@ fun OnboardingScreen(
                         shape = RoundedCornerShape(24.dp),
                         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
                     ) {
-                        Text("下一步")
+                        Text(AppStrings.get(R.string.scr_onboarding_ea0ef2, "下一步"))
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -249,7 +251,7 @@ fun OnboardingScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("进入 Flowstrap")
+                        Text(AppStrings.get(R.string.scr_onboarding_ffbdd0, "进入 Flowstrap"))
                     }
                 }
             }
@@ -261,10 +263,10 @@ fun OnboardingScreen(
 private fun WelcomeStep() {
     val highlights = remember {
         listOf(
-            Triple(Icons.Rounded.Speed, "高帧引擎", "重打包解锁帧率与高刷"),
-            Triple(Icons.Rounded.Tune, "FastFlags", "多方案与 JSON 导入导出"),
-            Triple(Icons.Rounded.Extension, "Mods 与字体", "重打包或 Root 挂载"),
-            Triple(Icons.Rounded.Palette, "莫奈配色", "壁纸、时段与自定义主色")
+            Triple(Icons.Rounded.Speed, AppStrings.get(R.string.scr_onboarding_d9388b, "高帧引擎"), AppStrings.get(R.string.scr_onboarding_8678d9, "重打包解锁帧率与高刷")),
+            Triple(Icons.Rounded.Tune, "FastFlags", AppStrings.get(R.string.scr_onboarding_dd0c65, "多方案与 JSON 导入导出")),
+            Triple(Icons.Rounded.Extension, AppStrings.get(R.string.scr_onboarding_fa12b0, "Mods 与字体"), AppStrings.get(R.string.scr_onboarding_a6a481, "重打包或 Root 挂载")),
+            Triple(Icons.Rounded.Palette, AppStrings.get(R.string.scr_onboarding_e7bcc5, "莫奈配色"), AppStrings.get(R.string.scr_onboarding_227d09, "壁纸、时段与自定义主色"))
         )
     }
 
@@ -290,7 +292,7 @@ private fun WelcomeStep() {
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = "欢迎使用 Flowstrap",
+            text = AppStrings.get(R.string.scr_onboarding_e6eb1b, "欢迎使用 Flowstrap"),
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
@@ -300,7 +302,7 @@ private fun WelcomeStep() {
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Roblox Android 启动器",
+            text = AppStrings.get(R.string.scr_onboarding_ee4acb, "Roblox Android 启动器"),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -357,12 +359,12 @@ private fun ClientDetectStep(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "选择目标客户端",
+                text = AppStrings.get(R.string.scr_onboarding_65534a, "选择目标客户端"),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "支持国际版与 VNG 越南服",
+                text = AppStrings.get(R.string.scr_onboarding_cb8e40, "支持国际版与 VNG 越南服"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -377,7 +379,7 @@ private fun ClientDetectStep(
                 state.installedApps.firstOrNull { it.target == t }?.installed == true
             }
             StatusPill(
-                text = "已检测到 $installedCount / ${targets.size} 个客户端",
+                text = AppStrings.get(R.string.scr_onboarding_a41ac5, "已检测到 $installedCount / ${targets.size} 个客户端", installedCount, targets.size),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 dotColor = MaterialTheme.colorScheme.secondary
@@ -393,7 +395,7 @@ private fun ClientDetectStep(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("重新检测")
+                Text(AppStrings.get(R.string.scr_onboarding_7bdeca, "重新检测"))
             }
         }
 
@@ -487,7 +489,7 @@ private fun ClientDetectStep(
                     ) {
                         if (info.installed) {
                             StatusPill(
-                                text = "已安装 v${info.versionName ?: "未知"}",
+                                text = AppStrings.get(R.string.scr_onboarding_b90458, "已安装 v${info.versionName ?: AppStrings.get(R.string.data_targets_d9c32a, "未知")}", info.versionName ?: AppStrings.get(R.string.data_targets_d9c32a, "未知")),
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 dotColor = MaterialTheme.colorScheme.primary
@@ -499,7 +501,7 @@ private fun ClientDetectStep(
                             )
                         } else {
                             StatusPill(
-                                text = "未安装",
+                                text = AppStrings.get(R.string.ui_app_6f7dc9, "未安装"),
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 dotColor = MaterialTheme.colorScheme.outline
@@ -517,7 +519,7 @@ private fun ClientDetectStep(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "未安装，可前往商店下载",
+                                text = AppStrings.get(R.string.scr_onboarding_929fee, "未安装，可前往商店下载"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
@@ -527,7 +529,7 @@ private fun ClientDetectStep(
                                     runCatching { uriHandler.openUri(target.storeUrl) }
                                 }
                             ) {
-                                Text("商店链接")
+                                Text(AppStrings.get(R.string.scr_onboarding_51f79a, "商店链接"))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
@@ -568,12 +570,12 @@ private fun HelperSetupStep(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "权限助手",
+                text = AppStrings.get(R.string.ui_app_3b9c7f, "权限助手"),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "按需配置",
+                text = AppStrings.get(R.string.scr_onboarding_d5c895, "按需配置"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -581,7 +583,7 @@ private fun HelperSetupStep(
 
         // Live status pill
         StatusPill(
-            text = "当前状态：${state.helperStatus.mode.label}",
+            text = AppStrings.get(R.string.scr_onboarding_335143, "当前状态：${state.helperStatus.mode.label}", state.helperStatus.mode.label),
             containerColor = if (state.helperStatus.mode == PrivilegeMode.NONE) {
                 MaterialTheme.colorScheme.surfaceContainerHighest
             } else {
@@ -606,7 +608,7 @@ private fun HelperSetupStep(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "权限能力对照",
+                    text = AppStrings.get(R.string.scr_onboarding_14f305, "权限能力对照"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -615,13 +617,13 @@ private fun HelperSetupStep(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "功能项",
+                        text = AppStrings.get(R.string.scr_onboarding_6d871e, "功能项"),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1.4f)
                     )
                     Text(
-                        text = "基础模式",
+                        text = AppStrings.get(R.string.dom_models_2e0cce, "基础模式"),
                         style = MaterialTheme.typography.labelMedium,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -643,12 +645,12 @@ private fun HelperSetupStep(
                     )
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                CapabilityMatrixRow("启动与直连游戏", basic = true, helper = true, root = true)
-                CapabilityMatrixRow("Mods、字体与实验性高帧", basic = true, helper = true, root = true)
-                CapabilityMatrixRow("FastFlags 与高刷保持", basic = false, helper = true, root = true)
-                CapabilityMatrixRow("好友请求监测", basic = false, helper = false, root = true)
+                CapabilityMatrixRow(AppStrings.get(R.string.scr_onboarding_e0ace4, "启动与直连游戏"), basic = true, helper = true, root = true)
+                CapabilityMatrixRow(AppStrings.get(R.string.scr_onboarding_0e4805, "Mods、字体与实验性高帧"), basic = true, helper = true, root = true)
+                CapabilityMatrixRow(AppStrings.get(R.string.scr_onboarding_d64c89, "FastFlags 与高刷保持"), basic = false, helper = true, root = true)
+                CapabilityMatrixRow(AppStrings.get(R.string.cmp_friendmonitor_cfda5b, "好友请求监测"), basic = false, helper = false, root = true)
                 Text(
-                    text = "无权限走重打包，Root 免重装挂载。",
+                    text = AppStrings.get(R.string.scr_onboarding_69dec4, "无权限走重打包，Root 免重装挂载。"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -658,14 +660,14 @@ private fun HelperSetupStep(
         // Action Card 1: Shizuku
         HelperActionCard(
             icon = Icons.Rounded.Security,
-            title = "Shizuku 授权",
+            title = AppStrings.get(R.string.scr_onboarding_0f0c48, "Shizuku 授权"),
             subtitle = when {
-                state.helperStatus.mode == PrivilegeMode.SHIZUKU -> "已连接，可同步 FastFlags 并维持高刷"
-                state.helperStatus.shizukuRunning -> "运行中，点击授权"
-                state.helperStatus.shizukuInstalled -> "已安装，请先启动 Shizuku"
-                else -> "免 Root 同步 FastFlags 和系统高刷"
+                state.helperStatus.mode == PrivilegeMode.SHIZUKU -> AppStrings.get(R.string.scr_onboarding_1ef18a, "已连接，可同步 FastFlags 并维持高刷")
+                state.helperStatus.shizukuRunning -> AppStrings.get(R.string.scr_onboarding_f45427, "运行中，点击授权")
+                state.helperStatus.shizukuInstalled -> AppStrings.get(R.string.scr_onboarding_7e4814, "已安装，请先启动 Shizuku")
+                else -> AppStrings.get(R.string.scr_onboarding_7613b5, "免 Root 同步 FastFlags 和系统高刷")
             },
-            actionLabel = if (state.helperStatus.mode == PrivilegeMode.SHIZUKU) "已连接" else "授权 Shizuku",
+            actionLabel = if (state.helperStatus.mode == PrivilegeMode.SHIZUKU) AppStrings.get(R.string.scr_home_65fe35, "已连接") else AppStrings.get(R.string.scr_onboarding_15782d, "授权 Shizuku"),
             highlighted = state.helperStatus.mode == PrivilegeMode.SHIZUKU,
             onAction = { viewModel.requestShizukuAuth() }
         )
@@ -704,12 +706,12 @@ private fun HelperSetupStep(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "ADB 助手",
+                            text = AppStrings.get(R.string.dom_models_2a0dc6, "ADB 助手"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "运行下方命令后点击验证",
+                            text = AppStrings.get(R.string.scr_onboarding_c6b7a8, "运行下方命令后点击验证"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -741,7 +743,7 @@ private fun HelperSetupStep(
                         ) {
                             Icon(
                                 imageVector = if (copiedCommand) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
-                                contentDescription = "复制 ADB 命令",
+                                contentDescription = AppStrings.get(R.string.scr_onboarding_1ab08a, "复制 ADB 命令"),
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -758,9 +760,9 @@ private fun HelperSetupStep(
                     ) {
                         Text(
                             if (state.helperStatus.mode == PrivilegeMode.ADB_HELPER) {
-                                "重新验证 ADB 助手"
+                                AppStrings.get(R.string.scr_onboarding_3284c9, "重新验证 ADB 助手")
                             } else {
-                                "验证 ADB 助手"
+                                AppStrings.get(R.string.scr_onboarding_7bf1a9, "验证 ADB 助手")
                             }
                         )
                     }
@@ -771,13 +773,13 @@ private fun HelperSetupStep(
         // Action Card 3: Root
         HelperActionCard(
             icon = Icons.Rounded.AdminPanelSettings,
-            title = "Root 权限",
+            title = AppStrings.get(R.string.scr_onboarding_958906, "Root 权限"),
             subtitle = if (state.helperStatus.rootProvider != null) {
-                "已连接 ${state.helperStatus.rootProvider}，全部功能可用"
+                AppStrings.get(R.string.scr_onboarding_e12400, "已连接 ${state.helperStatus.rootProvider}，全部功能可用", state.helperStatus.rootProvider)
             } else {
-                "支持免重装挂载 Mods、直接改帧率和好友监测"
+                AppStrings.get(R.string.scr_onboarding_5e36a2, "支持免重装挂载 Mods、直接改帧率和好友监测")
             },
-            actionLabel = if (state.helperStatus.mode == PrivilegeMode.ROOT) "已授权" else "检测 Root",
+            actionLabel = if (state.helperStatus.mode == PrivilegeMode.ROOT) AppStrings.get(R.string.cmp_overlaysettings_284cc0, "已授权") else AppStrings.get(R.string.scr_onboarding_bf5a47, "检测 Root"),
             highlighted = state.helperStatus.mode == PrivilegeMode.ROOT,
             onAction = { viewModel.detectRootAccess() }
         )
@@ -919,12 +921,12 @@ private fun ThemeReadyStep(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "初始配色",
+                text = AppStrings.get(R.string.scr_onboarding_298657, "初始配色"),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "随时可在「外观」页修改",
+                text = AppStrings.get(R.string.scr_onboarding_cc3ec4, "随时可在「外观」页修改"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -941,7 +943,7 @@ private fun ThemeReadyStep(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "莫奈取色来源",
+                    text = AppStrings.get(R.string.scr_onboarding_e316fd, "莫奈取色来源"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -958,7 +960,7 @@ private fun ThemeReadyStep(
                             label = {
                                 Text(
                                     if (mode == ThemeSeedMode.WALLPAPER && !wallpaperSupported) {
-                                        "${mode.label}（需 Android 12+）"
+                                        AppStrings.get(R.string.scr_onboarding_7a1371, "${mode.label}（需 Android 12+）", mode.label)
                                     } else {
                                         mode.label
                                     }
@@ -971,7 +973,7 @@ private fun ThemeReadyStep(
                 when (theme.seedMode) {
                     ThemeSeedMode.WALLPAPER -> {
                         Text(
-                            text = "跟随系统壁纸生成莫奈配色",
+                            text = AppStrings.get(R.string.scr_onboarding_f47c8b, "跟随系统壁纸生成莫奈配色"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1004,7 +1006,7 @@ private fun ThemeReadyStep(
                                         fontWeight = FontWeight.Medium
                                     )
                                     Text(
-                                        text = "当前时段 ${state.currentTimePeriod.range}",
+                                        text = AppStrings.get(R.string.scr_onboarding_b72a50, "当前时段 ${state.currentTimePeriod.range}", state.currentTimePeriod.range),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1017,7 +1019,7 @@ private fun ThemeReadyStep(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("换一色")
+                                Text(AppStrings.get(R.string.scr_onboarding_b3fa60, "换一色"))
                             }
                         }
                     }
@@ -1119,7 +1121,7 @@ private fun ThemeReadyStep(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "明暗外观",
+                        text = AppStrings.get(R.string.scr_onboarding_3d64d7, "明暗外观"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1134,7 +1136,7 @@ private fun ThemeReadyStep(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (theme.darkMode == DarkModePreference.DARK) "切到浅色" else "切到深色")
+                        Text(if (theme.darkMode == DarkModePreference.DARK) AppStrings.get(R.string.scr_onboarding_8dcac5, "切到浅色") else AppStrings.get(R.string.scr_onboarding_fbbab9, "切到深色"))
                     }
                 }
                 FlowRow(
@@ -1175,16 +1177,16 @@ private fun ThemeReadyStep(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "一切就绪",
+                    text = AppStrings.get(R.string.scr_onboarding_f2eaea, "一切就绪"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-                SummaryKeyValue("目标客户端", state.selectedTarget.displayName)
-                SummaryKeyValue("权限层级", state.helperStatus.mode.label)
+                SummaryKeyValue(AppStrings.get(R.string.ui_app_dab0ef, "目标客户端"), state.selectedTarget.displayName)
+                SummaryKeyValue(AppStrings.get(R.string.scr_onboarding_23dc5a, "权限层级"), state.helperStatus.mode.label)
                 SummaryKeyValue(
-                    "初始主题",
-                    "${theme.seedMode.label}取色，${theme.darkMode.label}"
+                    AppStrings.get(R.string.scr_onboarding_3ff837, "初始主题"),
+                    AppStrings.get(R.string.scr_onboarding_40e252, "${theme.seedMode.label}取色，${theme.darkMode.label}", theme.seedMode.label, theme.darkMode.label)
                 )
             }
         }

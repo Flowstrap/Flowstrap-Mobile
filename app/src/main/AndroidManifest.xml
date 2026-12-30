@@ -48,6 +48,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.FlowstrapMobile">
@@ -82,7 +83,7 @@
             android:name=".overlay.OverlayQuickTileService"
             android:exported="true"
             android:icon="@drawable/ic_qs_flowstrap"
-            android:label="Flowstrap 叠加层"
+            android:label="@string/qs_tile_overlay_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

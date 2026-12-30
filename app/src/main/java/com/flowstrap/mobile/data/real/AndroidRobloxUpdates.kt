@@ -27,6 +27,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.util.Locale
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal const val ROBLOX_UPDATE_REPO = "Yatmt/CRD-APK"
 private const val ROBLOX_APK_MAX_BYTES = 450L shl 20
@@ -126,9 +128,9 @@ internal class AndroidRobloxUpdates(
                         target = target,
                         installedVersion = installed,
                         status = if (target.sourceTarget == RobloxTarget.VNG) {
-                            "仅支持国际版"
+                            AppStrings.get(R.string.data_robloxupdates_67b3b4, "仅支持国际版")
                         } else {
-                            "尚未检查"
+                            AppStrings.get(R.string.data_robloxupdates_039989, "尚未检查")
                         }
                     )
                 }
@@ -146,14 +148,14 @@ internal class AndroidRobloxUpdates(
         val speedText = when {
             stats.bytesPerSecond >= 1024L * 1024L -> String.format(Locale.US, "%.1f MB/s", stats.bytesPerSecond / (1024.0 * 1024.0))
             stats.bytesPerSecond >= 1024L -> String.format(Locale.US, "%.0f KB/s", stats.bytesPerSecond / 1024.0)
-            else -> "连接中..."
+            else -> AppStrings.get(R.string.data_robloxupdates_498556, "连接中...")
         }
         val sizeText = if (stats.totalBytes > 0) {
             String.format(Locale.US, "%.1f / %.1f MB", doneMb, stats.totalBytes / (1024.0 * 1024.0))
         } else {
             String.format(Locale.US, "%.1f MB", doneMb)
         }
-        val mode = if (stats.threads > 1) "${stats.threads} 线程" else "单线程"
+        val mode = if (stats.threads > 1) AppStrings.get(R.string.data_robloxupdates_818c76, "${stats.threads} 线程", stats.threads) else AppStrings.get(R.string.data_robloxupdates_689073, "单线程")
         return "${stats.routeLabel}，$mode，$sizeText，$speedText"
     }
 
@@ -165,7 +167,7 @@ internal class AndroidRobloxUpdates(
                 return@withLock RobloxUpdateState(
                     target = target,
                     installedVersion = null,
-                    status = "仅支持国际版"
+                    status = AppStrings.get(R.string.data_robloxupdates_67b3b4, "仅支持国际版")
                 ).also { _state.value = it }
             }
 
@@ -173,21 +175,21 @@ internal class AndroidRobloxUpdates(
                 target = target,
                 installedVersion = installedVersion,
                 checking = true,
-                status = "正在检查更新..."
+                status = AppStrings.get(R.string.data_robloxupdates_5d4de9, "正在检查更新...")
             )
 
             try {
                 val releases = GitHub.json(apiUrl).jsonArray
                 val latest = RobloxReleaseFeed.parseLatest(releases)
-                    ?: error("未在 $ROBLOX_UPDATE_REPO 找到可用的 Roblox APK")
+                    ?: error(AppStrings.get(R.string.data_robloxupdates_e863a1, "未在 $ROBLOX_UPDATE_REPO 找到可用的 Roblox APK", ROBLOX_UPDATE_REPO))
                 selectedAsset = latest
                 val hasUpdate = installedVersion == null ||
                     RobloxReleaseFeed.compareVersions(latest.version, installedVersion) > 0
                 val statusMsg = when {
-                    installedVersion == null -> "最新 ${latest.version}（未安装）"
-                    hasUpdate && target.isCoexist -> "发现 ${latest.version}（安装后需重打包）"
-                    hasUpdate -> "发现新版本 ${latest.version}"
-                    else -> "已是最新 ($installedVersion)"
+                    installedVersion == null -> AppStrings.get(R.string.data_robloxupdates_ad0454, "最新 ${latest.version}（未安装）", latest.version)
+                    hasUpdate && target.isCoexist -> AppStrings.get(R.string.data_robloxupdates_8b2f7f, "发现 ${latest.version}（安装后需重打包）", latest.version)
+                    hasUpdate -> AppStrings.get(R.string.data_robloxupdates_9e0cf3, "发现新版本 ${latest.version}", latest.version)
+                    else -> AppStrings.get(R.string.data_robloxupdates_ff8786, "已是最新 ($installedVersion)", installedVersion)
                 }
                 RobloxUpdateState(
                     target = target,
@@ -200,7 +202,7 @@ internal class AndroidRobloxUpdates(
                 _state.value = RobloxUpdateState(target = target, installedVersion = installedVersion)
                 throw e
             } catch (e: Exception) {
-                val msg = e.message?.take(160) ?: "检查 Roblox 更新失败"
+                val msg = e.message?.take(160) ?: AppStrings.get(R.string.data_robloxupdates_a1cf0c, "检查 Roblox 更新失败")
                 RobloxUpdateState(
                     target = target,
                     installedVersion = installedVersion,
@@ -214,9 +216,9 @@ internal class AndroidRobloxUpdates(
     @Suppress("DEPRECATION")
     private fun verifyArchive(apk: File): Long {
         val info = context.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
-            ?: error("下载的 Roblox APK 无效")
+            ?: error(AppStrings.get(R.string.data_robloxupdates_13947e, "下载的 Roblox APK 无效"))
         require(info.packageName == RobloxTarget.GLOBAL.packageName) {
-            "APK 包名不符（${info.packageName}）"
+            AppStrings.get(R.string.data_robloxupdates_6df4f8, "APK 包名不符（${info.packageName}）", info.packageName)
         }
         return PackageInfoCompat.getLongVersionCode(info)
     }
@@ -236,13 +238,13 @@ internal class AndroidRobloxUpdates(
 
     override suspend fun downloadAndInstall(): OpResult = operation {
         gate.withLock {
-            val asset = selectedAsset ?: error("请先检查 Roblox 更新")
+            val asset = selectedAsset ?: error(AppStrings.get(R.string.data_robloxupdates_df108b, "请先检查 Roblox 更新"))
             val folder = File(context.cacheDir, "updates").apply { mkdirs() }
             _state.update {
                 it.copy(
                     downloading = true,
                     downloadProgress = 0f,
-                    downloadStatus = "正在选择最快下载节点...",
+                    downloadStatus = AppStrings.get(R.string.data_robloxupdates_f91929, "正在选择最快下载节点..."),
                     failure = null
                 )
             }
@@ -258,9 +260,9 @@ internal class AndroidRobloxUpdates(
                         expectedSize = asset.sizeBytes,
                         verify = {
                             _state.update { s ->
-                                s.copy(downloadProgress = 0.97f, downloadStatus = "正在校验 SHA-256 完整性...")
+                                s.copy(downloadProgress = 0.97f, downloadStatus = AppStrings.get(R.string.data_robloxupdates_6e23f8, "正在校验 SHA-256 完整性..."))
                             }
-                            check(it.sha256() == asset.sha256) { "SHA-256 校验失败，已拒绝安装" }
+                            check(it.sha256() == asset.sha256) { AppStrings.get(R.string.data_robloxupdates_471300, "SHA-256 校验失败，已拒绝安装") }
                         },
                         onStats = { stats ->
                             _state.update { s -> s.copy(downloadStatus = formatTransferStatus(stats)) }
@@ -271,7 +273,7 @@ internal class AndroidRobloxUpdates(
                     verifyArchive(part)
                     val dest = File(folder, "roblox-${asset.sha256}.apk")
                     if (dest.exists()) dest.delete()
-                    check(part.renameTo(dest)) { "无法保存 Roblox APK" }
+                    check(part.renameTo(dest)) { AppStrings.get(R.string.data_robloxupdates_bef5d5, "无法保存 Roblox APK") }
                     temp = null
                     dest
                 }
@@ -285,7 +287,7 @@ internal class AndroidRobloxUpdates(
                         withContext(Dispatchers.Main) { context.startActivity(intent) }
                     }.isSuccess
                     if (launched) {
-                        val msg = "已校验 Roblox ${asset.version}，已调用 ${preferredInstaller.label} 安装"
+                        val msg = AppStrings.get(R.string.data_robloxupdates_314aef, "已校验 Roblox ${asset.version}，已调用 ${preferredInstaller.label} 安装", asset.version, preferredInstaller.label)
                         _state.update { it.copy(status = msg) }
                         return@operation msg
                     }
@@ -307,14 +309,14 @@ internal class AndroidRobloxUpdates(
                     context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
                 val msg = if (needPermission) {
-                    "已缓存 Roblox ${asset.version}；请允许安装未知应用后再次点击安装"
+                    AppStrings.get(R.string.data_robloxupdates_6304dd, "已缓存 Roblox ${asset.version}；请允许安装未知应用后再次点击安装", asset.version)
                 } else {
-                    "已校验 Roblox ${asset.version}，等待系统确认安装"
+                    AppStrings.get(R.string.data_robloxupdates_cf52f7, "已校验 Roblox ${asset.version}，等待系统确认安装", asset.version)
                 }
                 _state.update { it.copy(status = msg) }
                 msg
             } catch (e: Exception) {
-                val msg = e.message?.take(160) ?: "下载 Roblox 更新失败"
+                val msg = e.message?.take(160) ?: AppStrings.get(R.string.data_robloxupdates_885449, "下载 Roblox 更新失败")
                 _state.update { it.copy(failure = msg, status = msg) }
                 throw e
             } finally {

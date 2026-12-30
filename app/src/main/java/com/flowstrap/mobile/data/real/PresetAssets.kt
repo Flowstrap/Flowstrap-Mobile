@@ -5,6 +5,8 @@ import android.graphics.*
 import com.flowstrap.mobile.domain.model.*
 import java.io.File
 import java.util.zip.ZipFile
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 internal class PresetAssets(private val context: Context) {
     private val folder = File(context.filesDir, "presets").apply { mkdirs() }
@@ -32,26 +34,26 @@ internal class PresetAssets(private val context: Context) {
                 onBytes = onBytes,
                 verify = {
                     onVerifying?.invoke()
-                    check(it.sha256() == digest) { "预设文件 SHA-256 不匹配" }
+                    check(it.sha256() == digest) { AppStrings.get(R.string.data_presetassets_792404, "预设文件 SHA-256 不匹配") }
                 }
             )
-            check(temp.renameTo(output)) { "无法保存预设" }
+            check(temp.renameTo(output)) { AppStrings.get(R.string.data_presetassets_ad5d00, "无法保存预设") }
             return output
         } finally { temp.delete() }
     }
 
     private val customFont get() = File(folder, "custom.font")
     fun importFont(name: String, src: File) {
-        require(name.substringAfterLast('.').lowercase() in setOf("ttf", "otf")) { "请选择 TTF 或 OTF 文件" }
+        require(name.substringAfterLast('.').lowercase() in setOf("ttf", "otf")) { AppStrings.get(R.string.data_presetassets_40b676, "请选择 TTF 或 OTF 文件") }
         val bytes = ByteArray(4)
-        src.inputStream().use { require(it.read(bytes) == 4) { "字体文件不完整" } }
-        require(bytes.contentEquals(byteArrayOf(0, 1, 0, 0)) || bytes.decodeToString() == "OTTO") { "无效的字体文件" }
+        src.inputStream().use { require(it.read(bytes) == 4) { AppStrings.get(R.string.data_presetassets_8658c6, "字体文件不完整") } }
+        require(bytes.contentEquals(byteArrayOf(0, 1, 0, 0)) || bytes.decodeToString() == "OTTO") { AppStrings.get(R.string.data_presetassets_e9a956, "无效的字体文件") }
         Typeface.createFromFile(src)
         val staged = File.createTempFile("custom-font", ".part", folder)
         try {
             src.inputStream().use { input -> staged.outputStream().use { input.copyTo(it) } }
             if (customFont.exists()) customFont.delete()
-            check(staged.renameTo(customFont)) { "无法保存字体文件" }
+            check(staged.renameTo(customFont)) { AppStrings.get(R.string.data_presetassets_d2864e, "无法保存字体文件") }
         } finally {
             staged.delete()
         }
@@ -62,7 +64,7 @@ internal class PresetAssets(private val context: Context) {
         onVerifying: (() -> Unit)? = null
     ): File? {
         if (option == FontOption.DEFAULT) return null
-        if (option == FontOption.LOCAL_CUSTOM) return customFont.also { require(it.isFile) { "请先导入本地字体" } }
+        if (option == FontOption.LOCAL_CUSTOM) return customFont.also { require(it.isFile) { AppStrings.get(R.string.data_presetassets_e48389, "请先导入本地字体") } }
         val (path, hash) = fonts.getValue(option)
         return fetch(
             name = "${option.id}.ttf",

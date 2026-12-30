@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 sealed interface MarkdownBlock {
     data class Heading(val level: Int, val inlines: List<MarkdownInline>) : MarkdownBlock
@@ -487,7 +489,7 @@ fun ReleaseNotesMarkdown(
 
     if (blocks.isEmpty()) {
         Text(
-            text = markdown.ifBlank { "暂无更新说明" },
+            text = markdown.ifBlank { AppStrings.get(R.string.cmp_releasenotesmarkdown_a03787, "暂无更新说明") },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = modifier
@@ -631,10 +633,10 @@ fun ReleaseNotesMarkdown(
                                 if (!block.alertKind.isNullOrBlank()) {
                                     Text(
                                         text = when (block.alertKind) {
-                                            "NOTE" -> "说明"
-                                            "TIP" -> "提示"
-                                            "IMPORTANT" -> "重要"
-                                            "WARNING", "CAUTION" -> "注意"
+                                            "NOTE" -> AppStrings.get(R.string.cmp_releasenotesmarkdown_26670d, "说明")
+                                            "TIP" -> AppStrings.get(R.string.ovl_gameservice_ab3656, "提示")
+                                            "IMPORTANT" -> AppStrings.get(R.string.cmp_releasenotesmarkdown_b7f467, "重要")
+                                            "WARNING", "CAUTION" -> AppStrings.get(R.string.cmp_releasenotesmarkdown_f08b55, "注意")
                                             else -> block.alertKind
                                         },
                                         style = MaterialTheme.typography.labelMedium,
@@ -690,7 +692,7 @@ fun ReleaseNotesMarkdown(
                 modifier = Modifier.align(Alignment.End)
             ) {
                 Text(
-                    text = if (expanded) "收起说明" else "展开全部更新说明（共 ${blocks.size} 条）",
+                    text = if (expanded) AppStrings.get(R.string.cmp_releasenotesmarkdown_f1f1a3, "收起说明") else AppStrings.get(R.string.cmp_releasenotesmarkdown_5145bc, "展开全部更新说明（共 ${blocks.size} 条）", blocks.size),
                     style = MaterialTheme.typography.labelMedium
                 )
             }

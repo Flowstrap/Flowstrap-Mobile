@@ -8,6 +8,8 @@ import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import com.flowstrap.mobile.R
+import com.flowstrap.mobile.i18n.AppStrings
 
 /**
  * Patches `assets/...` entries inside a copy of an Android APK while preserving
@@ -63,7 +65,7 @@ internal object ApkAssetPatcher {
 
     fun readEntryBytes(apk: File, entryName: String): ByteArray = ZipFile(apk).use { zip ->
         val entry = zip.getEntry(entryName)
-            ?: error("安装包中缺少 $entryName")
+            ?: error(AppStrings.get(R.string.data_apkassetpatcher_1c4697, "安装包中缺少 $entryName", entryName))
         zip.getInputStream(entry).use { it.readBytes() }
     }
 
@@ -125,8 +127,8 @@ internal object ApkAssetPatcher {
         stripSignatureEntries: Boolean = false,
         onProgress: ((Float) -> Unit)? = null
     ): Int {
-        require(baseApk.isFile) { "找不到原始 Roblox 安装包" }
-        require(replacements.isNotEmpty() || stripSignatureEntries) { "没有需要应用的 Mod 或字体文件" }
+        require(baseApk.isFile) { AppStrings.get(R.string.data_apkassetpatcher_bbdfc8, "找不到原始 Roblox 安装包") }
+        require(replacements.isNotEmpty() || stripSignatureEntries) { AppStrings.get(R.string.data_apkassetpatcher_c2b8f0, "没有需要应用的 Mod 或字体文件") }
 
         val byLower = replacements.entries.associate { (k, v) -> k.lowercase() to (k to v) }
         val consumed = mutableSetOf<String>()
