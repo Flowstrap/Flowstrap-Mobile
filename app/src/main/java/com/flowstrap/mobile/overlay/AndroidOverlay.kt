@@ -127,9 +127,9 @@ internal class AndroidOverlay(
         val target = prefs.current.target
         if (!helper.status.value.canPatchAppData) {
             val hint = if (enabled) {
-                "已开启，需 Root 同步，或在 Mods 开启重打包解锁后重新打包生效"
+                "已开启，需 Root 或重打包生效"
             } else {
-                "已关闭（若曾在游戏内开启，可在 Roblox 设置中关闭）"
+                "已关闭"
             }
             journal.log("Roblox 自带性能统计：$hint")
             return OpResult(true, hint)
@@ -137,11 +137,11 @@ internal class AndroidOverlay(
         val raw = helper.setRobloxPerfStats(target, enabled)
         val message = when {
             raw.startsWith("ok:") && raw.contains("running=1") ->
-                if (enabled) "已开启 Roblox 自带性能统计，重启游戏后生效" else "已关闭 Roblox 自带性能统计，重启游戏后生效"
+                if (enabled) "已开启，重启游戏生效" else "已关闭，重启游戏生效"
             raw.startsWith("ok:") ->
-                if (enabled) "已开启 Roblox 自带性能统计，下次进入游戏生效" else "已关闭 Roblox 自带性能统计"
+                if (enabled) "已开启，下次进入生效" else "已关闭"
             raw == "missing:xml" ->
-                "已保存，请先打开一次 ${target.shortName} 生成配置后再试"
+                "已保存，先开一次 ${target.shortName} 后再试"
             else ->
                 "写入失败：${raw.removePrefix("error:").ifBlank { "无法修改 Roblox 配置" }}"
         }

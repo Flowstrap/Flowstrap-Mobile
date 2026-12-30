@@ -632,11 +632,11 @@ class FlowstrapViewModel(
         val targetFps = state.engineDraft.fpsCap
         val msg = when {
             repack.needsRepackForFps(targetFps) ->
-                "当前重打包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，请到 Mods 页重新打包生效"
+                "当前重打包为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，改完需重新打包"
             repack.experimentalFpsUnlockEnabled ->
-                "已开启重打包解锁，改完后请到 Mods 页重新打包生效"
+                "改完需重新打包"
             else ->
-                "免 Root 修改游戏内 FPS 需到 Mods 页开启重打包解锁，或改用 Root"
+                "改 FPS 需 Root 或重打包解锁"
         }
         postSnackbar(msg)
     }

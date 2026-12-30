@@ -126,9 +126,9 @@ internal class AndroidRobloxUpdates(
                         target = target,
                         installedVersion = installed,
                         status = if (target.sourceTarget == RobloxTarget.VNG) {
-                            "当前更新源仅提供国际版 Roblox"
+                            "仅支持国际版"
                         } else {
-                            "尚未检查 Roblox 版本"
+                            "尚未检查"
                         }
                     )
                 }
@@ -165,7 +165,7 @@ internal class AndroidRobloxUpdates(
                 return@withLock RobloxUpdateState(
                     target = target,
                     installedVersion = null,
-                    status = "当前更新源仅提供国际版 Roblox（com.roblox.client）"
+                    status = "仅支持国际版"
                 ).also { _state.value = it }
             }
 
@@ -173,7 +173,7 @@ internal class AndroidRobloxUpdates(
                 target = target,
                 installedVersion = installedVersion,
                 checking = true,
-                status = "正在检查国际版 Roblox 更新..."
+                status = "正在检查更新..."
             )
 
             try {
@@ -184,10 +184,10 @@ internal class AndroidRobloxUpdates(
                 val hasUpdate = installedVersion == null ||
                     RobloxReleaseFeed.compareVersions(latest.version, installedVersion) > 0
                 val statusMsg = when {
-                    installedVersion == null -> "发现最新国际版 Roblox ${latest.version}（尚未安装）"
-                    hasUpdate && target.isCoexist -> "发现国际版 ${latest.version}（安装后可在 Mods 重打包共存版）"
-                    hasUpdate -> "发现 Roblox 新版本 ${latest.version}"
-                    else -> "当前已是最新国际版 Roblox ($installedVersion)"
+                    installedVersion == null -> "最新 ${latest.version}（未安装）"
+                    hasUpdate && target.isCoexist -> "发现 ${latest.version}（安装后需重打包）"
+                    hasUpdate -> "发现新版本 ${latest.version}"
+                    else -> "已是最新 ($installedVersion)"
                 }
                 RobloxUpdateState(
                     target = target,

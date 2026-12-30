@@ -689,7 +689,7 @@ private fun HelperSetupSheetContent(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "同步 FastFlags 与系统高刷（Mods 可免权限重打包）",
+                    text = "FastFlags 与高刷",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -737,13 +737,13 @@ private fun HelperSetupSheetContent(
                 Text(
                     text = when {
                         helper.mode == PrivilegeMode.SHIZUKU && helper.canPatchAppData ->
-                            "已连接（Root），可同步 Flags 和直接改帧率"
+                            "Root 已连接"
                         helper.isNonRootShizuku ->
-                            "已连接（非 Root），可同步白名单 Flags 并维持系统高刷；改游戏内帧率请用 Root 或 Mods 页重打包"
-                        helper.shizukuAuthorized -> "已授权，可直接连接"
-                        helper.shizukuRunning -> "运行中，等待授权。若小米系统未弹出窗口，请点「打开 Shizuku」手动授权，或在权限中允许「后台弹出界面」"
+                            "非 Root，改帧率需 Root 或重打包"
+                        helper.shizukuAuthorized -> "已授权，点击连接"
+                        helper.shizukuRunning -> "等待授权，未弹窗请手动打开 Shizuku"
                         helper.shizukuInstalled -> "请先启动 Shizuku"
-                        else -> "未安装 Shizuku，可改用 ADB 或直接在 Mods 页重打包"
+                        else -> "未安装，可改用 ADB 或重打包"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -877,7 +877,7 @@ private fun HelperSetupSheetContent(
                     )
                 }
                 Text(
-                    text = "免重装挂载 Mods 和字体、直接改帧率、好友请求监测",
+                    text = "挂载 Mods、改帧率、好友监测",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1126,7 +1126,7 @@ private fun LaunchLogSheetContent(
                     .heightIn(min = 180.dp, max = 340.dp)
             ) {
                 val previewText = diagnosticState.reportText.ifBlank {
-                    "暂无诊断数据。请先在引擎页点击「监测并启动」进入游戏游玩约 10 秒后切回，或点上方「立即采样」。"
+                    "暂无数据，点「监测并启动」或「立即采样」。"
                 }
                 Box(
                     modifier = Modifier

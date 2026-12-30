@@ -82,13 +82,13 @@ internal class AndroidMods(
     override suspend fun setExperimentalRepackFpsUnlock(enabled: Boolean): OpResult = operation {
         prefs.update { it.copy(experimentalRepackFpsUnlock = enabled) }
         repackEngine.inspect(prefs.current.target, enabled, prefs.current.coexistRepack)
-        if (enabled) "已开启实验性 FPS 解除（极大封号风险，重新打包后生效）" else "已关闭实验性 FPS 解除"
+        if (enabled) "已开启实验性 FPS 解除（高封号风险，重打包后生效）" else "已关闭实验性 FPS 解除"
     }
 
     override suspend fun setCoexistRepack(enabled: Boolean): OpResult = operation {
         prefs.update { it.copy(coexistRepack = enabled) }
         repackEngine.inspect(prefs.current.target, prefs.current.experimentalRepackFpsUnlock, enabled)
-        if (enabled) "已开启共存版重打包（独立包名，可与原版或 Void 并存）" else "已关闭共存版重打包（将覆盖原包名）"
+        if (enabled) "已开启共存版重打包" else "已关闭共存版重打包"
     }
     private fun folder(id: String): File {
         require(id.matches(Regex("[A-Za-z0-9_-]{1,100}"))) { "无效的 Mod 标识" }

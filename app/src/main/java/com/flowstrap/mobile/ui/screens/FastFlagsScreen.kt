@@ -122,15 +122,15 @@ fun FastFlagsScreen(
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
                     title = "同步已就绪",
-                    subtitle = "保存时写入 $syncPath",
+                    subtitle = "写入 $syncPath",
                     actionLabel = "状态",
                     onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                 )
             } else {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "未连接权限助手",
-                    subtitle = "同步配置到 Roblox 需连接 Shizuku、ADB 或 Root",
+                    title = "未连接助手",
+                    subtitle = "需 Shizuku、ADB 或 Root",
                     actionLabel = "配置",
                     onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                 )
@@ -142,7 +142,7 @@ fun FastFlagsScreen(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ExpressiveSectionHeader(
                     title = "配置方案",
-                    subtitle = "当前共 ${activeFlags.size} 条 FastFlags"
+                    subtitle = "${activeFlags.size} 项"
                 )
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -264,7 +264,7 @@ fun FastFlagsScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExpressiveSectionHeader(
                     title = "快捷预设",
-                    subtitle = "常用 Allowlist 项"
+                    subtitle = null
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -466,9 +466,9 @@ fun FastFlagsScreen(
                     icon = Icons.Rounded.Flag,
                     title = if (isFiltered) "无匹配项" else "暂无 FastFlags",
                     subtitle = if (isFiltered) {
-                        "请清除搜索词或切换分类"
+                        "清除搜索词或切换分类"
                     } else {
-                        "可从上方开启预设或手动添加"
+                        "开启上方预设或手动添加"
                     },
                     actionLabel = if (isFiltered) "重置筛选" else "快速添加",
                     onAction = {
@@ -606,14 +606,14 @@ private fun FlagEntryCard(
                 )
                 if (entry.allowlisted) {
                     StatusPill(
-                        text = "允许列表内",
+                        text = "白名单",
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         dotColor = MaterialTheme.colorScheme.primary
                     )
                 } else {
                     StatusPill(
-                        text = "可能被忽略",
+                        text = "非白名单",
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                         dotColor = MaterialTheme.colorScheme.error

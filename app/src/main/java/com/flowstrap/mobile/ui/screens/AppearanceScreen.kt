@@ -292,7 +292,7 @@ private fun MonetColorSection(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = "低于 Android 12，系统莫奈取色将回退为时段配色",
+                                    text = "Android 12 以下使用时段配色",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
@@ -603,7 +603,7 @@ private fun MonetColorSection(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "页面切换与浮层使用弹簧过渡",
+                                    text = "弹簧过渡",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -874,7 +874,7 @@ private fun RobloxUpdateCard(
 
                 Text(
                     text = if (isVng) {
-                        "当前更新源（Yatmt/CRD-APK）仅提供国际版 Roblox，切换回国际版可检查更新。"
+                        "仅支持国际版 Roblox"
                     } else {
                         upd.status
                     },
@@ -1007,7 +1007,7 @@ private fun DeviceAndPermissionsSection(
                         { shape ->
                             ExpressiveListItem(
                                 title = "重新打开引导",
-                                subtitle = "客户端与权限设置向导",
+                                subtitle = "初始设置",
                                 shape = shape,
                                 leading = {
                                     Icon(
@@ -1113,7 +1113,7 @@ private fun BackupAndDebugSection(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "实时切换权限等级与客户端安装状态",
+                                    text = "模拟权限与安装状态",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

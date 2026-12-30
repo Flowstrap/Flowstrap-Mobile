@@ -29,7 +29,7 @@ internal class AndroidFlags(
                 val settings = ClientSettings.merge(engineConfig, flags)
                 val bytes = settings.toString().toByteArray()
                 val excluded = settings.keys.count { !ClientSettings.allowed(it) }
-                val hint = if (excluded > 0) "，$excluded 项不在 Allowlist 内可能被忽略" else ""
+                val hint = if (excluded > 0) "，$excluded 项未列入 Allowlist" else ""
                 prefs.update { it.copy(engine = engineConfig, profiles = profiles, activeProfileId = activeProfileId).validated() }
                 val stream = file.startWrite()
                 try { stream.write(bytes); file.finishWrite(stream) }
@@ -55,9 +55,9 @@ internal class AndroidFlags(
                     fpsStatus.startsWith("xml:") && fpsStatus != "xml:missing" && fpsStatus != "xml:failed" ->
                         "，FramerateCap=${fpsStatus.removePrefix("xml:")}"
                     fpsStatus == "xml:failed" -> "，FramerateCap 写入失败"
-                    fpsStatus == "xml:missing" && engineConfig.fpsCap > 0 -> "，进入一次游戏后可同步帧率"
+                    fpsStatus == "xml:missing" && engineConfig.fpsCap > 0 -> "，先开一次游戏再同步帧率"
                     fpsStatus.startsWith("shell:fps:") || fpsStatus == "shell:unlock" || (fpsStatus == "shell:limited" || fpsStatus == "shell") && engineConfig.fpsCap > 0 ->
-                        if (repackFpsOn) "，已开启重打包解锁，重新打包后生效" else "，改游戏内 FPS 请在 Mods 页开启重打包或用 Root"
+                        if (repackFpsOn) "，重新打包后生效" else "，改 FPS 需 Root 或重打包"
                     else -> ""
                 }
                 val oemMsg = when {

@@ -261,10 +261,10 @@ fun OnboardingScreen(
 private fun WelcomeStep() {
     val highlights = remember {
         listOf(
-            Triple(Icons.Rounded.Speed, "高帧引擎", "免 Root 重打包解锁帧率，配合系统高刷"),
-            Triple(Icons.Rounded.Tune, "FastFlags", "多方案切换与 JSON 导入导出"),
-            Triple(Icons.Rounded.Extension, "Mods 与字体", "无权限也能重打包，Root 免重装挂载"),
-            Triple(Icons.Rounded.Palette, "莫奈配色", "壁纸取色、时段配色与自定义主色")
+            Triple(Icons.Rounded.Speed, "高帧引擎", "重打包解锁帧率与高刷"),
+            Triple(Icons.Rounded.Tune, "FastFlags", "多方案与 JSON 导入导出"),
+            Triple(Icons.Rounded.Extension, "Mods 与字体", "重打包或 Root 挂载"),
+            Triple(Icons.Rounded.Palette, "莫奈配色", "壁纸、时段与自定义主色")
         )
     }
 
@@ -573,7 +573,7 @@ private fun HelperSetupStep(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "按需选择权限等级，也可稍后配置",
+                text = "按需配置",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -648,7 +648,7 @@ private fun HelperSetupStep(
                 CapabilityMatrixRow("FastFlags 与高刷保持", basic = false, helper = true, root = true)
                 CapabilityMatrixRow("好友请求监测", basic = false, helper = false, root = true)
                 Text(
-                    text = "无权限时 Mods 与高帧通过重打包生效，Root 可免重装挂载。",
+                    text = "无权限走重打包，Root 免重装挂载。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

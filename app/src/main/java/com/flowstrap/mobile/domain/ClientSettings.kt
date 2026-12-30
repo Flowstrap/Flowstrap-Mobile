@@ -127,8 +127,8 @@ object ClientSettings {
         val isAllowed = allowed(key)
         val note = when {
             isAllowed -> "Allowlist 允许项"
-            key.lowercase() in removedFpsAllowlistKeys -> "已移出 Roblox 允许列表，单独添加无效，请改用 Root 或重打包解锁"
-            else -> "不在允许列表中，客户端可能忽略"
+            key.lowercase() in removedFpsAllowlistKeys -> "已移出 Roblox 允许列表，需 Root 或重打包"
+            else -> "非白名单"
         }
         return entry.copy(allowlisted = isAllowed, note = note)
     }

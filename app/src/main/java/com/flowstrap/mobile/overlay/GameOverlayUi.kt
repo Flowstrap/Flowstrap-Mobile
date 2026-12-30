@@ -527,8 +527,8 @@ internal fun OverlayControlPanel(
                                     runtime.inGameServer && !runtime.serverEndpoint.isNullOrBlank() ->
                                         "已连接服务器 ${runtime.serverEndpoint}"
                                     runtime.inGameServer -> "已加入体验服务器"
-                                    runtime.robloxRunning -> "Roblox 大厅（等待加入体验）"
-                                    else -> "悬浮监控就绪"
+                                    runtime.robloxRunning -> "Roblox 大厅"
+                                    else -> "待命"
                                 },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,

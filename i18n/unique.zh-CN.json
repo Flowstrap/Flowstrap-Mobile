@@ -1,8 +1,8 @@
 {
   "source": "Flowstrap-Mobile (app/src/main)",
   "locale": "zh-CN",
-  "totalOccurrences": 1496,
-  "uniqueCount": 1303,
+  "totalOccurrences": 1486,
+  "uniqueCount": 1284,
   "entries": [
     {
       "zh-CN": "Flowstrap 免 Root 截图",
@@ -16,7 +16,7 @@
       ]
     },
     {
-      "zh-CN": "仅用于响应悬浮叠加层中的一键截图操作，不读取屏幕文字或输入内容。",
+      "zh-CN": "仅用于悬浮叠加层截图。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -1425,7 +1425,7 @@
       ]
     },
     {
-      "zh-CN": "，$excluded 项不在 Allowlist 内可能被忽略",
+      "zh-CN": "，$excluded 项未列入 Allowlist",
       "en": "",
       "placeholders": [
         "$excluded"
@@ -1499,7 +1499,7 @@
       ]
     },
     {
-      "zh-CN": "，进入一次游戏后可同步帧率",
+      "zh-CN": "，先开一次游戏再同步帧率",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -1510,7 +1510,7 @@
       ]
     },
     {
-      "zh-CN": "，已开启重打包解锁，重新打包后生效",
+      "zh-CN": "，重新打包后生效",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -1521,7 +1521,7 @@
       ]
     },
     {
-      "zh-CN": "，改游戏内 FPS 请在 Mods 页开启重打包或用 Root",
+      "zh-CN": "，改 FPS 需 Root 或重打包",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -1687,7 +1687,7 @@
       ]
     },
     {
-      "zh-CN": "Shizuku 授权已被拒绝或系统拦截，请点「打开 Shizuku」→「已授权应用」手动开启 Flowstrap",
+      "zh-CN": "Shizuku 授权被拒绝或拦截，请在 Shizuku 中手动开启 Flowstrap",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -1698,7 +1698,7 @@
       ]
     },
     {
-      "zh-CN": "未弹出 Shizuku 授权窗，请点「打开 Shizuku」手动授权，或在系统权限中允许 Shizuku「后台弹出界面」",
+      "zh-CN": "未弹出授权窗，请手动打开 Shizuku 授权",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -1769,7 +1769,7 @@
       ]
     },
     {
-      "zh-CN": "Shizuku 助手启动超时，且直连通道不可用（请在系统设置中允许 Shizuku 自启动与无限制省电）",
+      "zh-CN": "Shizuku 助手启动超时，请在系统设置中允许自启动与无限制省电",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -1872,7 +1872,7 @@
       ]
     },
     {
-      "zh-CN": "已断开助手，未更改系统的长期授权",
+      "zh-CN": "已断开助手",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -1946,7 +1946,7 @@
       ]
     },
     {
-      "zh-CN": "，未找到 GlobalBasicSettings_13.xml（先打开一次游戏）",
+      "zh-CN": "，未找到配置（先打开一次游戏）",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -2142,16 +2142,14 @@
       "en": "",
       "placeholders": [],
       "modules": [
-        "data_real",
-        "ui_screens"
+        "data_real"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/data/real/AndroidHelper.kt:450",
-        "java/com/flowstrap/mobile/ui/screens/FastFlagsScreen.kt:132"
+        "java/com/flowstrap/mobile/data/real/AndroidHelper.kt:450"
       ]
     },
     {
-      "zh-CN": "已开启实验性 FPS 解除（极大封号风险，重新打包后生效）",
+      "zh-CN": "已开启实验性 FPS 解除（高封号风险，重打包后生效）",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -2173,7 +2171,7 @@
       ]
     },
     {
-      "zh-CN": "已开启共存版重打包（独立包名，可与原版或 Void 并存）",
+      "zh-CN": "已开启共存版重打包",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -2184,7 +2182,7 @@
       ]
     },
     {
-      "zh-CN": "已关闭共存版重打包（将覆盖原包名）",
+      "zh-CN": "已关闭共存版重打包",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -2436,27 +2434,28 @@
       ]
     },
     {
-      "zh-CN": "当前更新源仅提供国际版 Roblox",
+      "zh-CN": "仅支持国际版",
       "en": "",
       "placeholders": [],
       "modules": [
         "data_real"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/data/real/AndroidRobloxUpdates.kt:129"
+        "java/com/flowstrap/mobile/data/real/AndroidRobloxUpdates.kt:129",
+        "java/com/flowstrap/mobile/data/real/AndroidRobloxUpdates.kt:168"
       ]
     },
     {
-      "zh-CN": "尚未检查 Roblox 版本",
+      "zh-CN": "尚未检查",
       "en": "",
       "placeholders": [],
       "modules": [
         "data_real",
-        "domain"
+        "ui_components"
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/data/real/AndroidRobloxUpdates.kt:131",
-        "java/com/flowstrap/mobile/domain/model/Models.kt:433"
+        "java/com/flowstrap/mobile/ui/components/FriendMonitorCard.kt:327"
       ]
     },
     {
@@ -2515,18 +2514,7 @@
       ]
     },
     {
-      "zh-CN": "当前更新源仅提供国际版 Roblox（com.roblox.client）",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "data_real"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/data/real/AndroidRobloxUpdates.kt:168"
-      ]
-    },
-    {
-      "zh-CN": "正在检查国际版 Roblox 更新...",
+      "zh-CN": "正在检查更新...",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -2550,7 +2538,7 @@
       ]
     },
     {
-      "zh-CN": "发现最新国际版 Roblox ${latest.version}（尚未安装）",
+      "zh-CN": "最新 ${latest.version}（未安装）",
       "en": "",
       "placeholders": [
         "${latest.version}"
@@ -2563,7 +2551,7 @@
       ]
     },
     {
-      "zh-CN": "发现国际版 ${latest.version}（安装后可在 Mods 重打包共存版）",
+      "zh-CN": "发现 ${latest.version}（安装后需重打包）",
       "en": "",
       "placeholders": [
         "${latest.version}"
@@ -2576,7 +2564,7 @@
       ]
     },
     {
-      "zh-CN": "发现 Roblox 新版本 ${latest.version}",
+      "zh-CN": "发现新版本 ${latest.version}",
       "en": "",
       "placeholders": [
         "${latest.version}"
@@ -2589,7 +2577,7 @@
       ]
     },
     {
-      "zh-CN": "当前已是最新国际版 Roblox ($installedVersion)",
+      "zh-CN": "已是最新 ($installedVersion)",
       "en": "",
       "placeholders": [
         "$installedVersion"
@@ -3428,7 +3416,7 @@
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/data/real/ApkRepackEngine.kt:253",
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1528"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1524"
       ]
     },
     {
@@ -6252,7 +6240,7 @@
       ]
     },
     {
-      "zh-CN": "已移出 Roblox 允许列表，单独添加无效，请改用 Root 或重打包解锁",
+      "zh-CN": "已移出 Roblox 允许列表，需 Root 或重打包",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -6263,14 +6251,16 @@
       ]
     },
     {
-      "zh-CN": "不在允许列表中，客户端可能忽略",
+      "zh-CN": "非白名单",
       "en": "",
       "placeholders": [],
       "modules": [
-        "domain"
+        "domain",
+        "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/domain/ClientSettings.kt:131"
+        "java/com/flowstrap/mobile/domain/ClientSettings.kt:131",
+        "java/com/flowstrap/mobile/ui/screens/FastFlagsScreen.kt:616"
       ]
     },
     {
@@ -6481,7 +6471,7 @@
       ]
     },
     {
-      "zh-CN": "打包后由 Shizuku 或 ADB 直接卸载原版并安装",
+      "zh-CN": "助手直接卸载原版",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -6503,7 +6493,7 @@
       ]
     },
     {
-      "zh-CN": "打包后弹出系统卸载框，确认后回来安装",
+      "zh-CN": "弹出系统卸载框",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -6525,7 +6515,7 @@
       ]
     },
     {
-      "zh-CN": "仅暂存安装包，可自行卸载或先导出",
+      "zh-CN": "手动卸载或先导出",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -6577,14 +6567,15 @@
       ]
     },
     {
-      "zh-CN": "跟随系统画质与帧率",
+      "zh-CN": "跟随系统",
       "en": "",
       "placeholders": [],
       "modules": [
         "domain"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/domain/model/Models.kt:196"
+        "java/com/flowstrap/mobile/domain/model/Models.kt:196",
+        "java/com/flowstrap/mobile/domain/model/Models.kt:362"
       ]
     },
     {
@@ -6610,7 +6601,7 @@
       ]
     },
     {
-      "zh-CN": "锁定 60 帧，降低画质减少发热",
+      "zh-CN": "60 帧，低画质",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -6632,7 +6623,7 @@
       ]
     },
     {
-      "zh-CN": "120 帧，关闭抗锯齿和草地",
+      "zh-CN": "120 帧，关抗锯齿和草地",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -6654,7 +6645,7 @@
       ]
     },
     {
-      "zh-CN": "开启 Future 光照和 4x 抗锯齿",
+      "zh-CN": "Future 光照，4x 抗锯齿",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -6950,7 +6941,7 @@
       ]
     },
     {
-      "zh-CN": "Flowstrap Roblox 默认字形 123456",
+      "zh-CN": "默认字体 123456",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -6961,7 +6952,7 @@
       ]
     },
     {
-      "zh-CN": "Flowstrap 清晰无衬线排版 123456",
+      "zh-CN": "无衬线 123456",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -6983,7 +6974,7 @@
       ]
     },
     {
-      "zh-CN": "Flowstrap 中文排版预览 123456",
+      "zh-CN": "中文预览 123456",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -7005,7 +6996,7 @@
       ]
     },
     {
-      "zh-CN": "Flowstrap 自定义本地字库预览",
+      "zh-CN": "自定义字体预览",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -7071,17 +7062,6 @@
       ]
     },
     {
-      "zh-CN": "跟随系统",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "domain"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/domain/model/Models.kt:362"
-      ]
-    },
-    {
       "zh-CN": "深色",
       "en": "",
       "placeholders": [],
@@ -7139,7 +7119,7 @@
       ]
     },
     {
-      "zh-CN": "跟随主分支自动构建，抢先体验最新改动。",
+      "zh-CN": "主分支自动构建",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -7161,7 +7141,7 @@
       ]
     },
     {
-      "zh-CN": "阶段性测试版本，适合尝鲜。",
+      "zh-CN": "阶段性测试版",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -7183,7 +7163,7 @@
       ]
     },
     {
-      "zh-CN": "正式发布版本，日常使用最稳定。",
+      "zh-CN": "正式发布版",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -7194,7 +7174,18 @@
       ]
     },
     {
-      "zh-CN": "优化 Android 15 边到边沉浸布局、增强 Shizuku 助手重连提示与莫奈主题融合度。",
+      "zh-CN": "尚未检查 Roblox 版本",
+      "en": "",
+      "placeholders": [],
+      "modules": [
+        "domain"
+      ],
+      "occurrences": [
+        "java/com/flowstrap/mobile/domain/model/Models.kt:433"
+      ]
+    },
+    {
+      "zh-CN": "暂无说明",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -7297,12 +7288,10 @@
       "en": "",
       "placeholders": [],
       "modules": [
-        "overlay",
-        "ui_components"
+        "overlay"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/overlay/AndroidOverlay.kt:85",
-        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:306"
+        "java/com/flowstrap/mobile/overlay/AndroidOverlay.kt:85"
       ]
     },
     {
@@ -7462,7 +7451,7 @@
       ]
     },
     {
-      "zh-CN": "已开启，需 Root 同步，或在 Mods 开启重打包解锁后重新打包生效",
+      "zh-CN": "已开启，需 Root 或重打包生效",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -7473,14 +7462,18 @@
       ]
     },
     {
-      "zh-CN": "已关闭（若曾在游戏内开启，可在 Roblox 设置中关闭）",
+      "zh-CN": "已关闭",
       "en": "",
       "placeholders": [],
       "modules": [
-        "overlay"
+        "overlay",
+        "ui_components"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/overlay/AndroidOverlay.kt:132"
+        "java/com/flowstrap/mobile/overlay/AndroidOverlay.kt:132",
+        "java/com/flowstrap/mobile/overlay/AndroidOverlay.kt:142",
+        "java/com/flowstrap/mobile/overlay/OverlayQuickTileService.kt:84",
+        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:157"
       ]
     },
     {
@@ -7497,7 +7490,7 @@
       ]
     },
     {
-      "zh-CN": "已开启 Roblox 自带性能统计，重启游戏后生效",
+      "zh-CN": "已开启，重启游戏生效",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -7508,7 +7501,7 @@
       ]
     },
     {
-      "zh-CN": "已关闭 Roblox 自带性能统计，重启游戏后生效",
+      "zh-CN": "已关闭，重启游戏生效",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -7519,7 +7512,7 @@
       ]
     },
     {
-      "zh-CN": "已开启 Roblox 自带性能统计，下次进入游戏生效",
+      "zh-CN": "已开启，下次进入生效",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -7530,18 +7523,7 @@
       ]
     },
     {
-      "zh-CN": "已关闭 Roblox 自带性能统计",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "overlay"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/overlay/AndroidOverlay.kt:142"
-      ]
-    },
-    {
-      "zh-CN": "已保存，请先打开一次 ${target.shortName} 生成配置后再试",
+      "zh-CN": "已保存，先开一次 ${target.shortName} 后再试",
       "en": "",
       "placeholders": [
         "${target.shortName}"
@@ -7861,7 +7843,7 @@
       ]
     },
     {
-      "zh-CN": "保持 Flowstrap 悬浮状态胶囊运行，并支持通过通知栏/超级岛一键解除防误触锁定",
+      "zh-CN": "悬浮状态胶囊与快捷解锁",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -8136,7 +8118,7 @@
       ]
     },
     {
-      "zh-CN": "Roblox 大厅（等待加入体验）",
+      "zh-CN": "Roblox 大厅",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -8147,14 +8129,17 @@
       ]
     },
     {
-      "zh-CN": "悬浮监控就绪",
+      "zh-CN": "待命",
       "en": "",
       "placeholders": [],
       "modules": [
-        "overlay"
+        "overlay",
+        "ui_components"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/overlay/GameOverlayUi.kt:531"
+        "java/com/flowstrap/mobile/overlay/GameOverlayUi.kt:531",
+        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:154",
+        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:285"
       ]
     },
     {
@@ -8454,7 +8439,7 @@
       ]
     },
     {
-      "zh-CN": "已隐藏，点击恢复显示",
+      "zh-CN": "点击恢复",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -8465,7 +8450,7 @@
       ]
     },
     {
-      "zh-CN": "已锁定防误触，点击解除",
+      "zh-CN": "点击解除锁定",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -8476,7 +8461,7 @@
       ]
     },
     {
-      "zh-CN": "轻触胶囊展开控制面板",
+      "zh-CN": "轻触展开面板",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -8573,19 +8558,6 @@
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/overlay/OverlayQuickTileService.kt:79"
-      ]
-    },
-    {
-      "zh-CN": "已关闭",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "overlay",
-        "ui_components"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/overlay/OverlayQuickTileService.kt:84",
-        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:157"
       ]
     },
     {
@@ -8695,7 +8667,7 @@
         "java/com/flowstrap/mobile/ui/DocumentPickers.kt:120",
         "java/com/flowstrap/mobile/ui/FlowstrapApp.kt:1198",
         "java/com/flowstrap/mobile/ui/screens/FastFlagsScreen.kt:701",
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:641"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:637"
       ]
     },
     {
@@ -8859,7 +8831,8 @@
         "ui_components"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/components/FriendMonitorCard.kt:247"
+        "java/com/flowstrap/mobile/ui/components/FriendMonitorCard.kt:247",
+        "java/com/flowstrap/mobile/ui/components/FriendMonitorCard.kt:283"
       ]
     },
     {
@@ -8883,7 +8856,7 @@
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/ui/components/FriendMonitorCard.kt:249",
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:590"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:586"
       ]
     },
     {
@@ -8894,11 +8867,12 @@
         "ui_components"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/components/FriendMonitorCard.kt:250"
+        "java/com/flowstrap/mobile/ui/components/FriendMonitorCard.kt:250",
+        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:646"
       ]
     },
     {
-      "zh-CN": "仅在内存读取当前会话，不保存凭据",
+      "zh-CN": "仅内存读取，不存凭据",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -8909,18 +8883,7 @@
       ]
     },
     {
-      "zh-CN": "仅支持 Root",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_components"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/components/FriendMonitorCard.kt:283"
-      ]
-    },
-    {
-      "zh-CN": "Shizuku 无权读取 Roblox 会话，授权 Root 后可用",
+      "zh-CN": "需 Root",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -8940,7 +8903,7 @@
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/ui/components/FriendMonitorCard.kt:285",
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1355"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1351"
       ]
     },
     {
@@ -8979,17 +8942,6 @@
       ]
     },
     {
-      "zh-CN": "尚未检查",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_components"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/components/FriendMonitorCard.kt:327"
-      ]
-    },
-    {
       "zh-CN": "，已自动同意 ${state.autoAcceptedCount} 人",
       "en": "",
       "placeholders": [
@@ -9025,7 +8977,7 @@
       ]
     },
     {
-      "zh-CN": "新请求自动通过并通知，旧请求保留在下方",
+      "zh-CN": "自动通过新请求",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9036,7 +8988,7 @@
       ]
     },
     {
-      "zh-CN": "新请求弹出通知，可在通知栏或叠加层直接处理",
+      "zh-CN": "新请求弹通知",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9082,7 +9034,7 @@
       ]
     },
     {
-      "zh-CN": "叠加层开启时在游戏顶部提示",
+      "zh-CN": "顶部弹出提醒",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9254,18 +9206,6 @@
       ]
     },
     {
-      "zh-CN": "待命",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_components"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:154",
-        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:285"
-      ]
-    },
-    {
       "zh-CN": "需权限",
       "en": "",
       "placeholders": [],
@@ -9295,11 +9235,12 @@
         "ui_components"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:167"
+        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:167",
+        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:306"
       ]
     },
     {
-      "zh-CN": "游戏内帧率与延迟悬浮窗",
+      "zh-CN": "帧率与延迟悬浮窗",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9368,7 +9309,7 @@
       ]
     },
     {
-      "zh-CN": "进入 Roblox 时自动显示状态胶囊",
+      "zh-CN": "进游戏自动显示",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9489,7 +9430,7 @@
       ]
     },
     {
-      "zh-CN": "切出游戏自动隐藏（需 Shizuku、ADB 或 Root）",
+      "zh-CN": "切出游戏隐藏",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9511,7 +9452,7 @@
       ]
     },
     {
-      "zh-CN": "开启游戏原生性能统计条，显示引擎实时帧率（重启游戏生效）",
+      "zh-CN": "显示游戏原生帧率，重启生效",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9522,7 +9463,7 @@
       ]
     },
     {
-      "zh-CN": "需 Root 写入，或在 Mods 开启重打包解锁后重新打包生效",
+      "zh-CN": "需 Root 或重打包解锁",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9544,7 +9485,7 @@
       ]
     },
     {
-      "zh-CN": "启动游戏时自动弹出胶囊",
+      "zh-CN": "启动游戏时开启",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9555,7 +9496,7 @@
       ]
     },
     {
-      "zh-CN": "开启触摸穿透，可在通知栏或超级岛解锁",
+      "zh-CN": "触摸穿透，通知栏或超级岛解锁",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9577,7 +9518,7 @@
       ]
     },
     {
-      "zh-CN": "截图、锁定切换与通知在顶部弹出",
+      "zh-CN": "顶部弹出通知",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9665,18 +9606,7 @@
       ]
     },
     {
-      "zh-CN": "已就绪，展开叠加层即可一键截屏",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_components"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:646"
-      ]
-    },
-    {
-      "zh-CN": "支持免 Root：连接 Shizuku / ADB 或开启无障碍截图",
+      "zh-CN": "Shizuku / ADB 或无障碍",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9707,7 +9637,7 @@
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/ui/components/OverlaySettingsCard.kt:659",
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:574"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:570"
       ]
     },
     {
@@ -9722,7 +9652,7 @@
       ]
     },
     {
-      "zh-CN": "叠加层截图会优先使用权限助手，其次回退到系统无障碍截图，无需 Root 权限。",
+      "zh-CN": "优先使用权限助手，其次无障碍截图。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9755,7 +9685,7 @@
       ]
     },
     {
-      "zh-CN": "无系统录屏弹窗，状态栏无投屏图标，截图直接保存到 Pictures/Flowstrap。",
+      "zh-CN": "无弹窗，保存到 Pictures/Flowstrap。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9832,7 +9762,7 @@
       ]
     },
     {
-      "zh-CN": "仅用于响应叠加层内的一键截屏，不读取屏幕文字或输入内容。",
+      "zh-CN": "仅用于叠加层截屏，不读取文字或输入。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9843,7 +9773,7 @@
       ]
     },
     {
-      "zh-CN": "若系统提示受限设置，请先点下方「应用信息」右上角允许受限设置，再回到无障碍页开启。",
+      "zh-CN": "受限时先在「应用信息」右上角允许受限设置。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -9966,7 +9896,7 @@
       ]
     },
     {
-      "zh-CN": "将替换当前方案、主题、目标客户端和最近游玩等本地配置。不会写入游戏或更改权限。",
+      "zh-CN": "将覆盖当前本地配置。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10080,7 +10010,7 @@
         "java/com/flowstrap/mobile/ui/FlowstrapApp.kt:640",
         "java/com/flowstrap/mobile/ui/screens/AppearanceScreen.kt:825",
         "java/com/flowstrap/mobile/ui/screens/AppearanceScreen.kt:937",
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1274",
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1270",
         "java/com/flowstrap/mobile/ui/screens/OnboardingScreen.kt:502"
       ]
     },
@@ -10094,7 +10024,7 @@
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/ui/FlowstrapApp.kt:640",
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1130"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1126"
       ]
     },
     {
@@ -10113,7 +10043,7 @@
       ]
     },
     {
-      "zh-CN": "同步 FastFlags 与系统高刷（Mods 可免权限重打包）",
+      "zh-CN": "FastFlags 与高刷",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10135,7 +10065,7 @@
       ]
     },
     {
-      "zh-CN": "已连接（Root），可同步 Flags 和直接改帧率",
+      "zh-CN": "Root 已连接",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10146,7 +10076,7 @@
       ]
     },
     {
-      "zh-CN": "已连接（非 Root），可同步白名单 Flags 并维持系统高刷；改游戏内帧率请用 Root 或 Mods 页重打包",
+      "zh-CN": "非 Root，改帧率需 Root 或重打包",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10157,7 +10087,7 @@
       ]
     },
     {
-      "zh-CN": "已授权，可直接连接",
+      "zh-CN": "已授权，点击连接",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10168,7 +10098,7 @@
       ]
     },
     {
-      "zh-CN": "运行中，等待授权。若小米系统未弹出窗口，请点「打开 Shizuku」手动授权，或在权限中允许「后台弹出界面」",
+      "zh-CN": "等待授权，未弹窗请手动打开 Shizuku",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10190,7 +10120,7 @@
       ]
     },
     {
-      "zh-CN": "未安装 Shizuku，可改用 ADB 或直接在 Mods 页重打包",
+      "zh-CN": "未安装，可改用 ADB 或重打包",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10268,7 +10198,7 @@
       ]
     },
     {
-      "zh-CN": "免重装挂载 Mods 和字体、直接改帧率、好友请求监测",
+      "zh-CN": "挂载 Mods、改帧率、好友监测",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10393,7 +10323,7 @@
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/ui/FlowstrapApp.kt:1063",
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:591"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:587"
       ]
     },
     {
@@ -10456,7 +10386,7 @@
       ]
     },
     {
-      "zh-CN": "暂无诊断数据。请先在引擎页点击「监测并启动」进入游戏游玩约 10 秒后切回，或点上方「立即采样」。",
+      "zh-CN": "暂无数据，点「监测并启动」或「立即采样」。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10531,7 +10461,7 @@
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/ui/FlowstrapViewModel.kt:144",
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:816"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:812"
       ]
     },
     {
@@ -10661,7 +10591,7 @@
       ]
     },
     {
-      "zh-CN": "当前重打包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，请到 Mods 页重新打包生效",
+      "zh-CN": "当前重打包为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，改完需重新打包",
       "en": "",
       "placeholders": [
         "${formatFpsCapLabel(repack.bakedFpsCap!!)}"
@@ -10674,7 +10604,7 @@
       ]
     },
     {
-      "zh-CN": "已开启重打包解锁，改完后请到 Mods 页重新打包生效",
+      "zh-CN": "改完需重新打包",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10685,7 +10615,7 @@
       ]
     },
     {
-      "zh-CN": "免 Root 修改游戏内 FPS 需到 Mods 页开启重打包解锁，或改用 Root",
+      "zh-CN": "改 FPS 需 Root 或重打包解锁",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10858,7 +10788,7 @@
       ]
     },
     {
-      "zh-CN": "由 Flowstrap 社区开发的开源 Android Roblox 启动器，适配手机与平板双栏。",
+      "zh-CN": "开源 Android Roblox 启动器",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -10902,7 +10832,7 @@
       ]
     },
     {
-      "zh-CN": "由 Flowstrap 社区维护的开源项目，随缘更新。感谢每一位在爱发电支持的朋友，你的昵称会出现在鸣谢名单里。",
+      "zh-CN": "开源项目，随缘更新。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11012,7 +10942,7 @@
       ]
     },
     {
-      "zh-CN": "Flowstrap Mobile 由 Flowstrap 社区开源维护，为独立第三方启动器，与 Roblox Corporation 无隶属关系。",
+      "zh-CN": "独立第三方启动器，与 Roblox 无关。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11034,7 +10964,7 @@
       ]
     },
     {
-      "zh-CN": "鸣谢名单尚未开放。",
+      "zh-CN": "暂未开放",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11045,7 +10975,7 @@
       ]
     },
     {
-      "zh-CN": "目前还没有公开署名。",
+      "zh-CN": "暂无署名",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11056,7 +10986,7 @@
       ]
     },
     {
-      "zh-CN": "共 ${result.size} 位公开署名的支持者，感谢一路同行。",
+      "zh-CN": "共 ${result.size} 位支持者",
       "en": "",
       "placeholders": [
         "${result.size}"
@@ -11069,7 +10999,7 @@
       ]
     },
     {
-      "zh-CN": "暂时无法获取名单，请稍后重试。",
+      "zh-CN": "加载失败，请重试",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11180,7 +11110,7 @@
       ]
     },
     {
-      "zh-CN": "低于 Android 12，系统莫奈取色将回退为时段配色",
+      "zh-CN": "Android 12 以下使用时段配色",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11296,7 +11226,7 @@
       ]
     },
     {
-      "zh-CN": "页面切换与浮层使用弹簧过渡",
+      "zh-CN": "弹簧过渡",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11479,7 +11409,7 @@
       ]
     },
     {
-      "zh-CN": "当前更新源（Yatmt/CRD-APK）仅提供国际版 Roblox，切换回国际版可检查更新。",
+      "zh-CN": "仅支持国际版 Roblox",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11549,7 +11479,7 @@
       ]
     },
     {
-      "zh-CN": "客户端与权限设置向导",
+      "zh-CN": "初始设置",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11626,7 +11556,7 @@
       ]
     },
     {
-      "zh-CN": "实时切换权限等级与客户端安装状态",
+      "zh-CN": "模拟权限与安装状态",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11786,7 +11716,7 @@
       ]
     },
     {
-      "zh-CN": "免 Root 可在 Mods 页开启重打包解锁",
+      "zh-CN": "免 Root 需到 Mods 重打包",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -11797,7 +11727,7 @@
       ]
     },
     {
-      "zh-CN": "当前屏幕最高 ${maxDisplayHz}Hz，实际显示帧率不会超过屏幕上限",
+      "zh-CN": "屏幕最高 ${maxDisplayHz}Hz",
       "en": "",
       "placeholders": [
         "${maxDisplayHz}"
@@ -11806,45 +11736,31 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:383"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:382"
       ]
     },
     {
-      "zh-CN": "当前屏幕最高 ${maxDisplayHz}Hz",
-      "en": "",
-      "placeholders": [
-        "${maxDisplayHz}"
-      ],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:385"
-      ]
-    },
-    {
-      "zh-CN": "需重新打包才会生效",
+      "zh-CN": "需重新打包",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:451"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:447"
       ]
     },
     {
-      "zh-CN": "当前重打包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，改到 ${formatFpsCapLabel(engine.fpsCap)} 后请到 Mods 页重新打包安装。",
+      "zh-CN": "当前包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}",
       "en": "",
       "placeholders": [
-        "${formatFpsCapLabel(engine.fpsCap)}",
         "${formatFpsCapLabel(repack.bakedFpsCap!!)}"
       ],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:452"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:448"
       ]
     },
     {
@@ -11855,52 +11771,52 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:453",
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:462"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:449",
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:458"
       ]
     },
     {
-      "zh-CN": "如何解除游戏内帧率限制",
+      "zh-CN": "解锁游戏内帧率",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:460"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:456"
       ]
     },
     {
-      "zh-CN": "免 Root 可在 Mods 页开启实验性重打包解锁（有高封号风险），或使用 Root 直接写入 FramerateCap。新版 Roblox 已忽略手动添加的帧率 Flag。",
+      "zh-CN": "需 Root 或 Mods 重打包解锁",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:461"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:457"
       ]
     },
     {
-      "zh-CN": "OriginOS 高刷说明",
+      "zh-CN": "OriginOS 高刷",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:480"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:476"
       ]
     },
     {
-      "zh-CN": "未在白名单的应用常被系统锁在 120Hz 或 60Hz，请在系统设置开启高刷应用列表与 Monster 模式。游戏魔盒超帧属于插帧，会增加输入延迟。",
+      "zh-CN": "请在系统开启高刷白名单与 Monster 模式。",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:485"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:481"
       ]
     },
     {
@@ -11911,29 +11827,19 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:514"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:510",
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:518"
       ]
     },
     {
-      "zh-CN": "写入 FramerateCap 并解除系统 60Hz 限帧",
+      "zh-CN": "写入 FramerateCap 并解锁 60Hz",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:520"
-      ]
-    },
-    {
-      "zh-CN": "解除系统 60Hz 限帧与系统级帧率干预",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:522"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:516"
       ]
     },
     {
@@ -11944,18 +11850,18 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:550"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:546"
       ]
     },
     {
-      "zh-CN": "写入系统游戏分类，方便游戏空间和高刷识别。Flowstrap 安装的包可直接写入，其他来源需要 Shizuku 或 Root。",
+      "zh-CN": "非本应用安装的包需 Shizuku 或 Root",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:555"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:551"
       ]
     },
     {
@@ -11966,7 +11872,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:565"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:561"
       ]
     },
     {
@@ -11977,18 +11883,19 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:572"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:568"
       ]
     },
     {
-      "zh-CN": "连接 Shizuku、ADB 或 Root 后可解除 60Hz 限帧",
+      "zh-CN": "需 Shizuku、ADB 或 Root",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:573"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:569",
+        "java/com/flowstrap/mobile/ui/screens/FastFlagsScreen.kt:133"
       ]
     },
     {
@@ -12001,7 +11908,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:592"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:588"
       ]
     },
     {
@@ -12012,7 +11919,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:593"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:589"
       ]
     },
     {
@@ -12023,29 +11930,29 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:632"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:628"
       ]
     },
     {
-      "zh-CN": "启动游戏后记录屏幕刷新率变化与重打包注入状态。连接 Shizuku 后还可采集系统层限帧日志。",
+      "zh-CN": "记录刷新率变化与注入状态",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:647"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:643"
       ]
     },
     {
-      "zh-CN": "启动游戏后会在前台自动采样屏幕模式、系统限帧投票、SurfaceFlinger 帧率与重打包注入日志。",
+      "zh-CN": "采样屏幕模式、限帧与帧率日志",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:649"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:645"
       ]
     },
     {
@@ -12056,7 +11963,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:677"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:673"
       ]
     },
     {
@@ -12067,7 +11974,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:677"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:673"
       ]
     },
     {
@@ -12078,29 +11985,29 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:683"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:679"
       ]
     },
     {
-      "zh-CN": "Allowlist 兼容模式",
+      "zh-CN": "Allowlist 兼容",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:700"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:696"
       ]
     },
     {
-      "zh-CN": "与当前方案合并，非允许列表项可能被游戏忽略",
+      "zh-CN": "合并到当前方案",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:701"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:697"
       ]
     },
     {
@@ -12111,18 +12018,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:724"
-      ]
-    },
-    {
-      "zh-CN": "现代设备推荐 Vulkan",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:725"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:720"
       ]
     },
     {
@@ -12133,18 +12029,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:746"
-      ]
-    },
-    {
-      "zh-CN": "Voxel 更省性能，Future 观感更精细",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:747"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:742"
       ]
     },
     {
@@ -12155,18 +12040,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:770"
-      ]
-    },
-    {
-      "zh-CN": "调低可减少显存占用与掉帧",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:771"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:766"
       ]
     },
     {
@@ -12177,29 +12051,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:794"
-      ]
-    },
-    {
-      "zh-CN": "关闭或自动可获得更稳帧率",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:795"
-      ]
-    },
-    {
-      "zh-CN": "缩短草丛渲染距离",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:817"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:790"
       ]
     },
     {
@@ -12210,18 +12062,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:845"
-      ]
-    },
-    {
-      "zh-CN": "替换天空盒为纯灰背景",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:846"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:841"
       ]
     },
     {
@@ -12232,18 +12073,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:870"
-      ]
-    },
-    {
-      "zh-CN": "关闭实时阴影，降低发热",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:871"
+        "java/com/flowstrap/mobile/ui/screens/EngineScreen.kt:866"
       ]
     },
     {
@@ -12258,7 +12088,7 @@
       ]
     },
     {
-      "zh-CN": "保存时写入 $syncPath",
+      "zh-CN": "写入 $syncPath",
       "en": "",
       "placeholders": [
         "$syncPath"
@@ -12282,14 +12112,14 @@
       ]
     },
     {
-      "zh-CN": "同步配置到 Roblox 需连接 Shizuku、ADB 或 Root",
+      "zh-CN": "未连接助手",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/FastFlagsScreen.kt:133"
+        "java/com/flowstrap/mobile/ui/screens/FastFlagsScreen.kt:132"
       ]
     },
     {
@@ -12315,7 +12145,7 @@
       ]
     },
     {
-      "zh-CN": "当前共 ${activeFlags.size} 条 FastFlags",
+      "zh-CN": "${activeFlags.size} 项",
       "en": "",
       "placeholders": [
         "${activeFlags.size}"
@@ -12372,17 +12202,6 @@
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/ui/screens/FastFlagsScreen.kt:266"
-      ]
-    },
-    {
-      "zh-CN": "常用 Allowlist 项",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/FastFlagsScreen.kt:267"
       ]
     },
     {
@@ -12538,7 +12357,7 @@
       ]
     },
     {
-      "zh-CN": "请清除搜索词或切换分类",
+      "zh-CN": "清除搜索词或切换分类",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -12549,7 +12368,7 @@
       ]
     },
     {
-      "zh-CN": "可从上方开启预设或手动添加",
+      "zh-CN": "开启上方预设或手动添加",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -12594,7 +12413,7 @@
       ]
     },
     {
-      "zh-CN": "允许列表内",
+      "zh-CN": "白名单",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -12602,17 +12421,6 @@
       ],
       "occurrences": [
         "java/com/flowstrap/mobile/ui/screens/FastFlagsScreen.kt:609"
-      ]
-    },
-    {
-      "zh-CN": "可能被忽略",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/FastFlagsScreen.kt:616"
       ]
     },
     {
@@ -12819,7 +12627,7 @@
       ]
     },
     {
-      "zh-CN": "在 Roblox 中进入体验会自动记录，也可通过上方快速直连添加",
+      "zh-CN": "进入游戏后自动记录",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -12830,7 +12638,7 @@
       ]
     },
     {
-      "zh-CN": "免 Root 无法读取游戏内记录，通过上方快速直连或分享游戏链接后会记录在这里",
+      "zh-CN": "直连或分享链接后显示",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -12904,7 +12712,7 @@
       ]
     },
     {
-      "zh-CN": "有未保存更改，启动时自动同步",
+      "zh-CN": "有未保存更改",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13184,7 +12992,7 @@
       ]
     },
     {
-      "zh-CN": "还原原版前需卸载当前自签名版（会清除本地登录状态）。",
+      "zh-CN": "还原前需卸载自签名版，会清除登录状态。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13195,7 +13003,7 @@
       ]
     },
     {
-      "zh-CN": "请选择如何卸载当前 ${state.selectedTarget.shortName}：",
+      "zh-CN": "选择卸载 ${state.selectedTarget.shortName} 的方式：",
       "en": "",
       "placeholders": [
         "${state.selectedTarget.shortName}"
@@ -13208,7 +13016,7 @@
       ]
     },
     {
-      "zh-CN": "当前已开启实验性 FPS 注入（DEX + 清单修改），导出安装包存在极大封号风险，请先确认。",
+      "zh-CN": "已开启 FPS 注入，导出的包有高封号风险。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13219,7 +13027,7 @@
       ]
     },
     {
-      "zh-CN": "即将生成并导出使用本地密钥重签名的 Roblox 安装包，请先确认已知晓风险。",
+      "zh-CN": "即将导出本地重签名的 Roblox 安装包。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13230,7 +13038,7 @@
       ]
     },
     {
-      "zh-CN": "即将生成独立共存版（${state.selectedTarget.coexistAppLabel}）并注入实验性 FPS 解锁，无需卸载原版，但存在极大封号风险，请先确认。",
+      "zh-CN": "将生成共存版（${state.selectedTarget.coexistAppLabel}）并注入 FPS 解锁，有高封号风险。",
       "en": "",
       "placeholders": [
         "${state.selectedTarget.coexistAppLabel}"
@@ -13243,7 +13051,7 @@
       ]
     },
     {
-      "zh-CN": "即将生成独立共存版（${state.selectedTarget.coexistAppLabel}），可与原版或其他启动器并存、无需卸载原版，请先确认已知晓风险。",
+      "zh-CN": "将生成共存版（${state.selectedTarget.coexistAppLabel}），无需卸载原版。",
       "en": "",
       "placeholders": [
         "${state.selectedTarget.coexistAppLabel}"
@@ -13256,7 +13064,7 @@
       ]
     },
     {
-      "zh-CN": "当前已开启实验性 FPS 注入（DEX + 清单修改），覆盖安装存在极大封号风险，请先确认。",
+      "zh-CN": "已开启 FPS 注入，覆盖安装有高封号风险。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13267,7 +13075,7 @@
       ]
     },
     {
-      "zh-CN": "即将使用本地密钥重签名并覆盖安装 Roblox（不丢失登录态），请先确认已知晓风险。",
+      "zh-CN": "将用本地签名覆盖安装 Roblox，保留登录。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13278,7 +13086,7 @@
       ]
     },
     {
-      "zh-CN": "此功能仅用于用户自行测试：重打包时会向 Roblox 的 base.apk 注入额外 DEX（classesN.dex）并修改 AndroidManifest.xml，用于启动时改写 GlobalBasicSettings_13.xml 的 FramerateCap。",
+      "zh-CN": "向 base.apk 注入 DEX 并修改清单，启动时改写 FramerateCap。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13289,7 +13097,7 @@
       ]
     },
     {
-      "zh-CN": "首次应用需卸载官方原版并重装本地签名版（会清除登录态）。后续增删 Mod 或换字体可直接覆盖更新、不丢登录。",
+      "zh-CN": "首次需卸载官方原版（会清除登录），后续可直接覆盖更新。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13300,7 +13108,7 @@
       ]
     },
     {
-      "zh-CN": "当前已开启实验性 FPS 注入（DEX + 清单修改），存在极大封号风险；使用期间无法通过 Play 商店直接增量更新。",
+      "zh-CN": "已开启 FPS 注入，有高封号风险。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13311,7 +13119,7 @@
       ]
     },
     {
-      "zh-CN": "当前仅替换资源（Mod / 字体 / 音效 / 光标），不会解锁游戏内 FPS；使用期间无法通过 Play 商店直接增量更新，部分设备可能无法使用 Google 快捷登录。",
+      "zh-CN": "当前仅替换资源，无法通过商店更新。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13410,7 +13218,7 @@
       ]
     },
     {
-      "zh-CN": "注入额外 DEX 并修改 AndroidManifest.xml 属于客户端代码与清单篡改，极易触发 Roblox / Hyperion 反作弊检测，存在极高的账号永久封禁、设备受限或启动闪退风险，且随游戏更新随时可能失效。仅建议用小号自行测试，Flowstrap 不承担任何责任，全部后果由你本人承担。",
+      "zh-CN": "修改 DEX 与清单易触发反作弊导致封号或闪退，仅建议小号测试，后果自负。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13421,7 +13229,7 @@
       ]
     },
     {
-      "zh-CN": "重打包并更改 Roblox 安装包签名属于第三方修改行为，可能违反 Roblox 服务条款并触发反作弊或完整性检测，存在账号受限、临时或永久封禁等风险。Flowstrap 仅在设备本地提供文件处理，不对任何封号、数据丢失或无法更新承担责任，继续使用即代表你知情并自行承担全部后果。",
+      "zh-CN": "修改签名可能触发风控或封号，且无法通过商店更新，后果自负。",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -13432,25 +13240,14 @@
       ]
     },
     {
-      "zh-CN": "我已知晓注入 DEX/修改清单存在极大封号风险，仅自愿自行测试并承担全部后果",
+      "zh-CN": "我已知晓风险并自行承担",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:549"
-      ]
-    },
-    {
-      "zh-CN": "我已知晓上述封号及使用风险，愿意自行承担全部后果",
-      "en": "",
-      "placeholders": [],
-      "modules": [
-        "ui_screens"
-      ],
-      "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:551"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:548"
       ]
     },
     {
@@ -13461,7 +13258,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:562"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:558"
       ]
     },
     {
@@ -13474,7 +13271,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:593"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:589"
       ]
     },
     {
@@ -13485,7 +13282,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:746"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:742"
       ]
     },
     {
@@ -13499,7 +13296,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:747"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:743"
       ]
     },
     {
@@ -13510,7 +13307,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:760"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:756"
       ]
     },
     {
@@ -13521,7 +13318,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:768"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:764"
       ]
     },
     {
@@ -13532,7 +13329,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:769"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:765"
       ]
     },
     {
@@ -13543,7 +13340,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:770"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:766"
       ]
     },
     {
@@ -13556,7 +13353,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:781"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:777"
       ]
     },
     {
@@ -13567,7 +13364,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:805"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:801"
       ]
     },
     {
@@ -13578,7 +13375,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:835"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:831"
       ]
     },
     {
@@ -13589,7 +13386,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:849"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:845"
       ]
     },
     {
@@ -13600,7 +13397,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:890"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:886"
       ]
     },
     {
@@ -13611,7 +13408,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:936"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:932"
       ]
     },
     {
@@ -13624,7 +13421,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1000"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:996"
       ]
     },
     {
@@ -13635,7 +13432,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1094"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1090"
       ]
     },
     {
@@ -13646,7 +13443,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1095"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1091"
       ]
     },
     {
@@ -13657,7 +13454,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1096"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1092"
       ]
     },
     {
@@ -13668,7 +13465,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1114"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1110"
       ]
     },
     {
@@ -13679,7 +13476,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1146"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1142"
       ]
     },
     {
@@ -13690,7 +13487,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1217"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1213"
       ]
     },
     {
@@ -13703,7 +13500,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1240"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1236"
       ]
     },
     {
@@ -13714,7 +13511,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1269"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1265"
       ]
     },
     {
@@ -13725,7 +13522,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1270"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1266"
       ]
     },
     {
@@ -13736,7 +13533,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1271"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1267"
       ]
     },
     {
@@ -13747,7 +13544,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1272"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1268"
       ]
     },
     {
@@ -13758,7 +13555,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1273"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1269"
       ]
     },
     {
@@ -13769,7 +13566,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1288"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1284"
       ]
     },
     {
@@ -13780,7 +13577,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1310"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1306"
       ]
     },
     {
@@ -13793,7 +13590,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1325"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1321"
       ]
     },
     {
@@ -13804,7 +13601,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1340"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1336"
       ]
     },
     {
@@ -13817,11 +13614,11 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1347"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1343"
       ]
     },
     {
-      "zh-CN": "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}（已开启 FPS 注入，目标 $fpsLabel）",
+      "zh-CN": "${state.enabledModsCount} Mod，${state.fontConfig.selectedFont.label}，目标 $fpsLabel",
       "en": "",
       "placeholders": [
         "$fpsLabel",
@@ -13832,11 +13629,11 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1361"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1357"
       ]
     },
     {
-      "zh-CN": "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}（仅替换资源）",
+      "zh-CN": "${state.enabledModsCount} Mod，${state.fontConfig.selectedFont.label}",
       "en": "",
       "placeholders": [
         "${state.enabledModsCount}",
@@ -13846,7 +13643,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1363"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1359"
       ]
     },
     {
@@ -13857,11 +13654,11 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1386"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1382"
       ]
     },
     {
-      "zh-CN": "改写包名为 ${state.selectedTarget.coexistTarget.packageName}，可与原版或 Void 并存，无需卸载原版",
+      "zh-CN": "包名 ${state.selectedTarget.coexistTarget.packageName}，可与原版并存",
       "en": "",
       "placeholders": [
         "${state.selectedTarget.coexistTarget.packageName}"
@@ -13870,7 +13667,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1391"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1387"
       ]
     },
     {
@@ -13881,7 +13678,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1430"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1426"
       ]
     },
     {
@@ -13892,7 +13689,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1435"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1431"
       ]
     },
     {
@@ -13906,7 +13703,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1443"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1439"
       ]
     },
     {
@@ -13919,7 +13716,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1445"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1441"
       ]
     },
     {
@@ -13930,18 +13727,18 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1447"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1443"
       ]
     },
     {
-      "zh-CN": "注意：无论是否开启实验功能，免 Root 重打包均会更改 Roblox 签名并可能违反服务条款；开启 FPS 注入会篡改代码与清单，存在极高封号风险，后果需自行承担。",
+      "zh-CN": "重打包会改签名，开启 FPS 注入会改代码和清单，有高封号风险。",
       "en": "",
       "placeholders": [],
       "modules": [
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1470"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1466"
       ]
     },
     {
@@ -13952,7 +13749,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1484"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1480"
       ]
     },
     {
@@ -13963,7 +13760,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1527"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1523"
       ]
     },
     {
@@ -13974,7 +13771,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1529"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1525"
       ]
     },
     {
@@ -13985,7 +13782,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1532"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1528"
       ]
     },
     {
@@ -13996,7 +13793,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1532"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1528"
       ]
     },
     {
@@ -14007,7 +13804,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1544"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1540"
       ]
     },
     {
@@ -14018,7 +13815,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1558"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1554"
       ]
     },
     {
@@ -14029,7 +13826,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1589"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1585"
       ]
     },
     {
@@ -14040,7 +13837,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1602"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1598"
       ]
     },
     {
@@ -14051,7 +13848,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1626"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1622"
       ]
     },
     {
@@ -14062,7 +13859,7 @@
         "ui_screens"
       ],
       "occurrences": [
-        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1633"
+        "java/com/flowstrap/mobile/ui/screens/ModsScreen.kt:1629"
       ]
     },
     {
@@ -14121,7 +13918,7 @@
       ]
     },
     {
-      "zh-CN": "免 Root 重打包解锁帧率，配合系统高刷",
+      "zh-CN": "重打包解锁帧率与高刷",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -14132,7 +13929,7 @@
       ]
     },
     {
-      "zh-CN": "多方案切换与 JSON 导入导出",
+      "zh-CN": "多方案与 JSON 导入导出",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -14154,7 +13951,7 @@
       ]
     },
     {
-      "zh-CN": "无权限也能重打包，Root 免重装挂载",
+      "zh-CN": "重打包或 Root 挂载",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -14176,7 +13973,7 @@
       ]
     },
     {
-      "zh-CN": "壁纸取色、时段配色与自定义主色",
+      "zh-CN": "壁纸、时段与自定义主色",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -14289,7 +14086,7 @@
       ]
     },
     {
-      "zh-CN": "按需选择权限等级，也可稍后配置",
+      "zh-CN": "按需配置",
       "en": "",
       "placeholders": [],
       "modules": [
@@ -14368,7 +14165,7 @@
       ]
     },
     {
-      "zh-CN": "无权限时 Mods 与高帧通过重打包生效，Root 可免重装挂载。",
+      "zh-CN": "无权限走重打包，Root 免重装挂载。",
       "en": "",
       "placeholders": [],
       "modules": [

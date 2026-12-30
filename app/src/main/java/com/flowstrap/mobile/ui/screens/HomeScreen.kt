@@ -468,9 +468,9 @@ fun HomeScreen(
                     icon = Icons.Rounded.History,
                     title = "暂无游玩记录",
                     subtitle = if (state.helperStatus.canPatchAppData) {
-                        "在 Roblox 中进入体验会自动记录，也可通过上方快速直连添加"
+                        "进入游戏后自动记录"
                     } else {
-                        "免 Root 无法读取游戏内记录，通过上方快速直连或分享游戏链接后会记录在这里"
+                        "直连或分享链接后显示"
                     }
                 )
             } else if (layoutTier.preferTwoColumns && state.recentExperiences.size >= 2) {
@@ -667,7 +667,7 @@ private fun HeroLaunchCard(
                 )
                 if (state.hasUnsavedChanges) {
                     Text(
-                        text = "有未保存更改，启动时自动同步",
+                        text = "有未保存更改",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )

@@ -40,7 +40,7 @@
       },
       {
         "line": 32,
-        "zh-CN": "，$excluded 项不在 Allowlist 内可能被忽略",
+        "zh-CN": "，$excluded 项未列入 Allowlist",
         "en": "",
         "placeholders": [
           "$excluded"
@@ -82,19 +82,19 @@
       },
       {
         "line": 58,
-        "zh-CN": "，进入一次游戏后可同步帧率",
+        "zh-CN": "，先开一次游戏再同步帧率",
         "en": "",
         "placeholders": []
       },
       {
         "line": 60,
-        "zh-CN": "，已开启重打包解锁，重新打包后生效",
+        "zh-CN": "，重新打包后生效",
         "en": "",
         "placeholders": []
       },
       {
         "line": 60,
-        "zh-CN": "，改游戏内 FPS 请在 Mods 页开启重打包或用 Root",
+        "zh-CN": "，改 FPS 需 Root 或重打包",
         "en": "",
         "placeholders": []
       },
@@ -192,13 +192,13 @@
       },
       {
         "line": 202,
-        "zh-CN": "Shizuku 授权已被拒绝或系统拦截，请点「打开 Shizuku」→「已授权应用」手动开启 Flowstrap",
+        "zh-CN": "Shizuku 授权被拒绝或拦截，请在 Shizuku 中手动开启 Flowstrap",
         "en": "",
         "placeholders": []
       },
       {
         "line": 225,
-        "zh-CN": "未弹出 Shizuku 授权窗，请点「打开 Shizuku」手动授权，或在系统权限中允许 Shizuku「后台弹出界面」",
+        "zh-CN": "未弹出授权窗，请手动打开 Shizuku 授权",
         "en": "",
         "placeholders": []
       },
@@ -254,7 +254,7 @@
       },
       {
         "line": 268,
-        "zh-CN": "Shizuku 助手启动超时，且直连通道不可用（请在系统设置中允许 Shizuku 自启动与无限制省电）",
+        "zh-CN": "Shizuku 助手启动超时，请在系统设置中允许自启动与无限制省电",
         "en": "",
         "placeholders": []
       },
@@ -312,7 +312,7 @@
       },
       {
         "line": 310,
-        "zh-CN": "已断开助手，未更改系统的长期授权",
+        "zh-CN": "已断开助手",
         "en": "",
         "placeholders": []
       },
@@ -359,7 +359,7 @@
       },
       {
         "line": 344,
-        "zh-CN": "，未找到 GlobalBasicSettings_13.xml（先打开一次游戏）",
+        "zh-CN": "，未找到配置（先打开一次游戏）",
         "en": "",
         "placeholders": []
       },
@@ -500,7 +500,7 @@
     "data/real/AndroidMods.kt": [
       {
         "line": 85,
-        "zh-CN": "已开启实验性 FPS 解除（极大封号风险，重新打包后生效）",
+        "zh-CN": "已开启实验性 FPS 解除（高封号风险，重打包后生效）",
         "en": "",
         "placeholders": []
       },
@@ -512,13 +512,13 @@
       },
       {
         "line": 91,
-        "zh-CN": "已开启共存版重打包（独立包名，可与原版或 Void 并存）",
+        "zh-CN": "已开启共存版重打包",
         "en": "",
         "placeholders": []
       },
       {
         "line": 91,
-        "zh-CN": "已关闭共存版重打包（将覆盖原包名）",
+        "zh-CN": "已关闭共存版重打包",
         "en": "",
         "placeholders": []
       },
@@ -691,13 +691,13 @@
     "data/real/AndroidRobloxUpdates.kt": [
       {
         "line": 129,
-        "zh-CN": "当前更新源仅提供国际版 Roblox",
+        "zh-CN": "仅支持国际版",
         "en": "",
         "placeholders": []
       },
       {
         "line": 131,
-        "zh-CN": "尚未检查 Roblox 版本",
+        "zh-CN": "尚未检查",
         "en": "",
         "placeholders": []
       },
@@ -734,13 +734,13 @@
       },
       {
         "line": 168,
-        "zh-CN": "当前更新源仅提供国际版 Roblox（com.roblox.client）",
+        "zh-CN": "仅支持国际版",
         "en": "",
         "placeholders": []
       },
       {
         "line": 176,
-        "zh-CN": "正在检查国际版 Roblox 更新...",
+        "zh-CN": "正在检查更新...",
         "en": "",
         "placeholders": []
       },
@@ -754,7 +754,7 @@
       },
       {
         "line": 187,
-        "zh-CN": "发现最新国际版 Roblox ${latest.version}（尚未安装）",
+        "zh-CN": "最新 ${latest.version}（未安装）",
         "en": "",
         "placeholders": [
           "${latest.version}"
@@ -762,7 +762,7 @@
       },
       {
         "line": 188,
-        "zh-CN": "发现国际版 ${latest.version}（安装后可在 Mods 重打包共存版）",
+        "zh-CN": "发现 ${latest.version}（安装后需重打包）",
         "en": "",
         "placeholders": [
           "${latest.version}"
@@ -770,7 +770,7 @@
       },
       {
         "line": 189,
-        "zh-CN": "发现 Roblox 新版本 ${latest.version}",
+        "zh-CN": "发现新版本 ${latest.version}",
         "en": "",
         "placeholders": [
           "${latest.version}"
@@ -778,7 +778,7 @@
       },
       {
         "line": 190,
-        "zh-CN": "当前已是最新国际版 Roblox ($installedVersion)",
+        "zh-CN": "已是最新 ($installedVersion)",
         "en": "",
         "placeholders": [
           "$installedVersion"

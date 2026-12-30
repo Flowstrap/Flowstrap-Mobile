@@ -36,9 +36,9 @@ internal object HyperOsIsland {
             else -> fpsLabel ?: "叠加层"
         }
         val contentText = when {
-            hudHidden -> "已隐藏，点击恢复显示"
-            touchLocked -> "已锁定防误触，点击解除"
-            else -> "轻触胶囊展开控制面板"
+            hudHidden -> "点击恢复"
+            touchLocked -> "点击解除锁定"
+            else -> "轻触展开面板"
         }
         val actionLabel = when {
             hudHidden -> "显示叠加层"

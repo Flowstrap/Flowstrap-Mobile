@@ -128,9 +128,9 @@ data class HelperStatus(
 }
 
 enum class RepackUninstallMode(val label: String, val description: String) {
-    AUTO_SILENT("自动卸载", "打包后由 Shizuku 或 ADB 直接卸载原版并安装"),
-    SYSTEM_PROMPT("系统确认卸载", "打包后弹出系统卸载框，确认后回来安装"),
-    MANUAL("手动卸载", "仅暂存安装包，可自行卸载或先导出")
+    AUTO_SILENT("自动卸载", "助手直接卸载原版"),
+    SYSTEM_PROMPT("系统确认卸载", "弹出系统卸载框"),
+    MANUAL("手动卸载", "手动卸载或先导出")
 }
 
 enum class ModRepackStage {
@@ -193,10 +193,10 @@ enum class EnginePreset(
     val subtitle: String,
     val summaryChip: String
 ) {
-    BALANCED("balanced", "默认均衡", "跟随系统画质与帧率", "均衡"),
-    BATTERY("battery", "省电流畅", "锁定 60 帧，降低画质减少发热", "60 FPS"),
-    COMPETITIVE("competitive", "高帧竞技", "120 帧，关闭抗锯齿和草地", "120 FPS"),
-    HIGH_VISUAL("high_visual", "高清画质", "开启 Future 光照和 4x 抗锯齿", "高画质")
+    BALANCED("balanced", "默认均衡", "跟随系统", "均衡"),
+    BATTERY("battery", "省电流畅", "60 帧，低画质", "60 FPS"),
+    COMPETITIVE("competitive", "高帧竞技", "120 帧，关抗锯齿和草地", "120 FPS"),
+    HIGH_VISUAL("high_visual", "高清画质", "Future 光照，4x 抗锯齿", "高画质")
 }
 
 enum class GraphicsApi(val label: String, val flagValue: String) {
@@ -333,11 +333,11 @@ enum class CursorStyle(val label: String) {
 }
 
 enum class FontOption(val id: String, val label: String, val previewSample: String) {
-    DEFAULT("default", "游戏默认字体", "Flowstrap Roblox 默认字形 123456"),
-    INTER("inter", "Inter", "Flowstrap 清晰无衬线排版 123456"),
-    NOTO_SANS_SC("noto_sc", "思源黑体（Noto Sans SC）", "Flowstrap 中文排版预览 123456"),
+    DEFAULT("default", "游戏默认字体", "默认字体 123456"),
+    INTER("inter", "Inter", "无衬线 123456"),
+    NOTO_SANS_SC("noto_sc", "思源黑体（Noto Sans SC）", "中文预览 123456"),
     JETBRAINS_MONO("jb_mono", "JetBrains Mono", "FPS: 120 | PING: 38ms | FFLAG_OK"),
-    LOCAL_CUSTOM("local", "本地导入字体 (.ttf / .otf)", "Flowstrap 自定义本地字库预览")
+    LOCAL_CUSTOM("local", "本地导入字体 (.ttf / .otf)", "自定义字体预览")
 }
 
 enum class FontScope(val label: String) {
@@ -400,7 +400,7 @@ enum class AppUpdateChannel(
         label = "Daily",
         badgeZh = "每日构建版",
         ribbonEn = "DAILY BUILD",
-        description = "跟随主分支自动构建，抢先体验最新改动。",
+        description = "主分支自动构建",
         sealLobes = 12
     ),
     ALPHA(
@@ -408,7 +408,7 @@ enum class AppUpdateChannel(
         label = "Alpha",
         badgeZh = "预览测试版",
         ribbonEn = "ALPHA PREVIEW",
-        description = "阶段性测试版本，适合尝鲜。",
+        description = "阶段性测试版",
         sealLobes = 4
     ),
     STABLE(
@@ -416,7 +416,7 @@ enum class AppUpdateChannel(
         label = "Stable",
         badgeZh = "正式稳定版",
         ribbonEn = "STABLE RELEASE",
-        description = "正式发布版本，日常使用最稳定。",
+        description = "正式发布版",
         sealLobes = 8
     )
 }
@@ -445,7 +445,7 @@ data class AppUpdateState(
     val downloadProgress: Float = 0f,
     val downloadStatus: String? = null,
     val failure: String? = null,
-    val releaseNotes: String = "优化 Android 15 边到边沉浸布局、增强 Shizuku 助手重连提示与莫奈主题融合度。"
+    val releaseNotes: String = "暂无说明"
 )
 
 @Serializable

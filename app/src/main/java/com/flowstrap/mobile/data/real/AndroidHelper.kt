@@ -199,7 +199,7 @@ internal class AndroidHelper(
         if (!state.value.shizukuAuthorized) {
             val rationale = runCatching { Shizuku.shouldShowRequestPermissionRationale() }.getOrDefault(false)
             check(!rationale) {
-                "Shizuku 授权已被拒绝或系统拦截，请点「打开 Shizuku」→「已授权应用」手动开启 Flowstrap"
+                "Shizuku 授权被拒绝或拦截，请在 Shizuku 中手动开启 Flowstrap"
             }
             val granted = CompletableDeferred<Boolean>()
             val listener = Shizuku.OnRequestPermissionResultListener { code, result ->
@@ -222,7 +222,7 @@ internal class AndroidHelper(
                     false
                 }
                 check(ok != null) {
-                    "未弹出 Shizuku 授权窗，请点「打开 Shizuku」手动授权，或在系统权限中允许 Shizuku「后台弹出界面」"
+                    "未弹出授权窗，请手动打开 Shizuku 授权"
                 }
                 check(ok) { "未获得 Shizuku 授权" }
             } finally { Shizuku.removeRequestPermissionResultListener(listener) }
@@ -265,7 +265,7 @@ internal class AndroidHelper(
                 runViaShizukuDirect("id -u", byteArrayOf(), 8L).lineSequence().firstOrNull()?.trim()?.toIntOrNull()
             }.getOrNull()
             check(probedUid in setOf(0, 2000)) {
-                "Shizuku 助手启动超时，且直连通道不可用（请在系统设置中允许 Shizuku 自启动与无限制省电）"
+                "Shizuku 助手启动超时，请在系统设置中允许自启动与无限制省电"
             }
             val uid = probedUid!!
             service = null
@@ -307,7 +307,7 @@ internal class AndroidHelper(
         shizukuDirectUid = null
         if (AdbSettingsService.ping()) check(AdbSettingsService.stop()) { "无法停止 ADB 助手" }
         state.value = state.value.idle()
-        "已断开助手，未更改系统的长期授权"
+        "已断开助手"
     }
 
     suspend fun sync(target: RobloxTarget, json: ByteArray, cap: Int, fpsCap: Int = 0, perfStats: Int = -1): String = lock.withLock {
@@ -341,7 +341,7 @@ internal class AndroidHelper(
         val fpsNote = when {
             fpsStatus.startsWith("xml:") && fpsStatus != "xml:missing" && fpsStatus != "xml:failed" ->
                 "，FramerateCap=${fpsStatus.removePrefix("xml:")}"
-            fpsStatus == "xml:missing" -> "，未找到 GlobalBasicSettings_13.xml（先打开一次游戏）"
+            fpsStatus == "xml:missing" -> "，未找到配置（先打开一次游戏）"
             fpsStatus == "xml:failed" -> "，FramerateCap 写入失败"
             fpsStatus.startsWith("shell:fps:") -> "，系统帧率干预=${fpsStatus.removePrefix("shell:fps:")}"
             fpsStatus == "shell:unlock" -> "，已解除系统 60Hz 限帧"

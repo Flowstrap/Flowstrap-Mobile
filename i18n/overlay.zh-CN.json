@@ -112,13 +112,13 @@
       },
       {
         "line": 130,
-        "zh-CN": "已开启，需 Root 同步，或在 Mods 开启重打包解锁后重新打包生效",
+        "zh-CN": "已开启，需 Root 或重打包生效",
         "en": "",
         "placeholders": []
       },
       {
         "line": 132,
-        "zh-CN": "已关闭（若曾在游戏内开启，可在 Roblox 设置中关闭）",
+        "zh-CN": "已关闭",
         "en": "",
         "placeholders": []
       },
@@ -132,31 +132,31 @@
       },
       {
         "line": 140,
-        "zh-CN": "已开启 Roblox 自带性能统计，重启游戏后生效",
+        "zh-CN": "已开启，重启游戏生效",
         "en": "",
         "placeholders": []
       },
       {
         "line": 140,
-        "zh-CN": "已关闭 Roblox 自带性能统计，重启游戏后生效",
+        "zh-CN": "已关闭，重启游戏生效",
         "en": "",
         "placeholders": []
       },
       {
         "line": 142,
-        "zh-CN": "已开启 Roblox 自带性能统计，下次进入游戏生效",
+        "zh-CN": "已开启，下次进入生效",
         "en": "",
         "placeholders": []
       },
       {
         "line": 142,
-        "zh-CN": "已关闭 Roblox 自带性能统计",
+        "zh-CN": "已关闭",
         "en": "",
         "placeholders": []
       },
       {
         "line": 144,
-        "zh-CN": "已保存，请先打开一次 ${target.shortName} 生成配置后再试",
+        "zh-CN": "已保存，先开一次 ${target.shortName} 后再试",
         "en": "",
         "placeholders": [
           "${target.shortName}"
@@ -388,7 +388,7 @@
       },
       {
         "line": 940,
-        "zh-CN": "保持 Flowstrap 悬浮状态胶囊运行，并支持通过通知栏/超级岛一键解除防误触锁定",
+        "zh-CN": "悬浮状态胶囊与快捷解锁",
         "en": "",
         "placeholders": []
       },
@@ -546,13 +546,13 @@
       },
       {
         "line": 530,
-        "zh-CN": "Roblox 大厅（等待加入体验）",
+        "zh-CN": "Roblox 大厅",
         "en": "",
         "placeholders": []
       },
       {
         "line": 531,
-        "zh-CN": "悬浮监控就绪",
+        "zh-CN": "待命",
         "en": "",
         "placeholders": []
       },
@@ -750,19 +750,19 @@
       },
       {
         "line": 39,
-        "zh-CN": "已隐藏，点击恢复显示",
+        "zh-CN": "点击恢复",
         "en": "",
         "placeholders": []
       },
       {
         "line": 40,
-        "zh-CN": "已锁定防误触，点击解除",
+        "zh-CN": "点击解除锁定",
         "en": "",
         "placeholders": []
       },
       {
         "line": 41,
-        "zh-CN": "轻触胶囊展开控制面板",
+        "zh-CN": "轻触展开面板",
         "en": "",
         "placeholders": []
       },

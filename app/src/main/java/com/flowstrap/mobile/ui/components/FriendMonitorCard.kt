@@ -262,7 +262,7 @@ fun FriendMonitorStudioCard(
                         )
                     }
                     Text(
-                        text = "仅在内存读取当前会话，不保存凭据",
+                        text = "仅内存读取，不存凭据",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -280,8 +280,8 @@ fun FriendMonitorStudioCard(
             if (!isRoot) {
                 PrivilegeBanner(
                     mode = privilegeMode,
-                    title = "仅支持 Root",
-                    subtitle = "Shizuku 无权读取 Roblox 会话，授权 Root 后可用",
+                    title = "仅 Root",
+                    subtitle = "需 Root",
                     actionLabel = "配置 Root",
                     onAction = onOpenHelperSetup
                 )
@@ -401,9 +401,9 @@ fun FriendMonitorStudioCard(
                     }
                     Text(
                         text = if (config.mode == FriendRequestMode.AUTO_ACCEPT) {
-                            "新请求自动通过并通知，旧请求保留在下方"
+                            "自动通过新请求"
                         } else {
-                            "新请求弹出通知，可在通知栏或叠加层直接处理"
+                            "新请求弹通知"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -458,7 +458,7 @@ fun FriendMonitorStudioCard(
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "叠加层开启时在游戏顶部提示",
+                            text = "顶部弹出提醒",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

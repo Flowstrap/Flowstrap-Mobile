@@ -14,7 +14,7 @@
       },
       {
         "line": 118,
-        "zh-CN": "将替换当前方案、主题、目标客户端和最近游玩等本地配置。不会写入游戏或更改权限。",
+        "zh-CN": "将覆盖当前本地配置。",
         "en": "",
         "placeholders": []
       },
@@ -100,7 +100,7 @@
       },
       {
         "line": 692,
-        "zh-CN": "同步 FastFlags 与系统高刷（Mods 可免权限重打包）",
+        "zh-CN": "FastFlags 与高刷",
         "en": "",
         "placeholders": []
       },
@@ -112,25 +112,25 @@
       },
       {
         "line": 740,
-        "zh-CN": "已连接（Root），可同步 Flags 和直接改帧率",
+        "zh-CN": "Root 已连接",
         "en": "",
         "placeholders": []
       },
       {
         "line": 742,
-        "zh-CN": "已连接（非 Root），可同步白名单 Flags 并维持系统高刷；改游戏内帧率请用 Root 或 Mods 页重打包",
+        "zh-CN": "非 Root，改帧率需 Root 或重打包",
         "en": "",
         "placeholders": []
       },
       {
         "line": 743,
-        "zh-CN": "已授权，可直接连接",
+        "zh-CN": "已授权，点击连接",
         "en": "",
         "placeholders": []
       },
       {
         "line": 744,
-        "zh-CN": "运行中，等待授权。若小米系统未弹出窗口，请点「打开 Shizuku」手动授权，或在权限中允许「后台弹出界面」",
+        "zh-CN": "等待授权，未弹窗请手动打开 Shizuku",
         "en": "",
         "placeholders": []
       },
@@ -142,7 +142,7 @@
       },
       {
         "line": 746,
-        "zh-CN": "未安装 Shizuku，可改用 ADB 或直接在 Mods 页重打包",
+        "zh-CN": "未安装，可改用 ADB 或重打包",
         "en": "",
         "placeholders": []
       },
@@ -196,7 +196,7 @@
       },
       {
         "line": 880,
-        "zh-CN": "免重装挂载 Mods 和字体、直接改帧率、好友请求监测",
+        "zh-CN": "挂载 Mods、改帧率、好友监测",
         "en": "",
         "placeholders": []
       },
@@ -304,7 +304,7 @@
       },
       {
         "line": 1129,
-        "zh-CN": "暂无诊断数据。请先在引擎页点击「监测并启动」进入游戏游玩约 10 秒后切回，或点上方「立即采样」。",
+        "zh-CN": "暂无数据，点「监测并启动」或「立即采样」。",
         "en": "",
         "placeholders": []
       },
@@ -431,7 +431,7 @@
       },
       {
         "line": 635,
-        "zh-CN": "当前重打包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，请到 Mods 页重新打包生效",
+        "zh-CN": "当前重打包为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，改完需重新打包",
         "en": "",
         "placeholders": [
           "${formatFpsCapLabel(repack.bakedFpsCap!!)}"
@@ -439,13 +439,13 @@
       },
       {
         "line": 637,
-        "zh-CN": "已开启重打包解锁，改完后请到 Mods 页重新打包生效",
+        "zh-CN": "改完需重新打包",
         "en": "",
         "placeholders": []
       },
       {
         "line": 639,
-        "zh-CN": "免 Root 修改游戏内 FPS 需到 Mods 页开启重打包解锁，或改用 Root",
+        "zh-CN": "改 FPS 需 Root 或重打包解锁",
         "en": "",
         "placeholders": []
       },

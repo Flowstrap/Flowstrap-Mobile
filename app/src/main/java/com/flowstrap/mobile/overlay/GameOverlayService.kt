@@ -937,7 +937,7 @@ class GameOverlayService : Service() {
                 "游戏悬浮叠加层（超级岛/实时通知）",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "保持 Flowstrap 悬浮状态胶囊运行，并支持通过通知栏/超级岛一键解除防误触锁定"
+                description = "悬浮状态胶囊与快捷解锁"
                 setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)

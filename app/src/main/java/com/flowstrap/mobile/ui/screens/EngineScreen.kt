@@ -368,7 +368,7 @@ private fun FrameRateSection(
                             repack.experimentalFpsUnlockEnabled -> "重打包解锁已开启，改完重新打包"
                             state.helperStatus.canPatchAppData ->
                                 if (engine.fpsCap == EngineConfig.UNLIMITED_FPS) "实际数值 9999 FPS" else "默认跟随系统"
-                            else -> "免 Root 可在 Mods 页开启重打包解锁"
+                            else -> "免 Root 需到 Mods 重打包"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (needsRepack) {
@@ -379,11 +379,7 @@ private fun FrameRateSection(
                     )
                     if (maxDisplayHz != null) {
                         Text(
-                            text = if (exceedsPanelHz) {
-                                "当前屏幕最高 ${maxDisplayHz}Hz，实际显示帧率不会超过屏幕上限"
-                            } else {
-                                "当前屏幕最高 ${maxDisplayHz}Hz"
-                            },
+                            text = "屏幕最高 ${maxDisplayHz}Hz",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -448,20 +444,20 @@ private fun FrameRateSection(
             if (needsRepack) {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "需重新打包才会生效",
-                    subtitle = "当前重打包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}，改到 ${formatFpsCapLabel(engine.fpsCap)} 后请到 Mods 页重新打包安装。",
+                    title = "需重新打包",
+                    subtitle = "当前包固定为 ${formatFpsCapLabel(repack.bakedFpsCap!!)}",
                     actionLabel = "去 Mods 页",
                     onAction = { viewModel.navigateTo(MainDestination.MODS) },
-                    subtitleMaxLines = 4
+                    subtitleMaxLines = 3
                 )
             } else if (!state.helperStatus.canPatchAppData && !repack.experimentalFpsUnlockEnabled) {
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
-                    title = "如何解除游戏内帧率限制",
-                    subtitle = "免 Root 可在 Mods 页开启实验性重打包解锁（有高封号风险），或使用 Root 直接写入 FramerateCap。新版 Roblox 已忽略手动添加的帧率 Flag。",
+                    title = "解锁游戏内帧率",
+                    subtitle = "需 Root 或 Mods 重打包解锁",
                     actionLabel = "去 Mods 页",
                     onAction = { viewModel.navigateTo(MainDestination.MODS) },
-                    subtitleMaxLines = 4
+                    subtitleMaxLines = 3
                 )
             }
 
@@ -477,12 +473,12 @@ private fun FrameRateSection(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "OriginOS 高刷说明",
+                            text = "OriginOS 高刷",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "未在白名单的应用常被系统锁在 120Hz 或 60Hz，请在系统设置开启高刷应用列表与 Monster 模式。游戏魔盒超帧属于插帧，会增加输入延迟。",
+                            text = "请在系统开启高刷白名单与 Monster 模式。",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -517,9 +513,9 @@ private fun FrameRateSection(
                     )
                     Text(
                         text = if (state.helperStatus.canPatchAppData) {
-                            "写入 FramerateCap 并解除系统 60Hz 限帧"
+                            "写入 FramerateCap 并解锁 60Hz"
                         } else {
-                            "解除系统 60Hz 限帧与系统级帧率干预"
+                            "解除系统 60Hz 限帧"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -552,7 +548,7 @@ private fun FrameRateSection(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "写入系统游戏分类，方便游戏空间和高刷识别。Flowstrap 安装的包可直接写入，其他来源需要 Shizuku 或 Root。",
+                        text = "非本应用安装的包需 Shizuku 或 Root",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -570,7 +566,7 @@ private fun FrameRateSection(
                 PrivilegeBanner(
                     mode = state.helperStatus.mode,
                     title = "需要权限助手",
-                    subtitle = "连接 Shizuku、ADB 或 Root 后可解除 60Hz 限帧",
+                    subtitle = "需 Shizuku、ADB 或 Root",
                     actionLabel = "去配置",
                     onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) }
                 )
@@ -644,9 +640,9 @@ private fun FpsDiagnosticMonitorCard(
 
             Text(
                 text = if (state.helperStatus.mode == PrivilegeMode.NONE) {
-                    "启动游戏后记录屏幕刷新率变化与重打包注入状态。连接 Shizuku 后还可采集系统层限帧日志。"
+                    "记录刷新率变化与注入状态"
                 } else {
-                    "启动游戏后会在前台自动采样屏幕模式、系统限帧投票、SurfaceFlinger 帧率与重打包注入日志。"
+                    "采样屏幕模式、限帧与帧率日志"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -697,8 +693,8 @@ private fun GraphicsSection(
         items = listOf(
             { shape ->
                 ExpressiveListItem(
-                    title = "Allowlist 兼容模式",
-                    subtitle = "与当前方案合并，非允许列表项可能被游戏忽略",
+                    title = "Allowlist 兼容",
+                    subtitle = "合并到当前方案",
                     shape = shape,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
                     leading = {
@@ -722,7 +718,7 @@ private fun GraphicsSection(
             { shape ->
                 SelectorGroupItem(
                     title = "图形接口",
-                    subtitle = "现代设备推荐 Vulkan",
+                    subtitle = "",
                     shape = shape
                 ) {
                     FlowRow(
@@ -744,7 +740,7 @@ private fun GraphicsSection(
             { shape ->
                 SelectorGroupItem(
                     title = "光照技术",
-                    subtitle = "Voxel 更省性能，Future 观感更精细",
+                    subtitle = "",
                     shape = shape
                 ) {
                     FlowRow(
@@ -768,7 +764,7 @@ private fun GraphicsSection(
             { shape ->
                 SelectorGroupItem(
                     title = "纹理质量",
-                    subtitle = "调低可减少显存占用与掉帧",
+                    subtitle = "",
                     shape = shape
                 ) {
                     FlowRow(
@@ -792,7 +788,7 @@ private fun GraphicsSection(
             { shape ->
                 SelectorGroupItem(
                     title = "抗锯齿 (MSAA)",
-                    subtitle = "关闭或自动可获得更稳帧率",
+                    subtitle = "",
                     shape = shape
                 ) {
                     FlowRow(
@@ -814,7 +810,7 @@ private fun GraphicsSection(
             { shape ->
                 ExpressiveListItem(
                     title = "简化草地",
-                    subtitle = "缩短草丛渲染距离",
+                    subtitle = null,
                     shape = shape,
                     leading = {
                         Icon(
@@ -843,7 +839,7 @@ private fun GraphicsSection(
             { shape ->
                 ExpressiveListItem(
                     title = "纯灰天空",
-                    subtitle = "替换天空盒为纯灰背景",
+                    subtitle = null,
                     shape = shape,
                     leading = {
                         Icon(
@@ -868,7 +864,7 @@ private fun GraphicsSection(
             { shape ->
                 ExpressiveListItem(
                     title = "禁用阴影",
-                    subtitle = "关闭实时阴影，降低发热",
+                    subtitle = null,
                     shape = shape,
                     leading = {
                         Icon(

@@ -163,9 +163,9 @@ fun OverlayQuickHomeCard(
                 Text(
                     text = when {
                         runtime.running && config.onlyShowInRoblox && !runtime.robloxForeground -> "切入 Roblox 自动显示"
-                        runtime.running -> "轻触胶囊展开控制面板"
+                        runtime.running -> "轻触展开面板"
                         !runtime.hasPermission -> "需悬浮窗权限"
-                        else -> "游戏内帧率与延迟悬浮窗"
+                        else -> "帧率与延迟悬浮窗"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -301,9 +301,9 @@ fun OverlaySettingsStudio(
                     }
                     Text(
                         text = if (runtime.hasPermission) {
-                            "进入 Roblox 时自动显示状态胶囊"
+                            "进游戏自动显示"
                         } else {
-                            "请先授予悬浮窗权限"
+                            "需悬浮窗权限"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -516,7 +516,7 @@ fun OverlaySettingsStudio(
             OverlaySwitchRow(
                 icon = Icons.Rounded.Visibility,
                 title = "仅在 Roblox 显示",
-                subtitle = "切出游戏自动隐藏（需 Shizuku、ADB 或 Root）",
+                subtitle = "切出游戏隐藏",
                 checked = config.onlyShowInRoblox,
                 onCheckedChange = { checked -> onUpdateConfig { it.copy(onlyShowInRoblox = checked) } }
             )
@@ -525,9 +525,9 @@ fun OverlaySettingsStudio(
                 icon = Icons.Rounded.Speed,
                 title = "Roblox 自带性能统计",
                 subtitle = if (canPatchAppData) {
-                    "开启游戏原生性能统计条，显示引擎实时帧率（重启游戏生效）"
+                    "显示游戏原生帧率，重启生效"
                 } else {
-                    "需 Root 写入，或在 Mods 开启重打包解锁后重新打包生效"
+                    "需 Root 或重打包解锁"
                 },
                 checked = config.robloxBuiltInPerfStats,
                 onCheckedChange = onToggleRobloxPerfStats
@@ -536,7 +536,7 @@ fun OverlaySettingsStudio(
             OverlaySwitchRow(
                 icon = Icons.Rounded.PlayCircleOutline,
                 title = "随 Roblox 自动开启",
-                subtitle = "启动游戏时自动弹出胶囊",
+                subtitle = "启动游戏时开启",
                 checked = config.autoStartWithRoblox,
                 onCheckedChange = { checked -> onUpdateConfig { it.copy(autoStartWithRoblox = checked) } }
             )
@@ -544,7 +544,7 @@ fun OverlaySettingsStudio(
             OverlaySwitchRow(
                 icon = Icons.Rounded.Lock,
                 title = "防误触锁定",
-                subtitle = "开启触摸穿透，可在通知栏或超级岛解锁",
+                subtitle = "触摸穿透，通知栏或超级岛解锁",
                 checked = config.touchThroughLocked,
                 onCheckedChange = { onToggleTouchLock() }
             )
@@ -567,7 +567,7 @@ fun OverlaySettingsStudio(
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "截图、锁定切换与通知在顶部弹出",
+                        text = "顶部弹出通知",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -643,9 +643,9 @@ fun OverlaySettingsStudio(
                         }
                         Text(
                             text = if (screenshotReady) {
-                                "已就绪，展开叠加层即可一键截屏"
+                                "已就绪"
                             } else {
-                                "支持免 Root：连接 Shizuku / ADB 或开启无障碍截图"
+                                "Shizuku / ADB 或无障碍"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -696,7 +696,7 @@ private fun ScreenshotGuideDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "叠加层截图会优先使用权限助手，其次回退到系统无障碍截图，无需 Root 权限。",
+                    text = "优先使用权限助手，其次无障碍截图。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -736,7 +736,7 @@ private fun ScreenshotGuideDialog(
                             )
                         }
                         Text(
-                            text = "无系统录屏弹窗，状态栏无投屏图标，截图直接保存到 Pictures/Flowstrap。",
+                            text = "无弹窗，保存到 Pictures/Flowstrap。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -789,12 +789,12 @@ private fun ScreenshotGuideDialog(
                             )
                         }
                         Text(
-                            text = "仅用于响应叠加层内的一键截屏，不读取屏幕文字或输入内容。",
+                            text = "仅用于叠加层截屏，不读取文字或输入。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "若系统提示受限设置，请先点下方「应用信息」右上角允许受限设置，再回到无障碍页开启。",
+                            text = "受限时先在「应用信息」右上角允许受限设置。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

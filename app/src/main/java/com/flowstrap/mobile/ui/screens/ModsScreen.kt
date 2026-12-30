@@ -447,29 +447,29 @@ fun ModsScreen(
             else -> "首次切换为本地签名"
         }
         val notice = when (action) {
-            "restore" -> "还原原版前需卸载当前自签名版（会清除本地登录状态）。"
-            "uninstall" -> "请选择如何卸载当前 ${state.selectedTarget.shortName}："
+            "restore" -> "还原前需卸载自签名版，会清除登录状态。"
+            "uninstall" -> "选择卸载 ${state.selectedTarget.shortName} 的方式："
             "export" -> if (repack.experimentalFpsUnlockEnabled) {
-                "当前已开启实验性 FPS 注入（DEX + 清单修改），导出安装包存在极大封号风险，请先确认。"
+                "已开启 FPS 注入，导出的包有高封号风险。"
             } else {
-                "即将生成并导出使用本地密钥重签名的 Roblox 安装包，请先确认已知晓风险。"
+                "即将导出本地重签名的 Roblox 安装包。"
             }
             "apply_direct" -> when {
                 repack.coexistRepackEnabled && repack.experimentalFpsUnlockEnabled ->
-                    "即将生成独立共存版（${state.selectedTarget.coexistAppLabel}）并注入实验性 FPS 解锁，无需卸载原版，但存在极大封号风险，请先确认。"
+                    "将生成共存版（${state.selectedTarget.coexistAppLabel}）并注入 FPS 解锁，有高封号风险。"
                 repack.coexistRepackEnabled ->
-                    "即将生成独立共存版（${state.selectedTarget.coexistAppLabel}），可与原版或其他启动器并存、无需卸载原版，请先确认已知晓风险。"
+                    "将生成共存版（${state.selectedTarget.coexistAppLabel}），无需卸载原版。"
                 repack.experimentalFpsUnlockEnabled ->
-                    "当前已开启实验性 FPS 注入（DEX + 清单修改），覆盖安装存在极大封号风险，请先确认。"
+                    "已开启 FPS 注入，覆盖安装有高封号风险。"
                 else ->
-                    "即将使用本地密钥重签名并覆盖安装 Roblox（不丢失登录态），请先确认已知晓风险。"
+                    "将用本地签名覆盖安装 Roblox，保留登录。"
             }
-            "enable_exp_fps" -> "此功能仅用于用户自行测试：重打包时会向 Roblox 的 base.apk 注入额外 DEX（classesN.dex）并修改 AndroidManifest.xml，用于启动时改写 GlobalBasicSettings_13.xml 的 FramerateCap。"
-            else -> "首次应用需卸载官方原版并重装本地签名版（会清除登录态）。后续增删 Mod 或换字体可直接覆盖更新、不丢登录。\n\n" +
+            "enable_exp_fps" -> "向 base.apk 注入 DEX 并修改清单，启动时改写 FramerateCap。"
+            else -> "首次需卸载官方原版（会清除登录），后续可直接覆盖更新。\n" +
                 if (repack.experimentalFpsUnlockEnabled) {
-                    "当前已开启实验性 FPS 注入（DEX + 清单修改），存在极大封号风险；使用期间无法通过 Play 商店直接增量更新。"
+                    "已开启 FPS 注入，有高封号风险。"
                 } else {
-                    "当前仅替换资源（Mod / 字体 / 音效 / 光标），不会解锁游戏内 FPS；使用期间无法通过 Play 商店直接增量更新，部分设备可能无法使用 Google 快捷登录。"
+                    "当前仅替换资源，无法通过商店更新。"
                 }
         }
         val confirmText = when (action) {
@@ -520,9 +520,9 @@ fun ModsScreen(
                                     )
                                     Text(
                                         text = if (action == "enable_exp_fps" || repack.experimentalFpsUnlockEnabled) {
-                                            "注入额外 DEX 并修改 AndroidManifest.xml 属于客户端代码与清单篡改，极易触发 Roblox / Hyperion 反作弊检测，存在极高的账号永久封禁、设备受限或启动闪退风险，且随游戏更新随时可能失效。仅建议用小号自行测试，Flowstrap 不承担任何责任，全部后果由你本人承担。"
+                                            "修改 DEX 与清单易触发反作弊导致封号或闪退，仅建议小号测试，后果自负。"
                                         } else {
-                                            "重打包并更改 Roblox 安装包签名属于第三方修改行为，可能违反 Roblox 服务条款并触发反作弊或完整性检测，存在账号受限、临时或永久封禁等风险。Flowstrap 仅在设备本地提供文件处理，不对任何封号、数据丢失或无法更新承担责任，继续使用即代表你知情并自行承担全部后果。"
+                                            "修改签名可能触发风控或封号，且无法通过商店更新，后果自负。"
                                         },
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -545,11 +545,7 @@ fun ModsScreen(
                                     onCheckedChange = { dialogRiskChecked = it }
                                 )
                                 Text(
-                                    text = if (action == "enable_exp_fps" || repack.experimentalFpsUnlockEnabled) {
-                                        "我已知晓注入 DEX/修改清单存在极大封号风险，仅自愿自行测试并承担全部后果"
-                                    } else {
-                                        "我已知晓上述封号及使用风险，愿意自行承担全部后果"
-                                    },
+                                    text = "我已知晓风险并自行承担",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -1358,9 +1354,9 @@ private fun NonRootRepackCard(
 
             Text(
                 text = if (repack.experimentalFpsUnlockEnabled) {
-                    "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}（已开启 FPS 注入，目标 $fpsLabel）"
+                    "${state.enabledModsCount} Mod，${state.fontConfig.selectedFont.label}，目标 $fpsLabel"
                 } else {
-                    "已启用 ${state.enabledModsCount} 个 Mod，${state.fontConfig.selectedFont.label}（仅替换资源）"
+                    "${state.enabledModsCount} Mod，${state.fontConfig.selectedFont.label}"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1388,7 +1384,7 @@ private fun NonRootRepackCard(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "改写包名为 ${state.selectedTarget.coexistTarget.packageName}，可与原版或 Void 并存，无需卸载原版",
+                            text = "包名 ${state.selectedTarget.coexistTarget.packageName}，可与原版并存",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1467,7 +1463,7 @@ private fun NonRootRepackCard(
                                 .size(15.dp)
                         )
                         Text(
-                            text = "注意：无论是否开启实验功能，免 Root 重打包均会更改 Roblox 签名并可能违反服务条款；开启 FPS 注入会篡改代码与清单，存在极高封号风险，后果需自行承担。",
+                            text = "重打包会改签名，开启 FPS 注入会改代码和清单，有高封号风险。",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

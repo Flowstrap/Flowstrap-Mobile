@@ -115,7 +115,7 @@ internal fun rememberJsonPicker(vm: FlowstrapViewModel, backup: Boolean): JsonPi
         AlertDialog(
             onDismissRequest = { pending = null },
             title = { Text("恢复完整备份？") },
-            text = { Text("将替换当前方案、主题、目标客户端和最近游玩等本地配置。不会写入游戏或更改权限。") },
+            text = { Text("将覆盖当前本地配置。") },
             confirmButton = { TextButton(onClick = { pending = null; vm.importJson(document, true) }) { Text("恢复") } },
             dismissButton = { TextButton(onClick = { pending = null }) { Text("取消") } }
         )

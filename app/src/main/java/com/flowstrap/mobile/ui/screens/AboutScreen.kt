@@ -127,7 +127,7 @@ private fun AboutHeroCard(onOpenUrl: (String) -> Unit) {
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        "由 Flowstrap 社区开发的开源 Android Roblox 启动器，适配手机与平板双栏。",
+                        "开源 Android Roblox 启动器",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.88f)
                     )
@@ -168,7 +168,7 @@ private fun SupportCard(onCredits: () -> Unit, onOpenUrl: (String) -> Unit) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "由 Flowstrap 社区维护的开源项目，随缘更新。感谢每一位在爱发电支持的朋友，你的昵称会出现在鸣谢名单里。",
+                "开源项目，随缘更新。",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.88f)
             )
@@ -321,7 +321,7 @@ private fun LicenseCard(onOpenUrl: (String) -> Unit) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "Flowstrap Mobile 由 Flowstrap 社区开源维护，为独立第三方启动器，与 Roblox Corporation 无隶属关系。",
+                "独立第三方启动器，与 Roblox 无关。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -414,14 +414,14 @@ private fun CreditsScreen(padding: PaddingValues, onOpenAfdian: () -> Unit, onBa
             val result = fetchCredits()
             supporters = result.orEmpty()
             message = when {
-                result == null -> "鸣谢名单尚未开放。"
-                result.isEmpty() -> "目前还没有公开署名。"
-                else -> "共 ${result.size} 位公开署名的支持者，感谢一路同行。"
+                result == null -> "暂未开放"
+                result.isEmpty() -> "暂无署名"
+                else -> "共 ${result.size} 位支持者"
             }
         } catch (e: IOException) {
-            message = "暂时无法获取名单，请稍后重试。"
+            message = "加载失败，请重试"
         } catch (e: org.json.JSONException) {
-            message = "暂时无法获取名单，请稍后重试。"
+            message = "加载失败，请重试"
         } finally {
             loading = false
         }
