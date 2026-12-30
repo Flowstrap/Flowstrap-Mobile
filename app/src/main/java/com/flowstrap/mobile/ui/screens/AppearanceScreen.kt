@@ -43,12 +43,18 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -192,7 +198,7 @@ fun AppearanceScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun MonetColorSection(
     state: FlowstrapUiState,
@@ -536,39 +542,65 @@ private fun MonetColorSection(
                     ) {
                         val context = LocalContext.current
                         val currentLanguage = remember { AppLocales.current(context) }
+                        var languageMenuExpanded by remember { mutableStateOf(false) }
                         val languageOptions = listOf(
                             AppLanguage.SYSTEM to AppStrings.get(R.string.lang_system, "跟随系统"),
                             AppLanguage.ZH_CN to AppStrings.get(R.string.lang_zh_cn, "中文"),
                             AppLanguage.EN to AppStrings.get(R.string.lang_en, "English")
                         )
+                        val currentLanguageLabel = languageOptions.firstOrNull { it.first == currentLanguage }?.second
+                            ?: AppStrings.get(R.string.lang_system, "跟随系统")
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = AppStrings.get(R.string.lang_section_title, "语言"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                languageOptions.forEachIndexed { index, (lang, label) ->
-                                    SegmentedButton(
-                                        selected = currentLanguage == lang,
-                                        onClick = {
-                                            if (currentLanguage != lang) {
-                                                AppLocales.apply(context, lang)
+                            ExposedDropdownMenuBox(
+                                expanded = languageMenuExpanded,
+                                onExpandedChange = { languageMenuExpanded = it },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                OutlinedTextField(
+                                    value = currentLanguageLabel,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(16.dp),
+                                    trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = languageMenuExpanded)
+                                    },
+                                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                                    modifier = Modifier
+                                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                        .fillMaxWidth()
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = languageMenuExpanded,
+                                    onDismissRequest = { languageMenuExpanded = false }
+                                ) {
+                                    languageOptions.forEach { (lang, label) ->
+                                        DropdownMenuItem(
+                                            text = { Text(label) },
+                                            trailingIcon = if (lang == currentLanguage) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Check,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            },
+                                            onClick = {
+                                                languageMenuExpanded = false
+                                                if (currentLanguage != lang) {
+                                                    AppLocales.apply(context, lang)
+                                                }
                                             }
-                                        },
-                                        shape = SegmentedButtonDefaults.itemShape(
-                                            index = index,
-                                            count = languageOptions.size
-                                        ),
-                                        label = {
-                                            Text(
-                                                text = label,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    )
+                                        )
+                                    }
                                 }
                             }
                         }
