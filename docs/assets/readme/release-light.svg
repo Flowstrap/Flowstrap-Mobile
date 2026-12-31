@@ -10,7 +10,7 @@
   <rect x="129" y="15" width="106" height="74" rx="16" fill="#DFECEF"/>
   <g transform="translate(143 27) scale(0.6250)" fill="none" stroke="#52567E" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#52567E"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9M12 12v3"/></g>
   <text x="165" y="39" fill="#5E6E73" font-family="'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12" font-weight="600">Fork</text>
-  <text x="143" y="73" fill="#141D1F" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700">0</text>
+  <text x="143" y="73" fill="#141D1F" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700">1</text>
 
   <rect x="242" y="15" width="106" height="74" rx="16" fill="#CFE5EC"/>
   <g transform="translate(256 27) scale(0.6250)" fill="none" stroke="#0A2229" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" color="#0A2229"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></g>
