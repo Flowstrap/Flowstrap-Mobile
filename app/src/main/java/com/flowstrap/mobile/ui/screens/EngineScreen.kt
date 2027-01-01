@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.BatteryChargingFull
@@ -44,13 +46,18 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +74,7 @@ import com.flowstrap.mobile.domain.model.MsaaLevel
 import com.flowstrap.mobile.domain.model.PrivilegeMode
 import com.flowstrap.mobile.domain.model.TextureQuality
 import com.flowstrap.mobile.domain.model.formatFpsCapLabel
+import com.flowstrap.mobile.domain.model.formatResolutionScaleLabel
 import com.flowstrap.mobile.domain.resolveMaxDisplayHz
 import com.flowstrap.mobile.ui.ActiveSheet
 import com.flowstrap.mobile.ui.FlowstrapUiState
@@ -179,6 +187,12 @@ fun EngineScreen(
                             fpsPresets = fpsPresets,
                             viewModel = viewModel
                         )
+                        ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_engine_res_section, "分辨率缩放"))
+                        ResolutionSection(
+                            state = state,
+                            engine = engine,
+                            viewModel = viewModel
+                        )
                         FpsDiagnosticMonitorCard(
                             state = state,
                             viewModel = viewModel
@@ -206,6 +220,18 @@ fun EngineScreen(
                     state = state,
                     engine = engine,
                     fpsPresets = fpsPresets,
+                    viewModel = viewModel
+                )
+            }
+
+            item(key = "resolution_header") {
+                ExpressiveSectionHeader(title = AppStrings.get(R.string.scr_engine_res_section, "分辨率缩放"))
+            }
+
+            item(key = "resolution_card") {
+                ResolutionSection(
+                    state = state,
+                    engine = engine,
                     viewModel = viewModel
                 )
             }
@@ -811,6 +837,35 @@ private fun GraphicsSection(
             },
             { shape ->
                 ExpressiveListItem(
+                    title = AppStrings.get(R.string.scr_engine_disable_dpi, "关闭高分屏缩放"),
+                    subtitle = AppStrings.get(R.string.scr_engine_disable_dpi_sub, "避免系统 DPI 缩放导致画面发糊"),
+                    shape = shape,
+                    leading = {
+                        Icon(
+                            imageVector = Icons.Rounded.AspectRatio,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    trailing = {
+                        Switch(
+                            checked = engine.disableDpiScale,
+                            onCheckedChange = { checked ->
+                                viewModel.updateEngine {
+                                    it.copy(disableDpiScale = checked)
+                                }
+                            }
+                        )
+                    },
+                    onClick = {
+                        viewModel.updateEngine {
+                            it.copy(disableDpiScale = !it.disableDpiScale)
+                        }
+                    }
+                )
+            },
+            { shape ->
+                ExpressiveListItem(
                     title = AppStrings.get(R.string.ui_viewmodel_49be75, "简化草地"),
                     subtitle = null,
                     shape = shape,
@@ -894,6 +949,193 @@ private fun GraphicsSection(
             }
         )
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ResolutionSection(
+    state: FlowstrapUiState,
+    engine: EngineConfig,
+    viewModel: FlowstrapViewModel
+) {
+    val context = LocalContext.current
+    val nativeSize = remember(context) {
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+        val display = dm?.getDisplay(Display.DEFAULT_DISPLAY)
+        if (Build.VERSION.SDK_INT >= 23 && display != null) {
+            val mode = display.mode
+            val w = minOf(mode.physicalWidth, mode.physicalHeight)
+            val h = maxOf(mode.physicalWidth, mode.physicalHeight)
+            if (w > 0 && h > 0) w to h else null
+        } else null
+    }
+    val resolutionPresets = listOf(
+        0 to AppStrings.get(R.string.dom_models_c8d09c, "默认"),
+        100 to AppStrings.get(R.string.dom_models_res_native, "原生 100%"),
+        90 to "90%",
+        85 to "85%",
+        75 to "75%",
+        65 to "65%",
+        50 to "50%"
+    )
+    var customInput by remember {
+        mutableStateOf(
+            if (engine.resolutionScalePercent in EngineConfig.MIN_RESOLUTION_SCALE..EngineConfig.MAX_RESOLUTION_SCALE) {
+                engine.resolutionScalePercent.toString()
+            } else ""
+        )
+    }
+    LaunchedEffect(engine.resolutionScalePercent) {
+        val expected = if (engine.resolutionScalePercent in EngineConfig.MIN_RESOLUTION_SCALE..EngineConfig.MAX_RESOLUTION_SCALE) {
+            engine.resolutionScalePercent.toString()
+        } else ""
+        if (customInput != expected) customInput = expected
+    }
+    val parsedCustom = customInput.trim().toIntOrNull()
+    val customValid = parsedCustom != null && parsedCustom in EngineConfig.MIN_RESOLUTION_SCALE..EngineConfig.MAX_RESOLUTION_SCALE
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = AppStrings.get(R.string.scr_engine_res_title, "游戏渲染分辨率"),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = when (engine.resolutionScalePercent) {
+                            0 -> AppStrings.get(R.string.scr_engine_res_sub_default, "保持系统默认缩放")
+                            100 -> AppStrings.get(R.string.scr_engine_res_sub_native, "禁止系统游戏模式降采样，画面最清晰")
+                            else -> AppStrings.get(R.string.scr_engine_res_sub_scaled, "通过 Shizuku / 系统游戏服务缩放渲染分辨率（需重启游戏）")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (nativeSize != null) {
+                        val (nw, nh) = nativeSize
+                        val previewText = if (engine.resolutionScalePercent in EngineConfig.MIN_RESOLUTION_SCALE until EngineConfig.MAX_RESOLUTION_SCALE) {
+                            val sw = (nw * engine.resolutionScalePercent / 100f).roundToInt()
+                            val sh = (nh * engine.resolutionScalePercent / 100f).roundToInt()
+                            AppStrings.get(R.string.scr_engine_res_preview_scaled, "屏幕原生 ${nw}×${nh} → 约 ${sw}×${sh}", nw, nh, sw, sh)
+                        } else {
+                            AppStrings.get(R.string.scr_engine_res_preview_native, "屏幕原生 ${nw}×${nh}", nw, nh)
+                        }
+                        Text(
+                            text = previewText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Text(
+                    text = formatResolutionScaleLabel(engine.resolutionScalePercent),
+                    maxLines = 1,
+                    softWrap = false,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontFeatureSettings = "tnum"
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Slider(
+                value = if (engine.resolutionScalePercent == 0) 100f else engine.resolutionScalePercent.toFloat().coerceIn(30f, 100f),
+                onValueChange = { raw ->
+                    val next = raw.roundToInt().coerceIn(EngineConfig.MIN_RESOLUTION_SCALE, EngineConfig.MAX_RESOLUTION_SCALE)
+                    viewModel.updateEngine { it.copy(resolutionScalePercent = next) }
+                },
+                valueRange = 30f..100f,
+                steps = 13,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                resolutionPresets.forEach { (scaleValue, label) ->
+                    FilterChip(
+                        selected = engine.resolutionScalePercent == scaleValue,
+                        onClick = {
+                            viewModel.updateEngine { it.copy(resolutionScalePercent = scaleValue) }
+                        },
+                        label = { Text(label) }
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = customInput,
+                    onValueChange = { raw ->
+                        customInput = raw.filter { it.isDigit() }.take(3)
+                    },
+                    label = { Text(AppStrings.get(R.string.scr_engine_res_custom_label, "自定义比例 (30–100%)")) },
+                    placeholder = { Text("85") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    suffix = { Text("%") },
+                    isError = customInput.isNotBlank() && !customValid,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                FilledTonalButton(
+                    enabled = customValid,
+                    onClick = {
+                        parsedCustom?.let { pct ->
+                            viewModel.updateEngine { it.copy(resolutionScalePercent = pct) }
+                        }
+                    }
+                ) {
+                    Text(AppStrings.get(R.string.scr_engine_res_custom_apply, "应用"))
+                }
+            }
+
+            if (state.helperStatus.mode == PrivilegeMode.NONE) {
+                PrivilegeBanner(
+                    mode = state.helperStatus.mode,
+                    title = AppStrings.get(R.string.scr_engine_res_need_helper, "需连接 Shizuku / ADB / Root"),
+                    subtitle = AppStrings.get(R.string.scr_engine_res_need_helper_sub, "连接权限助手后，保存配置即可通过系统游戏服务应用分辨率缩放（Android 12+）"),
+                    actionLabel = AppStrings.get(R.string.scr_engine_res_connect_btn, "连接助手"),
+                    onAction = { viewModel.openSheet(ActiveSheet.HELPER_SETUP) },
+                    subtitleMaxLines = 3
+                )
+            } else if (Build.VERSION.SDK_INT < 31) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = AppStrings.get(R.string.scr_engine_res_low_api, "当前系统低于 Android 12，可能不支持系统级游戏分辨率缩放。"),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

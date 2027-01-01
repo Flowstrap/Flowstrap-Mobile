@@ -49,6 +49,22 @@ internal class AndroidFlags(
                         syncPrefs.edit().putBoolean("unlocked", unlock).apply()
                     }
                 } catch (e: Exception) { error(AppStrings.get(R.string.data_flags_af5f14, "已保存到本机，同步失败：${e.message ?: target.displayName}", e.message ?: target.displayName)) }
+                val resScale = engineConfig.resolutionScalePercent
+                val hadResOverride = syncPrefs.getBoolean("resolution_override", false)
+                val resHint = if (resScale != 0 || hadResOverride) {
+                    val resStatus = runCatching { helper.applyResolutionScale(target, resScale) }.getOrDefault("res:error")
+                    if (resStatus == "res:reset" || resStatus == "res:$resScale") {
+                        syncPrefs.edit().putBoolean("resolution_override", resScale != 0).apply()
+                    }
+                    when {
+                        resStatus == "res:100" -> AppStrings.get(R.string.data_flags_res_native, "，分辨率=原生 100%")
+                        resStatus.startsWith("res:") && resStatus.removePrefix("res:").toIntOrNull() != null ->
+                            AppStrings.get(R.string.data_flags_res_applied, "，分辨率=${resStatus.removePrefix("res:")}%", resStatus.removePrefix("res:"))
+                        resStatus == "res:reset" -> AppStrings.get(R.string.data_flags_res_reset, "，已恢复默认分辨率")
+                        resStatus == "res:unsupported" -> AppStrings.get(R.string.data_flags_res_unsupported, "，当前系统不支持游戏分辨率缩放")
+                        else -> AppStrings.get(R.string.data_flags_res_failed, "，分辨率缩放同步失败")
+                    }
+                } else ""
                 val fpsStatus = syncResult.substringBefore('|')
                 val oemHint = syncResult.substringAfter('|', "")
                 val repackFpsOn = prefs.current.experimentalRepackFpsUnlock
@@ -67,7 +83,7 @@ internal class AndroidFlags(
                     oemHint == "vivo_origin" && engineConfig.fpsCap > 60 -> AppStrings.get(R.string.data_flags_07d80a, "，请在 OriginOS 高刷列表与 Monster 模式中放行 Roblox")
                     else -> ""
                 }
-                AppStrings.get(R.string.data_flags_0d2b80, "已同步至${target.shortName}$fpsHint$oemMsg$hint", target.shortName, fpsHint, oemMsg, hint)
+                AppStrings.get(R.string.data_flags_0d2b80, "已同步至${target.shortName}$fpsHint$oemMsg$hint", target.shortName, "$fpsHint$resHint", oemMsg, hint)
             }
         }
         journal.log(result.message, if (result.success) "INFO" else "ERROR")

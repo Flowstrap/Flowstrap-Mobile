@@ -1154,4 +1154,28 @@
     <string name="fallback_cannot_edit_roblox">Failed to edit Roblox config</string>
     <string name="fallback_unknown_error">Unknown error</string>
     <string name="fallback_resource">resource</string>
+    <string name="dom_models_res_system">System</string>
+    <string name="dom_models_res_native" formatted="false">Native 100%</string>
+    <string name="dom_clientsettings_res_invalid" formatted="false">Resolution scale must be 0 (System) or 30%–100%</string>
+    <string name="data_helper_res_log">Resolution scale sync (%1$s, %2$s): %3$s</string>
+    <string name="data_flags_res_native" formatted="false">, resolution=Native 100%</string>
+    <string name="data_flags_res_applied">, resolution=%1$s%%</string>
+    <string name="data_flags_res_reset">, resolution reset to default</string>
+    <string name="data_flags_res_unsupported">, game resolution scaling unsupported on this system</string>
+    <string name="data_flags_res_failed">, resolution scale sync failed</string>
+    <string name="scr_engine_res_section">Resolution Scale</string>
+    <string name="scr_engine_res_title">Render Resolution</string>
+    <string name="scr_engine_res_sub_default">Follow system default scaling</string>
+    <string name="scr_engine_res_sub_native">Disable system Game Mode downscaling for sharpest image</string>
+    <string name="scr_engine_res_sub_scaled">Scale render resolution via Shizuku / Android Game Service (restarts game)</string>
+    <string name="scr_engine_res_preview_native">Native display %1$d×%2$d</string>
+    <string name="scr_engine_res_preview_scaled">Native %1$d×%2$d → approx. %3$d×%4$d</string>
+    <string name="scr_engine_res_custom_label" formatted="false">Custom scale (30–100%)</string>
+    <string name="scr_engine_res_custom_apply">Apply</string>
+    <string name="scr_engine_res_need_helper">Shizuku / ADB / Root Required</string>
+    <string name="scr_engine_res_need_helper_sub">Connect a privileged helper to apply game resolution scaling on save (Android 12+)</string>
+    <string name="scr_engine_res_connect_btn">Connect Helper</string>
+    <string name="scr_engine_res_low_api">Android 12+ is required for system game resolution scaling.</string>
+    <string name="scr_engine_disable_dpi">Disable DPI Scaling</string>
+    <string name="scr_engine_disable_dpi_sub">Prevent blurry rendering from system display scaling</string>
 </resources>

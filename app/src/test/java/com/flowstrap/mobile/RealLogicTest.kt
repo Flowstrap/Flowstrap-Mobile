@@ -1779,6 +1779,69 @@ class RealLogicTest {
         assertTrue(com.flowstrap.mobile.data.real.RobloxReleaseFeed.compareVersions("2.750.2046", "2.750.2046") == 0)
         assertTrue(com.flowstrap.mobile.data.real.RobloxReleaseFeed.compareVersions("2.750.100", "2.750.2046") < 0)
     }
+
+    @Test
+    fun resolutionScaleScriptGeneratesSafeShizukuCommandsAndValidatesBounds() {
+        assertEquals("disable", com.flowstrap.mobile.data.real.formatResolutionDownscaleFactor(100))
+        assertEquals("0.85", com.flowstrap.mobile.data.real.formatResolutionDownscaleFactor(85))
+        assertEquals("0.5", com.flowstrap.mobile.data.real.formatResolutionDownscaleFactor(50))
+        assertEquals("0.72", com.flowstrap.mobile.data.real.formatResolutionDownscaleFactor(72))
+
+        val nativeScript = com.flowstrap.mobile.data.real.buildApplyResolutionScaleScript(
+            RobloxTarget.GLOBAL.packageName, 100
+        )
+        assertTrue(nativeScript.contains("mode=2,downscaleFactor=disable:mode=3,downscaleFactor=disable"))
+        assertTrue(nativeScript.contains("cmd game set --downscale disable"))
+        assertTrue(nativeScript.contains("echo 'res:100'"))
+
+        val customScript = com.flowstrap.mobile.data.real.buildApplyResolutionScaleScript(
+            RobloxTarget.GLOBAL.packageName, 72
+        )
+        assertTrue(customScript.contains("mode=2,downscaleFactor=0.72:mode=3,downscaleFactor=0.72"))
+        assertTrue(customScript.contains("cmd game set --downscale 0.72"))
+        assertTrue(customScript.contains("echo 'res:72'"))
+
+        val resetScript = com.flowstrap.mobile.data.real.buildApplyResolutionScaleScript(
+            RobloxTarget.GLOBAL.packageName, 0
+        )
+        assertTrue(resetScript.contains("device_config delete game_overlay 'com.roblox.client'"))
+        assertTrue(resetScript.contains("echo 'res:reset'"))
+
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildApplyResolutionScaleScript("com.evil.pkg", 85)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildApplyResolutionScaleScript(RobloxTarget.GLOBAL.packageName, 25)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.data.real.buildApplyResolutionScaleScript(RobloxTarget.GLOBAL.packageName, 110)
+        }
+    }
+
+    @Test
+    fun clientSettingsRoundTripsDisableDpiScaleAndValidatesResolutionScale() {
+        val engine = com.flowstrap.mobile.domain.model.EngineConfig(
+            resolutionScalePercent = 85,
+            disableDpiScale = true
+        )
+        val flags = com.flowstrap.mobile.domain.ClientSettings.syncEngineToFlags(engine, emptyList())
+        assertTrue(flags.any { it.key == "DFFlagDisableDPIScale" && it.value == "true" && it.allowlisted })
+
+        val derived = com.flowstrap.mobile.domain.ClientSettings.deriveEngineFromFlags(
+            com.flowstrap.mobile.domain.model.EngineConfig(), flags
+        )
+        assertTrue(derived.disableDpiScale)
+
+        val merged = com.flowstrap.mobile.domain.ClientSettings.merge(engine, emptyList())
+        assertEquals("true", merged["DFFlagDisableDPIScale"]?.toString())
+
+        assertThrows(IllegalArgumentException::class.java) {
+            com.flowstrap.mobile.domain.ClientSettings.merge(
+                com.flowstrap.mobile.domain.model.EngineConfig(resolutionScalePercent = 15),
+                emptyList()
+            )
+        }
+    }
 }
 
 

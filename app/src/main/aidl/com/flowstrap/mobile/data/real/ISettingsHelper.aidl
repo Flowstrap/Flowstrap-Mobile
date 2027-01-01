@@ -12,4 +12,5 @@ interface ISettingsHelper {
     String collectFpsDiagnostics(String target) = 8;
     String sampleOverlayTelemetry(String target, int userId) = 9;
     String setRobloxPerfStats(String target, int userId, boolean enabled) = 10;
+    String applyResolutionScale(String target, int scalePercent) = 11;
 }

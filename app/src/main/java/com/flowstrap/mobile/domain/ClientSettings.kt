@@ -175,6 +175,7 @@ object ClientSettings {
         "DFFlagTextureQualityOverrideEnabled",
         "DFIntTextureQualityOverride",
         "FIntDebugForceMSAASamples",
+        "DFFlagDisableDPIScale",
         "FIntFRMMaxGrassDistance",
         "FIntFRMMinGrassDistance",
         "FFlagDebugSkyGray",
@@ -220,6 +221,9 @@ object ClientSettings {
         }
         if (engine.msaa != MsaaLevel.AUTO) {
             add("FIntDebugForceMSAASamples", engine.msaa.value.toString())
+        }
+        if (engine.disableDpiScale) {
+            add("DFFlagDisableDPIScale", "true")
         }
         if (engine.simplifyGrass) {
             add("FIntFRMMaxGrassDistance", "0")
@@ -274,6 +278,7 @@ object ClientSettings {
             4 -> MsaaLevel.X4
             else -> MsaaLevel.AUTO
         }
+        val disableDpiScale = boolVal("DFFlagDisableDPIScale")
         val simplifyGrass = intVal("FIntFRMMinGrassDistance") == 0 || intVal("FIntFRMMaxGrassDistance") == 0
         val greySky = boolVal("FFlagDebugSkyGray")
         val disableShadows = boolVal("DFFlagDebugPauseVoxelizer") || intVal("FIntRenderShadowmapBias") == -1
@@ -281,6 +286,7 @@ object ClientSettings {
         return current.copy(
             fpsCap = fps,
             unlockAndroid60HzCap = if (fps > 60) true else current.unlockAndroid60HzCap,
+            disableDpiScale = disableDpiScale,
             graphicsApi = graphicsApi,
             lightingTechnology = lighting,
             textureQuality = texture,
@@ -293,6 +299,9 @@ object ClientSettings {
 
     fun merge(engine: EngineConfig, flags: List<FastFlagEntry>): JsonObject = buildJsonObject {
         require(EngineConfig.isValidFpsCap(engine.fpsCap)) { AppStrings.get(R.string.dom_clientsettings_30cda9, "帧率必须在 0–360 之间，或设为 9999（无限制）") }
+        require(EngineConfig.isValidResolutionScale(engine.resolutionScalePercent)) {
+            AppStrings.get(R.string.dom_clientsettings_res_invalid, "分辨率缩放必须为 0（跟随系统）或 30%–100%")
+        }
         if (engine.fpsCap > 0) {
             put("DFIntTaskSchedulerTargetFps", engine.fpsCap)
             if (engine.fpsCap > 60) put("FFlagEnableAndroidVsync", false)
@@ -318,6 +327,7 @@ object ClientSettings {
             })
         }
         if (engine.msaa != MsaaLevel.AUTO) put("FIntDebugForceMSAASamples", engine.msaa.value)
+        if (engine.disableDpiScale) put("DFFlagDisableDPIScale", true)
         if (engine.simplifyGrass) {
             put("FIntFRMMaxGrassDistance", 0)
             put("FIntFRMMinGrassDistance", 0)

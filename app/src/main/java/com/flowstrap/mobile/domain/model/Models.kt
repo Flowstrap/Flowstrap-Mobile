@@ -235,6 +235,12 @@ fun formatFpsCapLabel(fps: Int): String = when (fps) {
     else -> "$fps FPS"
 }
 
+fun formatResolutionScaleLabel(percent: Int): String = when (percent) {
+    0 -> AppStrings.get(R.string.dom_models_res_system, "跟随系统")
+    EngineConfig.MAX_RESOLUTION_SCALE -> AppStrings.get(R.string.dom_models_res_native, "原生 100%")
+    else -> "$percent%"
+}
+
 enum class EnginePreset(
     val id: String,
     private val titleRaw: String,
@@ -334,6 +340,8 @@ data class EngineConfig(
     val activePreset: EnginePreset = EnginePreset.BALANCED,
     val fpsCap: Int = 0, // 0 = system default, 9999 = unlimited
     val unlockAndroid60HzCap: Boolean = false,
+    val resolutionScalePercent: Int = 0, // 0 = follow system, 30..100 = game_overlay downscale (100 = disable downscale / native)
+    val disableDpiScale: Boolean = false,
     val graphicsApi: GraphicsApi = GraphicsApi.AUTO,
     val lightingTechnology: LightingTechnology = LightingTechnology.DEFAULT,
     val textureQuality: TextureQuality = TextureQuality.DEFAULT,
@@ -344,7 +352,11 @@ data class EngineConfig(
 ) {
     companion object {
         const val UNLIMITED_FPS = 9999
+        const val MIN_RESOLUTION_SCALE = 30
+        const val MAX_RESOLUTION_SCALE = 100
         fun isValidFpsCap(fps: Int): Boolean = fps in 0..360 || fps == UNLIMITED_FPS
+        fun isValidResolutionScale(percent: Int): Boolean =
+            percent == 0 || percent in MIN_RESOLUTION_SCALE..MAX_RESOLUTION_SCALE
     }
 }
 

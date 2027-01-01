@@ -1147,6 +1147,64 @@ internal fun setRobloxPerfStatsViaShell(
     return (runner?.invoke(script, byteArrayOf(), 10L) ?: shell(script, root = useSu, seconds = 10)).trim()
 }
 
+internal fun formatResolutionDownscaleFactor(scalePercent: Int): String {
+    require(scalePercent in EngineConfig.MIN_RESOLUTION_SCALE..EngineConfig.MAX_RESOLUTION_SCALE)
+    if (scalePercent >= EngineConfig.MAX_RESOLUTION_SCALE) return "disable"
+    val formatted = String.format(java.util.Locale.US, "%.2f", scalePercent / 100.0)
+    return formatted.trimEnd('0').trimEnd('.')
+}
+
+internal fun buildApplyResolutionScaleScript(pkg: String, scalePercent: Int): String {
+    require(RobloxTarget.entries.any { it.packageName == pkg })
+    require(EngineConfig.isValidResolutionScale(scalePercent))
+
+    val stopRunning = """
+        p=`pidof '$pkg' 2>/dev/null || true`
+        if [ -n "${'$'}p" ]; then
+            am force-stop '$pkg' 2>/dev/null || true
+        fi
+    """.trimIndent()
+
+    if (scalePercent == 0) {
+        return """
+            device_config delete game_overlay '$pkg' >/dev/null 2>&1 || true
+            cmd game set --downscale disable '$pkg' >/dev/null 2>&1 || true
+            $stopRunning
+            echo 'res:reset'
+        """.trimIndent()
+    }
+
+    val factor = formatResolutionDownscaleFactor(scalePercent)
+    val overlayVal = "mode=2,downscaleFactor=$factor:mode=3,downscaleFactor=$factor"
+    return """
+        ok=0
+        if device_config put game_overlay '$pkg' '$overlayVal' >/dev/null 2>&1; then
+            ok=1
+        fi
+        if cmd game set --downscale $factor --mode performance '$pkg' >/dev/null 2>&1 || cmd game set --downscale $factor '$pkg' >/dev/null 2>&1; then
+            ok=1
+        fi
+        if [ "${'$'}ok" -eq 1 ]; then
+            cmd game mode performance '$pkg' >/dev/null 2>&1 || true
+            $stopRunning
+            echo 'res:$scalePercent'
+        else
+            echo 'res:unsupported'
+        fi
+    """.trimIndent()
+}
+
+internal fun applyResolutionScaleViaShell(
+    pkg: String,
+    scalePercent: Int,
+    useSu: Boolean,
+    runner: ShellRunner? = null
+): String {
+    val script = buildApplyResolutionScaleScript(pkg, scalePercent)
+    val raw = runner?.invoke(script, byteArrayOf(), 12L) ?: shell(script, root = useSu, seconds = 12)
+    return raw.lineSequence().lastOrNull { it.startsWith("res:") }?.trim() ?: "res:unsupported"
+}
+
 /** Binder only exposes the fixed settings, uninstall, game-hint, refresh-rate, recent-place, screenshot, telemetry and perf-stats operations, not a general purpose shell. */
 @Keep
 class SettingsUserService : ISettingsHelper.Stub() {
@@ -1179,4 +1237,6 @@ class SettingsUserService : ISettingsHelper.Stub() {
         if (Process.myUid() != 0) return "error:need_root"
         return setRobloxPerfStatsViaShell(target, userId, enabled, useSu = false)
     }
+    override fun applyResolutionScale(target: String, scalePercent: Int): String =
+        applyResolutionScaleViaShell(target, scalePercent, useSu = false)
 }

@@ -511,4 +511,43 @@ internal class AndroidHelper(
             else -> "error:need_root"
         }
     }
+
+    suspend fun applyResolutionScale(target: RobloxTarget, scalePercent: Int): String = withContext(Dispatchers.IO) {
+        require(EngineConfig.isValidResolutionScale(scalePercent))
+        val pkg = target.packageName
+        context.packageManager.getApplicationInfo(pkg, 0)
+        val result = when (state.value.mode) {
+            PrivilegeMode.ROOT -> runCatching {
+                applyResolutionScaleViaShell(pkg, scalePercent, useSu = true)
+            }.getOrElse { "res:error" }
+            PrivilegeMode.SHIZUKU -> if (shizukuDirectMode) {
+                runCatching {
+                    applyResolutionScaleViaShell(pkg, scalePercent, useSu = false, runner = ::runViaShizukuDirect)
+                }.getOrElse { "res:error" }
+            } else {
+                runCatching {
+                    service?.applyResolutionScale(pkg, scalePercent) ?: "res:error"
+                }.getOrElse {
+                    // Fallback to direct shell if an older UserService binder is still bound before restart.
+                    runCatching {
+                        applyResolutionScaleViaShell(pkg, scalePercent, useSu = false, runner = ::runViaShizukuDirect)
+                    }.getOrElse { "res:error" }
+                }
+            }
+            PrivilegeMode.ADB_HELPER -> runCatching {
+                AdbSettingsService.applyResolutionScale(pkg, scalePercent)
+            }.getOrElse { "res:error" }
+            PrivilegeMode.NONE -> "res:none"
+        }
+        journal.log(
+            AppStrings.get(
+                R.string.data_helper_res_log,
+                "分辨率缩放同步（${target.shortName}，${formatResolutionScaleLabel(scalePercent)}）：$result",
+                target.shortName,
+                formatResolutionScaleLabel(scalePercent),
+                result
+            )
+        )
+        result
+    }
 }

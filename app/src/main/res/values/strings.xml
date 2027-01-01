@@ -1154,4 +1154,28 @@
     <string name="fallback_cannot_edit_roblox">Failed to edit Roblox config</string>
     <string name="fallback_unknown_error">Unknown error</string>
     <string name="fallback_resource">resource</string>
+    <string name="dom_models_res_system">跟随系统</string>
+    <string name="dom_models_res_native" formatted="false">原生 100%</string>
+    <string name="dom_clientsettings_res_invalid" formatted="false">分辨率缩放必须为 0（跟随系统）或 30%–100%</string>
+    <string name="data_helper_res_log">分辨率缩放同步（%1$s，%2$s）：%3$s</string>
+    <string name="data_flags_res_native" formatted="false">，分辨率=原生 100%</string>
+    <string name="data_flags_res_applied">，分辨率=%1$s%%</string>
+    <string name="data_flags_res_reset">，已恢复默认分辨率</string>
+    <string name="data_flags_res_unsupported">，当前系统不支持游戏分辨率缩放</string>
+    <string name="data_flags_res_failed">，分辨率缩放同步失败</string>
+    <string name="scr_engine_res_section">分辨率缩放</string>
+    <string name="scr_engine_res_title">游戏渲染分辨率</string>
+    <string name="scr_engine_res_sub_default">保持系统默认缩放</string>
+    <string name="scr_engine_res_sub_native">禁止系统游戏模式降采样，画面最清晰</string>
+    <string name="scr_engine_res_sub_scaled">通过 Shizuku / 系统游戏服务缩放渲染分辨率（需重启游戏）</string>
+    <string name="scr_engine_res_preview_native">屏幕原生 %1$d×%2$d</string>
+    <string name="scr_engine_res_preview_scaled">屏幕原生 %1$d×%2$d → 约 %3$d×%4$d</string>
+    <string name="scr_engine_res_custom_label" formatted="false">自定义比例 (30–100%)</string>
+    <string name="scr_engine_res_custom_apply">应用</string>
+    <string name="scr_engine_res_need_helper">需连接 Shizuku / ADB / Root</string>
+    <string name="scr_engine_res_need_helper_sub">连接权限助手后，保存配置即可通过系统游戏服务应用分辨率缩放（Android 12+）</string>
+    <string name="scr_engine_res_connect_btn">连接助手</string>
+    <string name="scr_engine_res_low_api">当前系统低于 Android 12，可能不支持系统级游戏分辨率缩放。</string>
+    <string name="scr_engine_disable_dpi">关闭高分屏缩放</string>
+    <string name="scr_engine_disable_dpi_sub">避免系统 DPI 缩放导致画面发糊</string>
 </resources>
