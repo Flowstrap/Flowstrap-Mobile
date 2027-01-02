@@ -1178,4 +1178,7 @@
     <string name="scr_engine_res_low_api">当前系统低于 Android 12，可能不支持系统级游戏分辨率缩放。</string>
     <string name="scr_engine_disable_dpi">关闭高分屏缩放</string>
     <string name="scr_engine_disable_dpi_sub">避免系统 DPI 缩放导致画面发糊</string>
+    <string name="data_targets_nubia_guard">已启用红魔高刷守护（%1$sHz）</string>
+    <string name="scr_engine_nubia_title">红魔高刷</string>
+    <string name="scr_engine_nubia_desc">若仍掉回 60Hz，请在游戏空间或显示设置里将刷新率从自动改为固定高刷。</string>
 </resources>

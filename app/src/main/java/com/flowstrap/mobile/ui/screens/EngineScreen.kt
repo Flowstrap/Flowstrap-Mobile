@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.flowstrap.mobile.domain.isNubiaOrRedMagicDevice
 import com.flowstrap.mobile.domain.isVivoOrIqooDevice
 import com.flowstrap.mobile.domain.model.EngineConfig
 import com.flowstrap.mobile.domain.model.EnginePreset
@@ -362,6 +363,7 @@ private fun FrameRateSection(
         } else null
     }
     val isOriginOs = remember { isVivoOrIqooDevice(Build.MANUFACTURER, Build.BRAND) }
+    val isRedMagic = remember { isNubiaOrRedMagicDevice(Build.MANUFACTURER, Build.BRAND, Build.MODEL) }
     val repack = state.modRepackState
     val needsRepack = repack.needsRepackForFps(engine.fpsCap)
     val exceedsPanelHz = maxDisplayHz != null &&
@@ -507,6 +509,30 @@ private fun FrameRateSection(
                         )
                         Text(
                             text = AppStrings.get(R.string.scr_engine_4c9277, "请在系统开启高刷白名单与 Monster 模式。"),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+
+            if (isRedMagic && (engine.fpsCap > 60 || engine.fpsCap == EngineConfig.UNLIMITED_FPS)) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = AppStrings.get(R.string.scr_engine_nubia_title, "红魔高刷"),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = AppStrings.get(R.string.scr_engine_nubia_desc, "若仍掉回 60Hz，请在游戏空间或显示设置里将刷新率从自动改为固定高刷。"),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

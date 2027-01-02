@@ -178,6 +178,15 @@ public final class FpsCapProvider extends ContentProvider {
         return m.contains("vivo") || m.contains("iqoo") || b.contains("vivo") || b.contains("iqoo");
     }
 
+    private static boolean isNubiaOrRedMagic() {
+        String m = Build.MANUFACTURER != null ? Build.MANUFACTURER.toLowerCase(Locale.US) : "";
+        String b = Build.BRAND != null ? Build.BRAND.toLowerCase(Locale.US) : "";
+        String md = Build.MODEL != null ? Build.MODEL.toLowerCase(Locale.US) : "";
+        return m.contains("nubia") || m.contains("redmagic")
+                || b.contains("nubia") || b.contains("redmagic")
+                || md.contains("redmagic");
+    }
+
     private static IBinder getVivoRmsBinder() {
         try {
             Object binder = Class.forName("android.os.ServiceManager")
@@ -402,7 +411,7 @@ public final class FpsCapProvider extends ContentProvider {
                         }
                     }
                     scheduleXmlRecheck(roots, targetFps, perfStatsMode);
-                    scheduleDelayedDisplayVerify(activity);
+                    scheduleDelayedDisplayVerify(activity, targetFps);
                     scheduleVsyncProbe(activity);
                     scheduleReadOnlyXmlAudit(roots, targetFps);
                 }
@@ -491,9 +500,10 @@ public final class FpsCapProvider extends ContentProvider {
         }
     }
 
-    private void scheduleDelayedDisplayVerify(final Activity activity) {
+    private void scheduleDelayedDisplayVerify(final Activity activity, final int targetFps) {
         try {
-            final long[] delays = new long[]{1500L, 4500L};
+            final boolean isNubia = isNubiaOrRedMagic();
+            final long[] delays = new long[]{800L, 1500L, 4500L};
             for (final long delayMs : delays) {
                 mainHandler.postDelayed(new Runnable() {
                     @Override
@@ -508,11 +518,19 @@ public final class FpsCapProvider extends ContentProvider {
                             float activeHz = d != null ? d.getRefreshRate() : -1f;
                             int reqModeId = (Build.VERSION.SDK_INT >= 23 && lp != null) ? lp.preferredDisplayModeId : -1;
                             float reqHz = lp != null ? lp.preferredRefreshRate : -1f;
-                            emitDiag(appContext, "display_check",
-                                    String.format(Locale.US,
-                                            "after=%dms act=%s activeMode=%d activeHz=%.1f reqMode=%d reqHz=%.1f",
-                                            delayMs, activity.getClass().getSimpleName(),
-                                            activeModeId, activeHz, reqModeId, reqHz));
+                            boolean focused = w != null && w.getDecorView() != null && w.getDecorView().hasWindowFocus();
+                            // On Nubia/RedMagic OS, Splash->NativeActivity transitions can swallow the initial mode vote;
+                            // re-apply once after the activity actually has focus if the panel drifted off target.
+                            if (delayMs == 800L && isNubia && targetFps > 0 && activeModeId != reqModeId && focused) {
+                                applyPreferredDisplayMode(activity, targetFps, true);
+                            }
+                            if (delayMs >= 1500L) {
+                                emitDiag(appContext, "display_check",
+                                        String.format(Locale.US,
+                                                "after=%dms act=%s activeMode=%d activeHz=%.1f reqMode=%d reqHz=%.1f focus=%b",
+                                                delayMs, activity.getClass().getSimpleName(),
+                                                activeModeId, activeHz, reqModeId, reqHz, focused));
+                            }
                         } catch (Throwable ignored) {
                         }
                     }

@@ -523,20 +523,64 @@ internal fun markRobloxAsGame(
     return runner?.invoke(script, byteArrayOf(), 20L) ?: shell(script, root = useSu, seconds = 20)
 }
 
+internal fun buildRestoreNubiaRefreshRateScript(inFunction: Boolean = false): String {
+    val earlyExit = if (inFunction) "return 0" else "exit 0"
+    return """
+    state='/data/local/tmp/.flowstrap_hz_restore'
+    [ -f "${'$'}state" ] && [ ! -L "${'$'}state" ] || $earlyExit
+    restore_key() {
+        ns="${'$'}1"
+        key="${'$'}2"
+        val="${'$'}3"
+        if [ "${'$'}val" = 'null' ] || [ -z "${'$'}val" ]; then
+            settings delete "${'$'}ns" "${'$'}key" 2>/dev/null || true
+        else
+            case "${'$'}val" in
+                *[!0-9.]*) ;;
+                *) settings put "${'$'}ns" "${'$'}key" "${'$'}val" 2>/dev/null || true ;;
+            esac
+        fi
+    }
+    while IFS= read -r line || [ -n "${'$'}line" ]; do
+        case "${'$'}line" in
+            min=*) restore_key system min_refresh_rate "${'$'}{line#min=}" ;;
+            peak=*) restore_key system peak_refresh_rate "${'$'}{line#peak=}" ;;
+            user=*) restore_key secure user_refresh_rate "${'$'}{line#user=}" ;;
+        esac
+    done < "${'$'}state"
+    rm -f "${'$'}state" 2>/dev/null || true
+""".trimIndent()
+}
+
 internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): String {
     require(RobloxTarget.entries.any { it.packageName == pkg }) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
     require(targetHz in 60..240) { AppStrings.get(R.string.data_settingsservice_1b074a, "无效的刷新率：$targetHz", targetHz) }
     val minActiveHz = targetHz - 2
+    val restoreBlock = buildRestoreNubiaRefreshRateScript(inFunction = true).replace("\n", "\n            ")
     return """
         miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
         vivo_ver=`getprop ro.vivo.os.version 2>/dev/null || true`
         if [ -z "${'$'}vivo_ver" ]; then
             vivo_ver=`getprop ro.vivo.os.build.display.id 2>/dev/null || true`
         fi
-        if [ -z "${'$'}miui_ver" ] && [ -z "${'$'}vivo_ver" ]; then
+        nubia_ver=`getprop ro.build.nubia.rom.name 2>/dev/null || true`
+        if [ -z "${'$'}nubia_ver" ]; then
+            nubia_ver=`getprop ro.vendor.nubia.version 2>/dev/null || true`
+        fi
+        if [ -z "${'$'}nubia_ver" ]; then
+            oem_mfg=`getprop ro.product.manufacturer 2>/dev/null | tr 'A-Z' 'a-z' || true`
+            oem_brd=`getprop ro.product.brand 2>/dev/null | tr 'A-Z' 'a-z' || true`
+            case "${'$'}oem_mfg/${'$'}oem_brd" in
+                *nubia*|*redmagic*) nubia_ver='nubia' ;;
+            esac
+        fi
+        if [ -z "${'$'}miui_ver" ] && [ -z "${'$'}vivo_ver" ] && [ -z "${'$'}nubia_ver" ]; then
             echo 'skip:non_miui'
             exit 0
         fi
+        restore_nubia_hz() {
+            $restoreBlock
+        }
         active_pkg=''
         fg_win=`dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' || true`
         for cand in '$pkg' 'com.roblox.client' 'com.roblox.client.flowstrap' 'com.roblox.client.vnggames' 'com.roblox.client.vnggames.flowstrap'; do
@@ -546,6 +590,7 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
             fi
         done
         if [ -z "${'$'}active_pkg" ]; then
+            [ -n "${'$'}nubia_ver" ] && restore_nubia_hz
             any_pid=''
             for cand in '$pkg' 'com.roblox.client' 'com.roblox.client.flowstrap' 'com.roblox.client.vnggames' 'com.roblox.client.vnggames.flowstrap'; do
                 p=`pidof "${'$'}cand" 2>/dev/null || true`
@@ -563,6 +608,49 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
         fi
         if [ -n "${'$'}vivo_ver" ]; then
             echo 'vivo:fg:$targetHz'
+            exit 0
+        fi
+        if [ -n "${'$'}nubia_ver" ]; then
+            state='/data/local/tmp/.flowstrap_hz_restore'
+            if [ ! -f "${'$'}state" ] && [ ! -L "${'$'}state" ]; then
+                prev_min=`settings get system min_refresh_rate 2>/dev/null || echo 'null'`
+                prev_peak=`settings get system peak_refresh_rate 2>/dev/null || echo 'null'`
+                prev_user=`settings get secure user_refresh_rate 2>/dev/null || echo 'null'`
+                [ -z "${'$'}prev_min" ] && prev_min='null'
+                [ -z "${'$'}prev_peak" ] && prev_peak='null'
+                [ -z "${'$'}prev_user" ] && prev_user='null'
+                printf 'min=%s\npeak=%s\nuser=%s\n' "${'$'}prev_min" "${'$'}prev_peak" "${'$'}prev_user" > "${'$'}state" 2>/dev/null || true
+            fi
+            cur_min=`settings get system min_refresh_rate 2>/dev/null || true`
+            cur_peak=`settings get system peak_refresh_rate 2>/dev/null || true`
+            cur_user=`settings get secure user_refresh_rate 2>/dev/null || true`
+            active_hz=`dumpsys display 2>/dev/null | grep 'mOverrideDisplayInfo=' | head -n 1 | sed 's/.*renderFrameRate //; s/[., ].*//' || true`
+            if [ -z "${'$'}active_hz" ]; then
+                active_hz=`dumpsys display 2>/dev/null | grep 'DisplayDeviceInfo{' | head -n 1 | sed 's/.*renderFrameRate //; s/[., ].*//' || true`
+            fi
+            case "${'$'}active_hz" in
+                ''|*[!0-9]*)
+                    if [ "${'$'}cur_min" = '$targetHz' ] && [ "${'$'}cur_peak" = '$targetHz' ]; then
+                        echo 'ok:$targetHz'
+                        exit 0
+                    fi
+                    ;;
+                *)
+                    if [ "${'$'}active_hz" -ge $minActiveHz ] && [ "${'$'}cur_min" = '$targetHz' ] && [ "${'$'}cur_peak" = '$targetHz' ]; then
+                        echo 'ok:$targetHz'
+                        exit 0
+                    fi
+                    ;;
+            esac
+            cmd game mode performance "${'$'}active_pkg" 2>/dev/null || true
+            cmd game set --fps $targetHz "${'$'}active_pkg" 2>/dev/null || true
+            settings put secure user_refresh_rate $targetHz 2>/dev/null || true
+            settings put system peak_refresh_rate $targetHz 2>/dev/null || true
+            if settings put system min_refresh_rate $targetHz 2>/dev/null; then
+                echo 'nubia:$targetHz'
+            else
+                echo 'skip:denied'
+            fi
             exit 0
         fi
         cur_miui=`settings get secure miui_refresh_rate 2>/dev/null || true`
@@ -747,10 +835,18 @@ internal object HyperOsRefreshGuard {
     private const val DEAD_STREAK_BEFORE_ALIVE = 15
 
     private val currentGen = AtomicInteger(0)
+    @Volatile private var lastRestoreAction: (() -> Unit)? = null
 
     fun stop() {
         currentGen.incrementAndGet()
         VivoRmsBinder.release()
+        val restore = lastRestoreAction
+        lastRestoreAction = null
+        if (restore != null) {
+            thread(isDaemon = true, name = "Flowstrap-HzRestore") {
+                runCatching { restore() }
+            }
+        }
     }
 
     fun start(
@@ -769,6 +865,12 @@ internal object HyperOsRefreshGuard {
         val gen = currentGen.incrementAndGet()
         val initial = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu, runner).trim() }
             .getOrElse { "skip:error" }
+        if (initial.startsWith("nubia:")) {
+            val restoreScript = buildRestoreNubiaRefreshRateScript()
+            lastRestoreAction = {
+                runner?.invoke(restoreScript, byteArrayOf(), 8L) ?: shell(restoreScript, root = useSu, seconds = 8)
+            }
+        }
         if (initial == "skip:non_miui" || initial == "skip:denied" || initial == "skip:no_rms" || initial == "skip:rms_denied") {
             return initial
         }
@@ -789,6 +891,12 @@ internal object HyperOsRefreshGuard {
                 val res = runCatching { boostRobloxDisplayRefreshRate(pkg, targetHz, useSu, runner).trim() }
                     .getOrElse { "skip:error" }
                 lastRes = res
+                if (res.startsWith("nubia:") && lastRestoreAction == null) {
+                    val restoreScript = buildRestoreNubiaRefreshRateScript()
+                    lastRestoreAction = {
+                        runner?.invoke(restoreScript, byteArrayOf(), 8L) ?: shell(restoreScript, root = useSu, seconds = 8)
+                    }
+                }
                 if (res == "skip:non_miui" || res == "skip:denied" || res == "skip:no_rms" || res == "skip:rms_denied") {
                     VivoRmsBinder.release()
                     return@thread
@@ -799,6 +907,7 @@ internal object HyperOsRefreshGuard {
                         val limit = if (sawAlive) DEAD_STREAK_AFTER_ALIVE else DEAD_STREAK_BEFORE_ALIVE
                         if (deadStreak >= limit) {
                             VivoRmsBinder.release()
+                            lastRestoreAction = null
                             return@thread
                         }
                     }
@@ -808,6 +917,9 @@ internal object HyperOsRefreshGuard {
                 }
             }
             VivoRmsBinder.release()
+            val restore = lastRestoreAction
+            lastRestoreAction = null
+            if (restore != null) runCatching { restore() }
         }
         return initial
     }
@@ -912,13 +1024,13 @@ internal fun buildCollectFpsDiagnosticsScript(pkg: String): String {
     require(RobloxTarget.entries.any { it.packageName == pkg }) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
     return """
         echo '[props]'
-        for k in ro.product.manufacturer ro.product.brand ro.product.model ro.build.version.release ro.build.version.sdk ro.build.display.id ro.vivo.os.version ro.vivo.os.build.display.id ro.miui.ui.version.name ro.oplus.version.my_product debug.graphics.game_default_frame_rate.disabled persist.graphics.game_default_frame_rate.enabled persist.sys.private_fps; do
+        for k in ro.product.manufacturer ro.product.brand ro.product.model ro.build.version.release ro.build.version.sdk ro.build.display.id ro.vivo.os.version ro.vivo.os.build.display.id ro.miui.ui.version.name ro.oplus.version.my_product ro.build.nubia.rom.name ro.vendor.nubia.version ro.nubia.soft.version persist.vendor.display.refresh_rate debug.graphics.game_default_frame_rate.disabled persist.graphics.game_default_frame_rate.enabled persist.sys.private_fps; do
             v=`getprop "${'$'}k" 2>/dev/null || true`
             [ -n "${'$'}v" ] && echo "${'$'}k=${'$'}v"
         done
         echo '[settings]'
         for ns in system secure global; do
-            settings list "${'$'}ns" 2>/dev/null | grep -iE '^(peak_refresh_rate|min_refresh_rate|user_refresh_rate|miui_refresh_rate|is_smart_fps|vivo_screen_refresh_rate_mode|gamewatch_game_target_fps|sdk_game_target_fps|game_scene_more_fps|is_game_mode|gpu_memc_frame_rate)=' | sed "s/^/${'$'}ns:/" || true
+            settings list "${'$'}ns" 2>/dev/null | grep -iE '^(peak_refresh_rate|min_refresh_rate|user_refresh_rate|miui_refresh_rate|is_smart_fps|vivo_screen_refresh_rate_mode|gamewatch_game_target_fps|sdk_game_target_fps|game_scene_more_fps|is_game_mode|gpu_memc_frame_rate|db_screen_rate|nubia_screen_refresh_rate|screen_refresh_rate_mode|display_refresh_rate|game_space_refresh_rate|refresh_rate_mode|nubia_game_mode)=' | sed "s/^/${'$'}ns:/" || true
         done
         echo '[process]'
         echo "pid=`pidof '$pkg' 2>/dev/null || true`"

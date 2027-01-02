@@ -342,6 +342,8 @@ internal class AndroidTargets(
                     journal.log(AppStrings.get(R.string.data_targets_3518b9, "已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）", res.removePrefix("miui:")))
                 res.startsWith("vivo:") ->
                     journal.log(AppStrings.get(R.string.data_targets_73e132, "已启用 OriginOS 高刷守护（${res.removePrefix("vivo:")}Hz）", res.removePrefix("vivo:")))
+                res.startsWith("nubia:") ->
+                    journal.log(AppStrings.get(R.string.data_targets_nubia_guard, "已启用红魔高刷守护（${res.removePrefix("nubia:")}Hz）", res.removePrefix("nubia:")))
                 res.startsWith("ok:") ->
                     journal.log(AppStrings.get(R.string.data_targets_d1e261, "已启用系统高刷守护（当前 ${res.removePrefix("ok:")}Hz）", res.removePrefix("ok:")))
                 res == "skip:bg" || res == "skip:dead" ->
@@ -366,6 +368,8 @@ internal class AndroidTargets(
                     journal.log(AppStrings.get(R.string.data_targets_3518b9, "已启用 HyperOS 高刷守护（${res.removePrefix("miui:")}Hz）", res.removePrefix("miui:")))
                 res.startsWith("vivo:") ->
                     journal.log(AppStrings.get(R.string.data_targets_73e132, "已启用 OriginOS 高刷守护（${res.removePrefix("vivo:")}Hz）", res.removePrefix("vivo:")))
+                res.startsWith("nubia:") ->
+                    journal.log(AppStrings.get(R.string.data_targets_nubia_guard, "已启用红魔高刷守护（${res.removePrefix("nubia:")}Hz）", res.removePrefix("nubia:")))
                 res.startsWith("ok:") ->
                     journal.log(AppStrings.get(R.string.data_targets_d1e261, "已启用系统高刷守护（当前 ${res.removePrefix("ok:")}Hz）", res.removePrefix("ok:")))
                 res == "skip:bg" || res == "skip:dead" ->

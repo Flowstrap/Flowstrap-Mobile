@@ -1178,4 +1178,7 @@
     <string name="scr_engine_res_low_api">Android 12+ is required for system game resolution scaling.</string>
     <string name="scr_engine_disable_dpi">Disable DPI Scaling</string>
     <string name="scr_engine_disable_dpi_sub">Prevent blurry rendering from system display scaling</string>
+    <string name="data_targets_nubia_guard">RedMagic high-refresh guard active (%1$sHz)</string>
+    <string name="scr_engine_nubia_title">RedMagic refresh rate</string>
+    <string name="scr_engine_nubia_desc">If it still drops to 60Hz, switch Game Space or display refresh rate from Auto to fixed high refresh.</string>
 </resources>
