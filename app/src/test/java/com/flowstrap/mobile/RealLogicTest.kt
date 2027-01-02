@@ -297,11 +297,16 @@ class RealLogicTest {
         val dailyUrl = "https://nightly.link/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181.zip"
         val dailyApiZip = "https://api.github.com/repos/Flowstrap/Flowstrap-Mobile/actions/artifacts/17819970181/zip"
         val dailyCandidates = GitHub.candidates(dailyUrl)
-        assertEquals(GitHub.flowstrapProxyUrl(dailyApiZip), dailyCandidates[0])
+        assertEquals(GitHub.flowstrapProxyUrl(dailyUrl), dailyCandidates[0])
         assertEquals("https://cdn.gh-proxy.org/$dailyApiZip", dailyCandidates[1])
         assertEquals("https://gh-proxy.org/$dailyApiZip", dailyCandidates[2])
         assertEquals("https://hk.gh-proxy.org/$dailyApiZip", dailyCandidates[3])
         assertEquals(dailyUrl, dailyCandidates.last())
+
+        val googleFontUrl = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf"
+        assertEquals(GitHub.flowstrapProxyUrl(googleFontUrl), GitHub.candidates(googleFontUrl).first())
+        val unpinnedFontUrl = "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter.ttf"
+        assertFalse(GitHub.candidates(unpinnedFontUrl).any { it.contains("dl.flowstrap.app") })
 
         val otherRepoRelease = "https://github.com/other/repo/releases/download/v1.0.0/file.zip"
         assertFalse(GitHub.candidates(otherRepoRelease).any { it.contains("dl.flowstrap.app") })

@@ -47,6 +47,7 @@ internal data class DownloadTransferStats(
  */
 internal object GitHub {
     private val RAW_GITHUB_PATH = Regex("^/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/(.+)$")
+    private val GOOGLE_FONTS_PATH = Regex("^/google/fonts/[0-9a-f]{40}/ofl/[^?#]+\\.(?:ttf|otf)$")
     private val NIGHTLY_ARTIFACT_PATH = Regex("^/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/actions/artifacts/([1-9][0-9]*)\\.zip$")
     private val CONTENT_RANGE_PATTERN = Regex("^bytes\\s+(\\d+)-(\\d+)/(\\d+)$", RegexOption.IGNORE_CASE)
     private const val PARALLEL_THRESHOLD_BYTES = 2L shl 20
@@ -80,7 +81,8 @@ internal object GitHub {
             "raw.githubusercontent.com" ->
                 path.startsWith("/Flowstrap/Flowstrap/") ||
                     path.startsWith("/Flowstrap/Flowstrap-Mobile/") ||
-                    path.startsWith("/klikos-modloader/marketplace/")
+                    path.startsWith("/klikos-modloader/marketplace/") ||
+                    GOOGLE_FONTS_PATH.matches(path)
             "api.github.com" ->
                 path.startsWith("/repos/Flowstrap/Flowstrap/releases") ||
                     path.startsWith("/repos/Flowstrap/Flowstrap/actions/") ||
@@ -158,7 +160,7 @@ internal object GitHub {
                     if ((owner.equals("Flowstrap", ignoreCase = true) && repo.equals("Flowstrap", ignoreCase = true)) ||
                         (owner.equals("Flowstrap", ignoreCase = true) && repo.equals("Flowstrap-Mobile", ignoreCase = true))
                     ) {
-                        routes.add(flowstrapProxyUrl(apiZip))
+                        routes.add(flowstrapProxyUrl(url))
                     }
                     routes.add("https://cdn.gh-proxy.org/$apiZip")
                     routes.add("https://gh-proxy.org/$apiZip")
