@@ -556,6 +556,7 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
     require(RobloxTarget.entries.any { it.packageName == pkg }) { AppStrings.get(R.string.data_robloxfriendmonitor_04dcee, "不支持的目标包名") }
     require(targetHz in 60..240) { AppStrings.get(R.string.data_settingsservice_1b074a, "无效的刷新率：$targetHz", targetHz) }
     val minActiveHz = targetHz - 2
+    val maxActiveHz = targetHz + 2
     val restoreBlock = buildRestoreNubiaRefreshRateScript(inFunction = true).replace("\n", "\n            ")
     return """
         miui_ver=`getprop ro.miui.ui.version.name 2>/dev/null || true`
@@ -628,28 +629,52 @@ internal fun buildBoostDisplayRefreshRateScript(pkg: String, targetHz: Int): Str
             if [ -z "${'$'}active_hz" ]; then
                 active_hz=`dumpsys display 2>/dev/null | grep 'DisplayDeviceInfo{' | head -n 1 | sed 's/.*renderFrameRate //; s/[., ].*//' || true`
             fi
+            game_fps=`dumpsys game 2>/dev/null | grep -A 4 -F "[Name:${'$'}active_pkg" | grep -oE 'Fps:[0-9]+' | head -n 1 || true`
             case "${'$'}active_hz" in
                 ''|*[!0-9]*)
-                    if [ "${'$'}cur_min" = '$targetHz' ] && [ "${'$'}cur_peak" = '$targetHz' ]; then
+                    if [ "${'$'}cur_min" = '$targetHz' ] && [ "${'$'}cur_peak" = '$targetHz' ] && [ "${'$'}game_fps" = 'Fps:$targetHz' ]; then
                         echo 'ok:$targetHz'
                         exit 0
                     fi
                     ;;
                 *)
-                    if [ "${'$'}active_hz" -ge $minActiveHz ] && [ "${'$'}cur_min" = '$targetHz' ] && [ "${'$'}cur_peak" = '$targetHz' ]; then
+                    if [ "${'$'}active_hz" -ge $minActiveHz ] && [ "${'$'}active_hz" -le $maxActiveHz ] && [ "${'$'}cur_min" = '$targetHz' ] && [ "${'$'}cur_peak" = '$targetHz' ] && [ "${'$'}game_fps" = 'Fps:$targetHz' ]; then
                         echo 'ok:$targetHz'
                         exit 0
                     fi
                     ;;
             esac
-            cmd game mode performance "${'$'}active_pkg" 2>/dev/null || true
-            cmd game set --fps $targetHz "${'$'}active_pkg" 2>/dev/null || true
-            settings put secure user_refresh_rate $targetHz 2>/dev/null || true
-            settings put system peak_refresh_rate $targetHz 2>/dev/null || true
-            if settings put system min_refresh_rate $targetHz 2>/dev/null; then
+            did_apply=0
+            if [ "${'$'}game_fps" != 'Fps:$targetHz' ]; then
+                cmd game mode performance "${'$'}active_pkg" 2>/dev/null || true
+                existing_downscale=`dumpsys game 2>/dev/null | grep -A 4 -F "[Name:${'$'}active_pkg" | grep -oE 'Scaling:[0-9.]+' | head -n 1 | cut -d: -f2 || true`
+                if [ -n "${'$'}existing_downscale" ] && [ "${'$'}existing_downscale" != '1.0' ] && [ "${'$'}existing_downscale" != '1' ]; then
+                    cmd game set --mode performance --fps $targetHz --downscale "${'$'}existing_downscale" "${'$'}active_pkg" 2>/dev/null || cmd game set --fps $targetHz "${'$'}active_pkg" 2>/dev/null || true
+                else
+                    cmd game set --fps $targetHz "${'$'}active_pkg" 2>/dev/null || true
+                fi
+                did_apply=1
+            fi
+            need_settings=0
+            if [ "${'$'}cur_min" != '$targetHz' ] || [ "${'$'}cur_peak" != '$targetHz' ] || [ "${'$'}cur_user" != '$targetHz' ]; then
+                need_settings=1
+            fi
+            case "${'$'}active_hz" in
+                ''|*[!0-9]*) ;;
+                *) [ "${'$'}active_hz" -lt $minActiveHz ] && need_settings=1 ;;
+            esac
+            if [ "${'$'}need_settings" -eq 1 ]; then
+                settings put secure user_refresh_rate $targetHz 2>/dev/null || true
+                settings put system peak_refresh_rate $targetHz 2>/dev/null || true
+                if settings put system min_refresh_rate $targetHz 2>/dev/null; then
+                    echo 'nubia:$targetHz'
+                else
+                    echo 'skip:denied'
+                fi
+            elif [ "${'$'}did_apply" -eq 1 ]; then
                 echo 'nubia:$targetHz'
             else
-                echo 'skip:denied'
+                echo 'ok:$targetHz'
             fi
             exit 0
         fi
@@ -1037,6 +1062,14 @@ internal fun buildCollectFpsDiagnosticsScript(pkg: String): String {
         dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n 6 || true
         echo '[game]'
         dumpsys game 2>/dev/null | grep -A 8 -F '$pkg' | head -n 16 || true
+        echo '[roblox_xml]'
+        for xmlp in "/data/user/0/$pkg/files/appData/GlobalBasicSettings_13.xml" "/data/data/$pkg/files/appData/GlobalBasicSettings_13.xml"; do
+            if [ -f "${'$'}xmlp" ] && [ ! -L "${'$'}xmlp" ]; then
+                echo "xml=${'$'}xmlp"
+                grep -oE '<int[[:space:]]+name="FramerateCap">[-0-9]+</int>|<bool[[:space:]]+name="PerformanceStatsVisible">[^<]+</bool>' "${'$'}xmlp" 2>/dev/null || true
+                break
+            fi
+        done
         echo '[rms]'
         service check rms 2>/dev/null || true
         dumpsys rms --display 2>/dev/null | head -n 35 | cut -c 1-240 || true
