@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.5](https://github.com/Flowstrap/Flowstrap-Mobile/compare/v0.1.4...v0.1.5) (2027-01-02)
+
+
+### 新功能
+
+* **download:** prioritize dl.flowstrap.app Vercel CDN proxy for Flowstrap and marketplace assets ([a48660c](https://github.com/Flowstrap/Flowstrap-Mobile/commit/a48660c73f6048684c587c98fe0c0503360732c2))
+* **engine:** add Shizuku resolution scaling presets, custom scale, and DPI toggle ([54499e3](https://github.com/Flowstrap/Flowstrap-Mobile/commit/54499e3f8263a02f0e07b27756d45058b7e6d329))
+* **i18n:** migrate app copy to Android string resources with English locale and switcher ([d6ce51d](https://github.com/Flowstrap/Flowstrap-Mobile/commit/d6ce51d822e70b759da55b898e85c3d22cb922d4))
+* **i18n:** use exposed dropdown menu for language picker ([8b571e8](https://github.com/Flowstrap/Flowstrap-Mobile/commit/8b571e89d7275d3df906355dc1a70f06f25e9fd0))
+* **mods:** add coexistence APK repacking with isolated package name ([d32afb1](https://github.com/Flowstrap/Flowstrap-Mobile/commit/d32afb1b8b30e64b469430cc545c4632eff590f4))
+* **network:** route Daily artifacts and preset fonts through Flowstrap CDN first ([0169948](https://github.com/Flowstrap/Flowstrap-Mobile/commit/01699487d369c0f7777aea3a995e0ce131b8f796))
+* **release:** generate and embed light/dark channel update banners in Android releases ([2ad24cc](https://github.com/Flowstrap/Flowstrap-Mobile/commit/2ad24cc081b31e4ce2325a459bf43527e5fabfa7))
+* **update:** add Global Roblox client update checker and installer via Yatmt/CRD-APK ([e7aeecb](https://github.com/Flowstrap/Flowstrap-Mobile/commit/e7aeecba27cd94cb95fa11ee4e4077ab2458de90))
+
+
+### 问题修复
+
+* **fps:** add RedMagic/Nubia refresh guard, auto-restore, and focus mode re-apply ([0725a41](https://github.com/Flowstrap/Flowstrap-Mobile/commit/0725a41620c05670f01457484dbbc4418ccb7e8d))
+* **fps:** avoid false ok early-exit on Nubia and preserve game downscale ([b0b08af](https://github.com/Flowstrap/Flowstrap-Mobile/commit/b0b08af8056ecfbcf4d6c49b71d7857f59142eae))
+* **hyperos:** enforce 144Hz override and game FPS mode on foreground coexistence package ([a340d19](https://github.com/Flowstrap/Flowstrap-Mobile/commit/a340d198e6dbd0a6825ea2cc8be22a5374f59484))
+* **overlay:** sample BLAST frame counter delta and auto-track foreground Roblox ([260e10b](https://github.com/Flowstrap/Flowstrap-Mobile/commit/260e10b053fabcc9a2200ddf6b84ec1138849f2f))
+* **overlay:** sample real game FPS via Shizuku/ADB/Root and add Roblox perf stats toggle ([38390de](https://github.com/Flowstrap/Flowstrap-Mobile/commit/38390decb7c433d26d4ae4bfef56c1f7249afa9d))
+
 ## [0.1.4](https://github.com/Flowstrap/Flowstrap-Mobile/compare/v0.1.3...v0.1.4) (2026-12-29)
 
 
